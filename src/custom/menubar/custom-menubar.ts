@@ -9,14 +9,15 @@ import {
   showMainWindowFromTray
 } from '../../main/startup/main-window/main-window-actions'
 import { mainProcessState } from '../../main/startup/main-process-state'
-import {
-  openNotificationClickRoute,
-  resolveNotificationClickRoute
-} from '../../main/ipc/notifications/notification-click-route'
 import { createMenuBarPanel, type PanelState } from './panel-window'
 import type { PanelAction } from './panel-html'
 import { isVoiceModeOn, setVoiceMode } from './voice-mode'
-import { listUnreadWorkspaces, type UnreadWorkspace } from './unread'
+import {
+  EMPTY_SNAPSHOT,
+  MENUBAR_BRIDGE_KEY,
+  noticeAgo,
+  type MenubarSnapshot
+} from './menubar-snapshot'
 import { menuBarImage } from './tray-image'
 import { createZoomEngine } from './zoom/zoom-engine'
 import { CUSTOM_FEATURES_SETTING, isCustomFeatureEnabled } from '../features'
@@ -34,61 +35,63 @@ export function isCustomMenuBarEnabled(settings: Readonly<GlobalSettings>): bool
   )
 }
 
-// In-memory meta reads only; cheap enough to poll for the dot and the open panel.
-const UNREAD_POLL_MS = 2000
+// One small read of the renderer's store; cheap enough to poll for the dot and the open panel.
+const POLL_MS = 2000
 
 let tray: Tray | null = null
 let baseImage: NativeImage | null = null
-let unread: UnreadWorkspace[] = []
-let unreadKey = ''
+let snapshot: MenubarSnapshot = EMPTY_SNAPSHOT
+let snapshotKey = ''
 let pollTimer: ReturnType<typeof setInterval> | null = null
 const panel = createMenuBarPanel(handleAction)
 const zoom = createZoomEngine(() => panel.refresh(readState()))
 
 function readState(): PanelState {
   return {
-    subtitle: unread.length > 0 ? `${unread.length} okunmamış` : 'Menü çubuğu',
+    ...snapshot,
+    notices: snapshot.notices.map((n) => ({ ...n, ago: noticeAgo(n.since, Date.now()) })),
     voiceOn: isVoiceModeOn(),
-    unread: unread.map(({ id, name, repo }) => ({ id, name, repo })),
     zoom: zoom.view()
   }
 }
 
 function applyImage(): void {
   if (tray && !tray.isDestroyed() && baseImage) {
-    tray.setImage(menuBarImage(baseImage, unread.length > 0))
+    tray.setImage(menuBarImage(baseImage, snapshot.notices.length > 0))
   }
 }
 
-function pollUnread(): void {
-  const next = listUnreadWorkspaces(mainProcessState.store)
-  const key = next.map((u) => `${u.id}|${u.name}|${u.repo}`).join('\n')
-  if (key === unreadKey) {
+/** Runs `window.__orcaCustomMenubar.<call>` in the main window; null while it has no renderer. */
+async function callBridge(call: string): Promise<unknown> {
+  const win = mainProcessState.mainWindow
+  if (!win || win.isDestroyed() || win.webContents.isLoading()) {
+    return null
+  }
+  return win.webContents
+    .executeJavaScript(`window.${MENUBAR_BRIDGE_KEY}?.${call} ?? null`)
+    .catch(() => null)
+}
+
+async function poll(): Promise<void> {
+  const next = ((await callBridge('snapshot()')) as MenubarSnapshot | null) ?? EMPTY_SNAPSHOT
+  const key = JSON.stringify(next)
+  if (key === snapshotKey) {
     return
   }
-  const dotChanged = next.length > 0 !== unread.length > 0
-  unread = next
-  unreadKey = key
+  const dotChanged = next.notices.length > 0 !== snapshot.notices.length > 0
+  snapshot = next
+  snapshotKey = key
   if (dotChanged) {
     deferAppKitSceneMutation(applyImage)
   }
   panel.refresh(readState())
 }
 
-function openWorkspace(id: string): void {
-  panel.hide()
-  const target = unread.find((u) => u.id === id)
-  const route = target?.repoId ? resolveNotificationClickRoute(id, undefined, false) : null
-  if (route) {
-    openNotificationClickRoute(route)
-  } else {
-    showMainWindowFromTray()
-  }
-  const selector = target?.repoId === null ? `folder:${id}` : `id:${id}`
-  void mainProcessState.core.runtime
-    ?.updateManagedWorktreeMeta(selector, { isUnread: false }, undefined)
-    .catch((error: unknown) => console.warn('[custom-menubar] mark read failed', error))
-    .finally(pollUnread)
+function noticeCall(verb: 'open' | 'clear', key: string): string | null {
+  const notice = snapshot.notices.find((n) => n.key === key)
+  return notice
+    ? `${verb}(${JSON.stringify(notice.worktreeId)}, ${JSON.stringify(notice.tabId)})`
+    : null
 }
 
 function handleAction(action: PanelAction): void {
@@ -105,8 +108,24 @@ function handleAction(action: PanelAction): void {
       panel.hide()
       quitFromSystemTray()
       return
-    case 'open-worktree':
-      openWorkspace(action.worktreeId)
+    case 'open': {
+      panel.hide()
+      showMainWindowFromTray()
+      const call = noticeCall('open', action.key)
+      if (call) {
+        void callBridge(call).finally(poll)
+      }
+      return
+    }
+    case 'clear': {
+      const call = noticeCall('clear', action.key)
+      if (call) {
+        void callBridge(call).finally(poll)
+      }
+      return
+    }
+    case 'clear-all':
+      void callBridge('clearAll()').finally(poll)
       return
     case 'zoom':
       zoom.step(action.delta)
@@ -126,10 +145,10 @@ function showTray(): void {
   }
   // Same DEV badge as Orca's own icon so a dev instance never looks like the installed app.
   baseImage = mainProcessState.devInstanceIdentity?.isDev ? stampMacDevBadge(plain) : plain
-  unread = listUnreadWorkspaces(mainProcessState.store)
-  tray = new Tray(menuBarImage(baseImage, unread.length > 0))
+  tray = new Tray(menuBarImage(baseImage, snapshot.notices.length > 0))
   tray.setToolTip('Orca')
-  pollTimer = setInterval(pollUnread, UNREAD_POLL_MS)
+  pollTimer = setInterval(() => void poll(), POLL_MS)
+  void poll()
   nativeTheme.on('updated', applyImage)
   zoom.start()
   const open = (): void => {
@@ -151,8 +170,8 @@ function hideTray(): void {
   }
   nativeTheme.off('updated', applyImage)
   zoom.stop()
-  unread = []
-  unreadKey = ''
+  snapshot = EMPTY_SNAPSHOT
+  snapshotKey = ''
   panel.destroy()
   if (tray && !tray.isDestroyed()) {
     tray.destroy()

@@ -1,4 +1,5 @@
 import React from 'react'
+import { renderProjectCardRow } from '../../../../../../custom/project-view/ProjectViewCard' // CUSTOM-HOOK: project-view
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
 import type {
@@ -186,6 +187,10 @@ export function renderWorktreeVirtualRow(
     })
   }
 
+  const projectCard = renderProjectCardRow(row, vItem, ctx.measureVirtualRowElement) // CUSTOM-HOOK: project-view
+  if (projectCard) {
+    return projectCard // CUSTOM-HOOK: project-view
+  }
   const frame = ctx.projection.frames[vItem.index]
   const folder = row.type === 'folder-workspace'
   const itemWorkspaceStatus =

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
-import {
-  buildProjectEntries,
-  projectViewToggleUpdates,
-  resolveSwapTarget
-} from './project-view-model'
+import { projectViewToggleUpdates, resolveSwapTarget } from './project-view-model'
 
 const tab = (id: string, contentType: Tab['contentType'], lastFocusedAt: number): Tab => ({
   id,
@@ -38,19 +34,6 @@ describe('resolveSwapTarget', () => {
     expect(resolveSwapTarget({ tabs: [tab('t1', 'terminal', 1)], frontIsBrowser: false })).toEqual({
       kind: 'create-browser'
     })
-  })
-})
-
-describe('buildProjectEntries', () => {
-  it('binds the project to its main worktree and lists the others under it', () => {
-    const [entry] = buildProjectEntries([{ id: 'r', displayName: 'Repo' }], {
-      r: [
-        { id: 'side', repoId: 'r', displayName: 'feat', isMainWorktree: false },
-        { id: 'main', repoId: 'r', displayName: 'main', isMainWorktree: true }
-      ]
-    })
-    expect(entry.mainWorktreeId).toBe('main')
-    expect(entry.sideWorktrees).toEqual([{ id: 'side', name: 'feat' }])
   })
 })
 

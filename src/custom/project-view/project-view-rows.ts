@@ -1,0 +1,60 @@
+import { useMemo, useSyncExternalStore } from 'react'
+import { useAppStore } from '@/store/index'
+import type { WorktreeGroupBy } from '../../shared/sidebar-list/row-types'
+import { installProjectViewHotkey } from './project-view-actions'
+import { foldProjectRows, isProjectViewEnabled, layerTabItems } from './project-view-model'
+
+const projectCards = new WeakMap<object, string>()
+let cardedRepoIds: ReadonlySet<string> = new Set()
+const cardListeners = new Set<() => void>()
+
+export function projectCardRepoId(row: object): string | null {
+  return projectCards.get(row) ?? null
+}
+
+/** A project whose card is not in the list: folded (or empty), so its header carries the dot. */
+export function useProjectFolded(repoId: string): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      cardListeners.add(listener)
+      return () => cardListeners.delete(listener)
+    },
+    () => !cardedRepoIds.has(repoId)
+  )
+}
+
+function foldRows<R extends { type: string }>(rows: R[]): R[] {
+  const folded = foldProjectRows(rows, projectCards)
+  cardedRepoIds = new Set(folded.flatMap((row) => projectCards.get(row) ?? []))
+  queueMicrotask(() => cardListeners.forEach((listener) => listener()))
+  return folded
+}
+
+/** WorktreeList hook: the project view always lists by project. */
+export function useProjectViewGroupBy(groupBy: WorktreeGroupBy): WorktreeGroupBy {
+  const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
+  return enabled ? 'repo' : groupBy
+}
+
+/** WorktreeList hook: Orca's rows, each project's workspaces folded into its card row. */
+export function useProjectViewRows<R extends { type: string }>(rows: R[]): R[] {
+  const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
+  return useMemo(() => (enabled ? foldRows(rows) : rows), [enabled, rows])
+}
+
+/** Tab strip hook: in the project view the strip shows one layer, terminals or pages. */
+export function useProjectViewLayerItems<T extends { type: string }>(
+  items: T[],
+  activeTabType: string | undefined
+): T[] {
+  const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
+  return useMemo(
+    () => (enabled ? layerTabItems(items, activeTabType === 'browser') : items),
+    [enabled, items, activeTabType]
+  )
+}
+
+/** WorktreeList's two hooks, under one import. */
+export const projectView = { useGroupBy: useProjectViewGroupBy, useRows: useProjectViewRows }
+
+installProjectViewHotkey()

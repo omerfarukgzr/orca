@@ -17,8 +17,6 @@ export type CustomFeature = {
   defaultEnabled: boolean
   /** 'now': takes effect at once; 'restart': on next Orca launch. */
   applies: 'now' | 'restart'
-  /** Where its own option lives, when it has one besides the master switch. */
-  settingLocation?: string
   numbers?: readonly CustomFeatureNumber[]
   /** mac-only features are hidden elsewhere. */
   macOnly?: boolean
@@ -48,8 +46,7 @@ export const CUSTOM_FEATURES = [
   {
     id: 'disable-auto-updater',
     title: 'Otomatik güncellemeyi kapat',
-    description:
-      'Orca’nın kendi sürümünü indirip forkun üstüne yazmasını engeller. Kapatırsan Orca güncellemeleri yeniden denetler.',
+    description: 'Orca’nın kendi sürümünü indirip forkun üstüne yazmasını engeller.',
     defaultEnabled: true,
     applies: 'restart'
   },
@@ -57,25 +54,24 @@ export const CUSTOM_FEATURES = [
     id: 'custom-menubar',
     title: 'Özel menü çubuğu',
     description:
-      'Orca simgesinin yerine bildirimleri, Sesli modu ve Zoom’u gösteren kendi panelimiz.',
+      'Menü çubuğunda Orca simgesinin yerine bildirimleri, Sesli modu ve Zoom’u gösteren kendi panelimizi koyar.',
     defaultEnabled: true,
     applies: 'now',
-    settingLocation: 'Görünüm › Arayüz',
     macOnly: true
   },
   {
     id: 'project-view',
     title: 'Proje görünümü',
-    description: 'Sol barda worktree yerine projeleri ve terminallerini gösterir.',
+    description:
+      'Sol barda worktree listesi yerine projeleri, terminallerini ve tarayıcı sayfalarını gösterir.',
     defaultEnabled: true,
-    applies: 'now',
-    settingLocation: 'Görünüm › Arayüz'
+    applies: 'now'
   },
   {
     id: 'bottom-panel',
     title: 'Alt Git paneli',
     description:
-      'Eklenti panellerini alttan açar ve sağ çubuktaki yerleşik simgeleri gizlemeye izin verir.',
+      'Gizlenen eklenti panellerini alttan açar ve sağ paneldeki yerleşik sekmeleri gizlemeye izin verir.',
     defaultEnabled: true,
     applies: 'now'
   },
@@ -91,7 +87,7 @@ export const CUSTOM_FEATURES = [
     id: 'jetbrains-file-colors',
     title: 'JetBrains dosya renkleri',
     description:
-      'Dosya ağacı, sekmeler ve kaynak kontrolü listelerinde git durumunu JetBrains renkleriyle gösterir.',
+      'Dosya ağacında, sekmelerde ve kaynak kontrolünde git durumunu harf rozeti olmadan yalnız JetBrains renkleriyle gösterir.',
     defaultEnabled: true,
     applies: 'now'
   }

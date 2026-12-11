@@ -1,17 +1,11 @@
 import { useAppStore } from '@/store/index'
 import { activateWorktreeFromSidebar } from '@/lib/workspace/activation/sidebar-worktree-activation'
-import { createNewTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-create'
+import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
 import { isProjectViewEnabled, resolveSwapTarget } from './project-view-model'
 
 export const PROJECT_VIEW_SWAP_EVENT = 'orca-custom:project-view-swap'
-
-const hasTabOf = (worktreeId: string, types: readonly string[]): boolean =>
-  (useAppStore.getState().unifiedTabsByWorktree[worktreeId] ?? []).some((t) =>
-    types.includes(t.contentType)
-  )
-const hasBrowser = (worktreeId: string): boolean => hasTabOf(worktreeId, ['browser'])
 
 /** Same steps as clicking the tab in Orca's tab bar (useTabGroupActivationCommands). */
 function showTab(worktreeId: string, tabId: string): void {
@@ -37,42 +31,17 @@ function showTab(worktreeId: string, tabId: string): void {
   }
 }
 
-/** The project's browser waits behind its terminals; it is never made active here. */
-function ensureBackgroundBrowser(worktreeId: string): void {
-  const state = useAppStore.getState()
-  if (state.activeWorktreeId !== worktreeId || hasBrowser(worktreeId)) {
-    return
-  }
-  try {
-    state.createBrowserTab(worktreeId, state.browserDefaultUrl ?? 'about:blank', {
-      activate: false
-    })
-  } catch (error) {
-    console.warn('[project-view] background browser not created:', error)
-    return
-  }
-  const after = useAppStore.getState()
-  if (after.activeTabType === 'browser') {
-    const back = resolveSwapTarget({
-      tabs: after.unifiedTabsByWorktree[worktreeId],
-      frontIsBrowser: true
-    })
-    if (back.kind === 'activate') {
-      showTab(worktreeId, back.tabId)
-    }
-  }
-}
-
-export async function openProjectWorktree(worktreeId: string, tabId?: string): Promise<void> {
+/** A sidebar row: its workspace comes front, then the row's tab, exactly as the tab strip would. */
+export async function openProjectTab(worktreeId: string, tabId: string): Promise<void> {
   if (useAppStore.getState().activeWorktreeId !== worktreeId) {
     await activateWorktreeFromSidebar(worktreeId)
   }
-  if (tabId) {
-    showTab(worktreeId, tabId)
-  } else if (!hasTabOf(worktreeId, ['terminal', 'agent-session'])) {
-    createNewTerminalTab(worktreeId)
-  }
-  ensureBackgroundBrowser(worktreeId)
+  showTab(worktreeId, tabId)
+}
+
+/** The row's × is the tab strip's close. */
+export function closeProjectTab(worktreeId: string, tabId: string): void {
+  dispatchWorkspaceTabCommand({ type: 'close', target: { kind: 'tab', worktreeId, tabId } })
 }
 
 export function swapBrowserAndTerminal(): void {

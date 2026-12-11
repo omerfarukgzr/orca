@@ -34,6 +34,7 @@ import {
   trackPageFocusLossForTerminalIme,
   trackWindowMoveTerminalFocusRelease
 } from './components/terminal-pane/input/focus/regular-terminal-focus-ownership'
+import '../../custom/menubar/renderer/menubar-bridge' // CUSTOM-HOOK: custom-menubar
 
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
 import.meta.hot?.dispose(disposeOsFileDropGuard)

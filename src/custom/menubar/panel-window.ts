@@ -1,10 +1,10 @@
 import { BrowserWindow, screen, type Rectangle } from 'electron'
 import { PANEL_WIDTH, panelHtml, parsePanelAction, type PanelAction } from './panel-html'
+import type { MenubarNotice, MenubarSnapshot } from './menubar-snapshot'
 
-export type PanelState = {
-  subtitle: string
+export type PanelState = Omit<MenubarSnapshot, 'notices'> & {
+  notices: (MenubarNotice & { ago: string })[]
   voiceOn: boolean
-  unread: { id: string; name: string; repo: string }[]
   zoom: {
     size: number
     canUp: boolean

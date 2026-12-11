@@ -1,4 +1,4 @@
-export const PANEL_WIDTH = 320
+export const PANEL_WIDTH = 340
 
 const ICONS = {
   voice:
@@ -6,36 +6,64 @@ const ICONS = {
   zoom: '<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>',
   settings:
     '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
-  power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>'
+  power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
+  terminal:
+    '<path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>',
+  done: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  waiting:
+    '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
 }
 
-// Values mirror the .dark tokens in src/renderer/src/assets/main.css (popover, muted, border, primary).
+// Values mirror the .dark tokens in src/renderer/src/assets/main.css (popover, muted, border, primary, destructive,
+// agent-working-text, agent-question; emerald-500 is AgentStateDot's done check).
 const CSS = `
 :root { color-scheme: dark; --popover:#171717; --fg:#f0f0f0; --muted:#262626; --muted-fg:#acacac;
   --border:rgb(255 255 255 / 0.09); --line:rgb(255 255 255 / 0.07); --primary:#e5e5e5; --primary-fg:#171717;
-  --accent:#404040; --unread:#f59e0b; --warn:#f59e0b; }
+  --accent:#404040; --warn:#f59e0b; --danger:#ff6568; --working:#facc15; --question:#f97316; --done:#10b981; }
 * { box-sizing:border-box; margin:0; padding:0; }
 html, body { background:transparent; overflow:hidden; user-select:none; -webkit-user-select:none; cursor:default; }
 body { font:13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color:var(--fg); }
 #root { width:${PANEL_WIDTH}px; padding:6px; background:var(--popover); border:1px solid var(--border); border-radius:12px; }
 .header { display:flex; align-items:center; gap:10px; padding:8px 10px 4px; }
-.mark { width:22px; height:22px; border-radius:7px; background:var(--muted); display:grid; place-items:center; font-weight:700; font-size:12px; }
+.logo { width:22px; height:22px; flex:none; border-radius:7px; background:var(--muted); display:grid; place-items:center; font-weight:700; font-size:12px; }
 .title { font-size:13.5px; font-weight:600; }
 .sub { font-size:11.5px; color:var(--muted-fg); }
 .head { display:flex; align-items:center; gap:6px; padding:14px 10px 6px; font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted-fg); }
-.head .count { color:var(--unread); }
+.head .count { color:var(--danger); }
+.states { display:flex; align-items:center; gap:10px; }
+.state { display:flex; align-items:center; gap:4px; font-size:11.5px; font-weight:500; color:var(--muted-fg); font-variant-numeric:tabular-nums; }
+.glyph { width:10px; height:10px; flex:none; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.glyph.done { color:var(--done); } .glyph.waiting { color:var(--question); }
+.spin { width:10px; height:10px; flex:none; border-radius:50%; border:1.5px solid rgb(250 204 21 / 0.25); border-top-color:var(--working); animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
 .group { margin:0 4px; background:rgb(255 255 255 / 0.03); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
-.group.scroll { max-height:${5 * 44 + 22}px; overflow-y:auto; }
+.group.scroll { max-height:${5 * 51 - 1 + 25}px; overflow-y:auto; }
 .line { display:flex; align-items:center; gap:9px; min-height:36px; padding:0 10px; }
 .group .line + .line { border-top:1px solid var(--line); }
 button.line { width:100%; border:0; background:transparent; color:inherit; font:inherit; text-align:left; }
 button.line:hover { background:var(--muted); }
 .icon { width:16px; height:16px; flex:none; color:var(--muted-fg); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .grow { flex:1; min-width:0; }
-.notice { min-height:44px; }
-.notice .name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.notice .repo { font-size:12px; color:var(--muted-fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.dot { width:8px; height:8px; border-radius:50%; background:var(--unread); flex:none; }
+.notice { position:relative; height:50px; padding-right:44px; gap:10px; }
+.app { position:relative; width:22px; height:22px; flex:none; }
+.app .icon { width:22px; height:22px; stroke-width:1.6; }
+.mark { position:absolute; top:-2px; right:-2px; width:8px; height:8px; border-radius:50%; background:var(--danger); }
+.t1 { display:flex; gap:5px; font-size:12.5px; white-space:nowrap; overflow:hidden; }
+.t1 .proj { font-weight:600; flex:none; max-width:60%; overflow:hidden; text-overflow:ellipsis; }
+.t1 .tab { color:var(--muted-fg); overflow:hidden; text-overflow:ellipsis; }
+.t2 { display:flex; align-items:center; gap:5px; margin-top:3px; font-size:12px; color:var(--muted-fg); white-space:nowrap; overflow:hidden; }
+.t2 span { overflow:hidden; text-overflow:ellipsis; }
+.side { position:absolute; right:10px; top:0; bottom:0; display:flex; align-items:center; }
+.ago { font-size:11px; color:var(--muted-fg); opacity:.7; }
+.clear { display:none; width:20px; height:20px; border:0; border-radius:6px; background:transparent; color:var(--muted-fg); place-items:center; }
+.clear:hover { background:var(--accent); color:var(--fg); }
+.clear .icon { width:10px; height:10px; stroke-width:3; color:inherit; }
+.notice:hover { background:var(--muted); }
+.notice:hover .ago { display:none; } .notice:hover .clear { display:grid; }
+.clearall { display:flex; justify-content:flex-end; padding:6px 10px 0; }
+.clearall button { border:0; background:transparent; color:var(--muted-fg); font:inherit; font-size:12px; font-weight:500; }
+.clearall button:hover { color:var(--fg); }
 .switch { width:30px; height:18px; border-radius:9px; background:var(--accent); position:relative; flex:none; border:0; transition:background .12s; }
 .switch::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--fg); transition:transform .12s; }
 .switch[aria-checked="true"] { background:var(--primary); }
@@ -57,16 +85,26 @@ const ICONS = ${JSON.stringify(ICONS)}
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icon = (n) => '<svg class="icon" viewBox="0 0 24 24">' + ICONS[n] + '</svg>'
 const act = (name, arg) => { window.open('orca-menubar://' + name + (arg === undefined ? '' : '/' + encodeURIComponent(arg))) }
+const glyph = (state) => state === 'working' ? '<span class="spin"></span>'
+  : '<svg class="glyph ' + state + '" viewBox="0 0 24 24">' + ICONS[state] + '</svg>'
+const LABEL = { working: 'çalışıyor', waiting: 'bekliyor', done: 'bitti' }
 window.render = (s) => {
   const parts = []
-  parts.push('<div class="header"><div class="mark">O</div><div class="grow"><div class="title">Orca</div>'
-    + '<div class="sub">' + esc(s.subtitle) + '</div></div></div>')
-  if (s.unread.length > 0) {
-    parts.push('<div class="head">Okunmamış <span class="count">' + s.unread.length + '</span></div>')
-    parts.push('<div class="group' + (s.unread.length > 5 ? ' scroll' : '') + '">' + s.unread.map((u) =>
-      '<button class="line notice" data-act="open-worktree" data-arg="' + esc(u.id) + '"><span class="dot"></span>'
-      + '<span class="grow"><div class="name">' + esc(u.name) + '</div><div class="repo">' + esc(u.repo) + '</div></span></button>'
+  const states = ['working', 'waiting', 'done'].filter((k) => s.counts[k] > 0).map((k) =>
+    '<span class="state" title="Claude ' + LABEL[k] + '">' + glyph(k) + s.counts[k] + '</span>').join('')
+  parts.push('<div class="header"><div class="logo">O</div><div class="grow"><div class="title">Orca</div>'
+    + '<div class="sub">' + esc(s.project || 'Proje seçilmedi') + '</div></div><div class="states">' + states + '</div></div>')
+  if (s.notices.length > 0) {
+    parts.push('<div class="head">Bildirimler <span class="count">' + s.notices.length + '</span></div>')
+    parts.push('<div class="group' + (s.notices.length > 5 ? ' scroll' : '') + '">' + s.notices.map((n) =>
+      '<div class="line notice" data-act="open" data-arg="' + esc(n.key) + '">'
+      + '<span class="app">' + icon('terminal') + '<span class="mark"></span></span>'
+      + '<span class="grow"><div class="t1"><span class="proj">' + esc(n.project) + '</span><span class="tab">' + esc(n.tab) + '</span></div>'
+      + '<div class="t2">' + (n.state ? glyph(n.state) : '') + '<span>' + esc(n.line) + '</span></div></span>'
+      + '<span class="side"><span class="ago">' + esc(n.ago) + '</span>'
+      + '<button class="clear" title="Temizle" data-act="clear" data-arg="' + esc(n.key) + '">' + icon('x') + '</button></span></div>'
     ).join('') + '</div>')
+    parts.push('<div class="clearall"><button data-act="clear-all">Hepsini temizle</button></div>')
   }
   parts.push('<div class="head">Sesli mod</div>')
   parts.push('<div class="group"><div class="line">' + icon('voice') + '<span class="grow">Sesli mod</span>'
@@ -87,7 +125,7 @@ window.render = (s) => {
   return Math.ceil(root.getBoundingClientRect().height)
 }
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-act]')
+  const el = e.target.closest('button[data-act]') || e.target.closest('[data-act]')
   if (el && !el.disabled) act(el.dataset.act, el.dataset.arg)
 })
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') act('close') })
@@ -100,7 +138,9 @@ export function panelHtml(): string {
 export type PanelAction =
   | { kind: 'voice'; on: boolean }
   | { kind: 'zoom'; delta: 1 | -1 }
-  | { kind: 'open-worktree'; worktreeId: string }
+  | { kind: 'open'; key: string }
+  | { kind: 'clear'; key: string }
+  | { kind: 'clear-all' }
   | { kind: 'settings' }
   | { kind: 'quit' }
   | { kind: 'close' }
@@ -123,8 +163,10 @@ export function parsePanelAction(url: string): PanelAction | null {
       return arg === 'true' || arg === 'false' ? { kind: 'voice', on: arg === 'true' } : null
     case 'zoom':
       return arg === '1' || arg === '-1' ? { kind: 'zoom', delta: arg === '1' ? 1 : -1 } : null
-    case 'open-worktree':
-      return arg ? { kind: 'open-worktree', worktreeId: arg } : null
+    case 'open':
+    case 'clear':
+      return arg ? { kind: verb, key: arg } : null
+    case 'clear-all':
     case 'settings':
     case 'quit':
     case 'close':

@@ -1,4 +1,5 @@
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
+import { useProjectViewLayerItems } from '../../../../../custom/project-view/project-view-rows' // CUSTOM-HOOK: project-view
 import { useMemo, useState } from 'react'
 import { useAppStore } from '../../../store/index'
 import type { GitFileStatus } from '../../../../../shared/git/status/git-status-types'
@@ -100,7 +101,8 @@ export function useTabBarItemProjection({
     () => agentSessionTabs?.map((tab) => tab.id) ?? [],
     [agentSessionTabs]
   )
-  const orderedItems = useMemo(
+  const allItems = useMemo(
+    // CUSTOM-HOOK: project-view
     () =>
       buildOrderedTabItems({
         tabBarOrder,
@@ -131,6 +133,7 @@ export function useTabBarItemProjection({
       unifiedTabByVisibleId
     ]
   )
+  const orderedItems = useProjectViewLayerItems(allItems, activeTabType) // CUSTOM-HOOK: project-view
   const orderedIds = useMemo(() => orderedItems.map((item) => item.id), [orderedItems])
   // Why: dnd-kit re-renders every tab when this array's identity changes, and the items rebuild on any tab write.
   const [sortableIds, setSortableIds] = useState(orderedIds)

@@ -244,6 +244,7 @@ export function FileExplorerRow({
           ) : null}
           {nodeStatus ? (
             <span
+              data-file-status-badge="" // CUSTOM-HOOK: jetbrains-file-colors
               className="ml-auto shrink-0 text-[10px] font-semibold tracking-wide mr-2"
               style={{ color: statusColor ?? undefined }}
             >
@@ -251,6 +252,7 @@ export function FileExplorerRow({
             </span>
           ) : isIgnored ? (
             <CircleSlash
+              data-file-status-badge="" // CUSTOM-HOOK: jetbrains-file-colors
               aria-label={t(
                 'auto.components.right.sidebar.FileExplorerRow.e26010014a',
                 'Ignored by .gitignore'

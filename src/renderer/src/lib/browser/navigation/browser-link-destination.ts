@@ -9,7 +9,7 @@ import { findVisibleBrowserLinkTarget } from './visible-browser-link-target'
 import { isLiveLinkOpenGroup, liveLinkOpenGroupIds } from '../../links/placement/link-open-intent'
 import type { LinkOpenIntent } from '../../links/placement/link-open-intent'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '../../workspace/ownership/worktree-runtime-owner'
-import { resolveLinkOpenSidePlacement } from '../../links/placement/adjacent-link-open-group'
+import { resolveLinkOpenSidePlacement } from '../../../../../custom/project-view/project-link-placement' // CUSTOM-HOOK: project-view
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { AppState } from '@/store/types'
 import type {

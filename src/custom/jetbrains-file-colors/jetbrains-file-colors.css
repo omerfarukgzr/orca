@@ -26,3 +26,12 @@
   --jb-file-copied: #73bd79;
   --git-decoration-ignored: #d69a6b;
 }
+
+/* IntelliJ's project tree has no status letters or ignored icon, and ignored names are not italic. */
+:root.jb-file-colors [data-file-status-badge] {
+  display: none;
+}
+
+:root.jb-file-colors [data-file-explorer-row] > .italic {
+  font-style: normal;
+}

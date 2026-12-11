@@ -24,7 +24,6 @@ import { openBrowserTabThroughLayoutOwner } from './browser-tab-open-through-lay
 import { browserTabOpenView } from './browser-tab-open-view'
 import { resolveWebRuntimeBrowserClientTargetGroup } from '@/runtime/browser/creation/web-runtime-browser-client-target-group'
 import type { BrowserSlice, BrowserSliceGet, BrowserSliceSet } from '../browser-slice-contract'
-import { withProjectBrowserJoin } from '../../../../../../custom/project-view/project-browser-join' // CUSTOM-HOOK: project-view
 
 export function createBrowserTabActions(
   set: BrowserSliceSet,
@@ -36,8 +35,7 @@ export function createBrowserTabActions(
   | 'openBrowserProfileTabInActiveWorkspace'
 > {
   return {
-    createBrowserTab: withProjectBrowserJoin(get, (worktreeId, url, options) => {
-      // CUSTOM-HOOK: project-view
+    createBrowserTab: (worktreeId, url, options) => {
       options?.validateLinkPlacement?.(get())
       assertManagedBrowserMaterializationAllowed(get(), options?.browserRuntimeEnvironmentId)
       const browserPageId = options?.browserPageId
@@ -176,7 +174,7 @@ export function createBrowserTabActions(
         window.api.browser.notifyActiveTabChanged({ browserPageId: page.id }).catch(() => {})
       }
       return browserTab
-    }), // CUSTOM-HOOK: project-view
+    },
 
     openNewBrowserTabInActiveWorkspace: async (groupId, splitDirection) => {
       const state = get()

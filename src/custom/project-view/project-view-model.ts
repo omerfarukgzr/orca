@@ -1,4 +1,5 @@
 import type { Tab, TabGroup } from '../../shared/workspace-layout/tab-groups/tab-types'
+import { PINNED_GROUP_KEY } from '../../shared/sidebar-list/sections/group-keys'
 import { isCustomFeatureEnabled } from '../features'
 
 export const PROJECT_VIEW_SETTING = 'customProjectView'
@@ -28,52 +29,16 @@ export function isProjectViewEnabled(settings: object | null | undefined): boole
   )
 }
 
-type RepoLike = { id: string; displayName: string; badgeColor?: string }
-type WorktreeLike = {
-  id: string
-  repoId: string
-  displayName: string
-  isMainWorktree: boolean
-  isArchived?: boolean
-}
-
-export type ProjectEntry = {
-  repoId: string
-  name: string
-  color: string | undefined
-  mainWorktreeId: string | null
-  sideWorktrees: { id: string; name: string }[]
-}
-
-export function buildProjectEntries(
-  repos: readonly RepoLike[],
-  worktreesByRepo: Readonly<Record<string, readonly WorktreeLike[] | undefined>>
-): ProjectEntry[] {
-  return repos.map((repo) => {
-    const worktrees = (worktreesByRepo[repo.id] ?? []).filter((w) => !w.isArchived)
-    // Folder projects have a single non-git workspace; treat it as the main one.
-    const main = worktrees.find((w) => w.isMainWorktree) ?? worktrees[0] ?? null
-    return {
-      repoId: repo.id,
-      name: repo.displayName,
-      color: repo.badgeColor,
-      mainWorktreeId: main?.id ?? null,
-      sideWorktrees: worktrees
-        .filter((w) => w !== main)
-        .map((w) => ({ id: w.id, name: w.displayName }))
-    }
-  })
-}
-
-const isTerminalLike = (tab: Tab): boolean =>
+export const isTerminalLike = (tab: Pick<Tab, 'contentType'>): boolean =>
   tab.contentType === 'terminal' || tab.contentType === 'agent-session'
 
-/** Terminal tabs in tab-bar order (groups in order, tabs by each group's tabOrder). */
-export function orderedTerminalTabs(
+/** Tabs in tab-bar order (groups in order, tabs by each group's tabOrder). */
+export function orderedTabs(
   tabs: readonly Tab[] | undefined,
-  groups: readonly TabGroup[] | undefined
+  groups: readonly TabGroup[] | undefined,
+  keep: (tab: Tab) => boolean
 ): Tab[] {
-  const list = (tabs ?? []).filter(isTerminalLike)
+  const list = (tabs ?? []).filter(keep)
   const rank = new Map<string, number>()
   let i = 0
   for (const group of groups ?? []) {
@@ -98,7 +63,7 @@ const newest = (tabs: Tab[]): Tab | undefined =>
     undefined
   )
 
-/** ⌥Tab: browser → last terminal, anything else → the project's browser (created when missing). */
+/** ⌥Tab: browser layer → last terminal, terminal layer → last page (a new one when there is none). */
 export function resolveSwapTarget(args: {
   tabs: readonly Tab[] | undefined
   /** Orca's activeTabType; a group's activeTabId can point at a browser that is not on screen. */
@@ -121,4 +86,58 @@ export function isSwapChord(e: {
   shiftKey: boolean
 }): boolean {
   return e.key === 'Tab' && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey
+}
+
+type ListRow = { type: string; key?: string; repo?: { id: string } }
+
+/** Orca's repo-grouped rows with each project's workspaces folded into one card row. Pinned and
+ *  imported-worktree notices are worktree views, so they go; headers, hosts and pending stay. */
+export function foldProjectRows<R extends ListRow>(
+  rows: readonly R[],
+  cards: WeakMap<object, string>
+): R[] {
+  const out: R[] = []
+  let repoId: string | null = null
+  let carded = false
+  let skipping = false
+  for (const row of rows) {
+    if (row.type === 'header') {
+      skipping = row.key === PINNED_GROUP_KEY
+      repoId = row.repo?.id ?? null
+      carded = false
+      if (!skipping) {
+        out.push(row)
+      }
+      continue
+    }
+    if (row.type === 'host-header') {
+      skipping = false
+      repoId = null
+      out.push(row)
+      continue
+    }
+    if (
+      skipping ||
+      row.type === 'imported-worktrees-card' ||
+      row.type === 'new-external-worktrees-inbox'
+    ) {
+      continue
+    }
+    if ((row.type === 'item' || row.type === 'folder-workspace') && repoId) {
+      if (!carded) {
+        cards.set(row, repoId)
+        out.push(row)
+        carded = true
+      }
+      continue
+    }
+    out.push(row)
+  }
+  return out
+}
+
+/** Terminals and pages are separate layers: the strip shows only the front one's tabs. */
+export function layerTabItems<T extends { type: string }>(items: T[], browserFront: boolean): T[] {
+  const filtered = items.filter((item) => (item.type === 'browser') === browserFront)
+  return filtered.length === items.length ? items : filtered
 }
