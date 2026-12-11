@@ -33,6 +33,7 @@ import { installMonacoContextMenuPaste } from '@/components/editor/monaco/instal
 import { runMonacoSetupSteps } from './monaco-setup-steps'
 import { installMonacoTsWorkerIdleStop } from './monaco-ts-worker-idle-stop'
 import { onPluginFontLoadsChanged } from '@/store/plugins/appearance/plugin-fonts'
+import { installCustomLsp } from '../../../../../custom/lsp/renderer/install-custom-lsp' // CUSTOM-HOOK: lsp
 
 globalThis.MonacoEnvironment = {
   getWorker(_workerId, label) {
@@ -109,6 +110,7 @@ runMonacoSetupSteps([
   // Sandboxed navigator.clipboard blocks Monaco Paste; use trusted IPC as native Cmd+V does.
   ['context-menu paste', () => installMonacoContextMenuPaste(monaco)],
   ['TS worker idle stop', () => installMonacoTsWorkerIdleStop(monaco)],
+  ['custom LSP', () => installCustomLsp(monaco)], // CUSTOM-HOOK: lsp
   // Monaco caches glyph widths, so a plugin font that loads after first paint must re-measure.
   ['plugin font remeasure', () => onPluginFontLoadsChanged(() => monaco.editor.remeasureFonts())]
 ])

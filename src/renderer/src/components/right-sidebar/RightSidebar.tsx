@@ -124,11 +124,11 @@ function RightSidebarInner(): React.JSX.Element {
     [availableItems, order, botOrder, isBotPage]
   )
   const visibleItems = useMemo(
-    () => orderedItems.filter((item) => !hidden.includes(item.id) || !item.pluginKey),
+    () => orderedItems.filter((item) => !hidden.includes(item.id)), // CUSTOM-HOOK: hide-builtin-tabs
     [orderedItems, hidden]
   )
   const hiddenActiveItem = orderedItems.find(
-    (item) => item.id === effectiveTab && hidden.includes(item.id) && item.pluginKey
+    (item) => item.id === effectiveTab && hidden.includes(item.id) // CUSTOM-HOOK: hide-builtin-tabs
   )
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   useEffect(() => cancelActivityBarFocusHandoff, [])

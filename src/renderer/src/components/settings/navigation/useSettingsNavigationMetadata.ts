@@ -33,6 +33,7 @@ import {
   buildSetupSettingsSections
 } from './settings-navigation-capability-sections'
 import { buildInterfaceSettingsSections } from './settings-navigation-interface-sections'
+import { buildCustomSettingsSections } from '../../../../../custom/settings-hub/custom-settings-nav' // CUSTOM-HOOK: settings-hub
 import {
   buildBotSettingsSections,
   buildBotsPageSettingsSections
@@ -137,6 +138,7 @@ export function buildSettingsNavigationMetadata(
   return [
     ...buildCapabilitySettingsSections(options, t),
     ...buildSetupSettingsSections(options, t),
+    ...buildCustomSettingsSections(), // CUSTOM-HOOK: settings-hub
     ...buildBotsPageSettingsSections(options),
     ...buildWorkflowSettingsSections(options, terminalPaneSearchEntries, t),
     ...buildInterfaceSettingsSections(options, t),

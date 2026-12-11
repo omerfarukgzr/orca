@@ -105,6 +105,7 @@ import { e2eApi } from './api/diagnostics/e2e-bridge'
 import { mobileApi } from './api/mobile/mobile-bridge'
 import { agentStatusApi } from './api/agent-status/agent-status-bridge'
 import { speechApi } from './api/speech/speech-bridge'
+import { exposeCustomLsp } from '../custom/lsp/preload' // CUSTOM-HOOK: lsp
 
 installBrowserFindListener()
 
@@ -228,6 +229,7 @@ const api = {
 } satisfies PreloadApi
 
 exposeLayoutOwner(process.argv)
+exposeCustomLsp() // CUSTOM-HOOK: lsp
 
 if (process.contextIsolated) {
   try {

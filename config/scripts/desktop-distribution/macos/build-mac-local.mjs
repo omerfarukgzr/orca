@@ -22,25 +22,31 @@ export function getLocalBuildIdentity() {
   const commit = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {
     encoding: 'utf8'
   }).trim()
+  const baseVersion = process.env.ORCA_FORK_BASE_VERSION?.trim() || packageJson.version // CUSTOM-HOOK: fork-base-version
   return {
     commit,
-    version: createLocalBuildVersion(packageJson.version, Date.now(), commit)
+    version: createLocalBuildVersion(baseVersion, Date.now(), commit)
   }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   const identity = getLocalBuildIdentity()
   console.log(`[build:mac] local update version ${identity.version}`)
-  execFileSync(
-    process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
-    ['exec', 'electron-builder', '--config', 'config/electron-builder.config.cjs', '--mac'],
-    {
-      env: {
-        ...process.env,
-        ORCA_BUILD_COMMIT: identity.commit,
-        ORCA_LOCAL_BUILD_VERSION: identity.version
-      },
-      stdio: 'inherit'
-    }
-  )
+  const archFlag = process.env.ORCA_FORK_ARCH?.trim() // CUSTOM-HOOK: fork-arch
+  const builderArgs = [
+    'exec',
+    'electron-builder',
+    '--config',
+    'config/electron-builder.config.cjs',
+    '--mac',
+    ...(archFlag ? ['dir', `--${archFlag}`] : [])
+  ]
+  execFileSync(process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm', builderArgs, {
+    env: {
+      ...process.env,
+      ORCA_BUILD_COMMIT: identity.commit,
+      ORCA_LOCAL_BUILD_VERSION: identity.version
+    },
+    stdio: 'inherit'
+  })
 }

@@ -16,6 +16,7 @@ import {
 } from './browser-request-workspace-owner'
 import { createClientHostedTabBesideBrowserPage } from '@/lib/browser/palette/open-client-hosted-link-beside-page'
 import { handleBrowserTabCloseRequest } from './browser-tab-close-request'
+import { joinAgentTab } from '../../../../../custom/project-view/project-browser-agent-hook' // CUSTOM-HOOK: project-view
 
 function pairedServerWorkspaceError(): string {
   return translate(
@@ -120,6 +121,9 @@ export function registerBrowserRequestIpcBridge(unsubs: (() => void)[]): void {
             error: floatingWorkspaceDisabledError()
           })
           return
+        }
+        if (joinAgentTab(store, worktreeId, data)) {
+          return // CUSTOM-HOOK: project-view
         }
         // A paired desktop's page joins the tab it named (main sends one only with the switch on).
         if (ORCA_LAYOUT_OWNER_IS_MAIN && data.browserTabId) {

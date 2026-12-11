@@ -1,0 +1,28 @@
+/*
+ * JetBrains file status colors (IntelliJ's FILESTATUS_* of the new UI color schemes, intellij-community
+ * f5ca7abe, platform/platform-resources/src/themes/expUI/expUI_darkScheme.xml and expUI_lightScheme.xml).
+ * Defined only while the root carries .jb-file-colors (the "JetBrains dosya renkleri" switch in Kişisel);
+ * without it the --jb-file-* tokens are undefined and STATUS_COLORS falls back to Orca's own colors.
+ * Only the file status tokens: Orca's --git-decoration-* also feed the diff colors, so they are left alone,
+ * except --git-decoration-ignored, which Orca uses only for ignored file names.
+ * The extra class outranks main.css's `:root` / `.dark` whatever the load order.
+ */
+:root.jb-file-colors {
+  --jb-file-modified: #0033b3;
+  --jb-file-added: #067d17;
+  --jb-file-deleted: #6c707e;
+  --jb-file-unknown: #b23247;
+  --jb-file-renamed: #0033b3;
+  --jb-file-copied: #067d17;
+  --git-decoration-ignored: #8c4f00;
+}
+
+:root.dark.jb-file-colors {
+  --jb-file-modified: #70aeff;
+  --jb-file-added: #73bd79;
+  --jb-file-deleted: #6f737a;
+  --jb-file-unknown: #e88f89;
+  --jb-file-renamed: #70aeff;
+  --jb-file-copied: #73bd79;
+  --git-decoration-ignored: #d69a6b;
+}

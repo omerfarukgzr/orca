@@ -21,6 +21,7 @@ import {
   useCustomEditorViewStore
 } from '@/store/plugins/file-editors/plugin-custom-editors'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
+import { openPluginPanelAtBottom } from '../../../../../custom/bottom-panel/bottom-panel-store' // CUSTOM-HOOK: bottom-panel
 import {
   measurePluginPanelGuest,
   measurePluginPanelSurface,
@@ -109,6 +110,9 @@ async function openPanel(
     return blocked
   }
   const state = useAppStore.getState()
+  if (!capture && openPluginPanelAtBottom(tabKey)) {
+    return { requestId, ok: true } // CUSTOM-HOOK: bottom-panel
+  }
   state.setRightSidebarTab(tabKey)
   state.setRightSidebarOpen(true)
   if (!capture) {

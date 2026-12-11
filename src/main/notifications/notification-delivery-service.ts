@@ -16,6 +16,7 @@ import { toHostSessionPaneKey } from '../../shared/workspace-layout/terminal-sur
 import { isNotificationSourceEnabled } from '../../shared/notifications/notification-source-gate'
 import { notificationDeliveryId } from '../../shared/notifications/notification-delivery-id'
 import { unscopeSharedFolderWorkspaceKey } from '../../shared/workspace/identity/shared-folder-workspace-id'
+import { formatCustomNotification } from '../../custom/notifications' // CUSTOM-HOOK: short-notifications
 
 type NativeNotificationReservation = {
   isCurrent: () => boolean
@@ -129,6 +130,7 @@ export function createNotificationDeliveryService(
               : request,
             translateMain
           )
+          notificationOptions = formatCustomNotification(notificationOptions) // CUSTOM-HOOK: short-notifications
         }
         return notificationOptions
       }

@@ -16,6 +16,7 @@ import type { ActivityBarItem } from './activity-bar-buttons'
 import { moveStripActivity, reorderActivityOrders } from './activity-bar-arrangement'
 import { scheduleActivityBarFocusHandoff } from './activity-bar-focus-handoff'
 import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
+import { customCanHideTab } from '../../../../../custom/settings-hub/feature-gates' // CUSTOM-HOOK: settings-hub
 
 async function disableActivityBarPlugin(
   pluginKey: string,
@@ -62,7 +63,7 @@ export function ActivityBarPositionMenu({
   const botOrder = useAppStore((s) => s.activityBarBotOrder)
   const setOrder = useAppStore((s) => s.setActivityBarOrder)
   const setBotOrder = useAppStore((s) => s.setActivityBarBotOrder)
-  const shown = items.filter((item) => !item.pluginKey || !hidden.includes(item.id))
+  const shown = items.filter((item) => !hidden.includes(item.id)) // CUSTOM-HOOK: hide-builtin-tabs
   // Top layout: a Move only steps between strip tabs; the tab itself is moved within every shown tab.
   const strip = stripItemIds ? shown.filter((item) => stripItemIds.has(item.id)) : shown
   const index = strip.findIndex((item) => item.id === itemId)
@@ -94,7 +95,7 @@ export function ActivityBarPositionMenu({
     }
   }
   const [disabling, setDisabling] = useState(false)
-  const canHide = Boolean(selected?.pluginKey && !hidden.includes(selected.id))
+  const canHide = customCanHideTab(selected, hidden, shown.length) // CUSTOM-HOOK: hide-builtin-tabs
   return (
     <ContextMenuContent data-activity-bar-menu="">
       {selected && (showMoves || canHide) && (
@@ -136,7 +137,7 @@ export function ActivityBarPositionMenu({
         </>
       )}
       {items
-        .filter((item) => item.pluginKey && hidden.includes(item.id))
+        .filter((item) => hidden.includes(item.id)) // CUSTOM-HOOK: hide-builtin-tabs
         .map((item) => (
           <ContextMenuItem
             key={item.id}

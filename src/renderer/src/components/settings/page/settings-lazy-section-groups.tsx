@@ -4,6 +4,7 @@ import type { Translate } from '@/i18n/use-translate'
 import { PROJECT_SETTINGS_SECTION_ID } from '../navigation/settings-navigation-types'
 import { isBotsSettingsSection } from '../bots/bot-settings-section-ids'
 import type { SettingsRenderContext } from './settings-render-context'
+import { CustomSettingsHub } from '../../../../../custom/settings-hub/CustomSettingsHub' // CUSTOM-HOOK: settings-hub
 
 type SectionGroupProps = {
   context: SettingsRenderContext
@@ -171,6 +172,7 @@ const LazyAdvancedGroup = lazyWithPreload(() =>
     default: function AdvancedSettingsGroup({ context, t }: SectionGroupProps) {
       return (
         <>
+          <CustomSettingsHub context={context} /> {/* CUSTOM-HOOK: settings-hub */}
           {m.renderAdvancedSettingsSection(context, t)}
           {m.renderDevSettingsSection(context, t)}
           {m.renderExperimentalSettingsSection(context, t)}

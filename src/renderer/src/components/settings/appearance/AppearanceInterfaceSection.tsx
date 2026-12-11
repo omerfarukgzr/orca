@@ -21,6 +21,8 @@ import {
   getZoomEntries
 } from './appearance-search'
 import { getMenuBarIconEntries, getSystemTrayEntries } from './appearance-system-presence-search'
+import { CustomMenuBarSetting } from '../../../../../custom/menubar/CustomMenuBarSetting' // CUSTOM-HOOK: custom-menubar
+import { ProjectViewSetting } from '../../../../../custom/project-view/ProjectViewSetting' // CUSTOM-HOOK: project-view
 import { SHOW_UI_LANGUAGE_SETTING } from '@/i18n/supported-languages'
 import { useTranslate } from '@/i18n/use-translate'
 import { matchesSettingsSearch, normalizeSettingsSearchQuery } from '../search/settings-search'
@@ -360,6 +362,10 @@ export function AppearanceInterfaceSection({
               />
             </SearchableSetting>
           ) : null}
+          {/* CUSTOM-HOOK: custom-menubar */}
+          <CustomMenuBarSetting settings={settings} updateSettings={updateSettings} />
+          {/* CUSTOM-HOOK: project-view */}
+          <ProjectViewSetting settings={settings} updateSettings={updateSettings} />
         </SettingsGroupDisclosure>
       ) : null}
     </>

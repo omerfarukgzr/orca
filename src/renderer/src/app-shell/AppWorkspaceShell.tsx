@@ -23,6 +23,7 @@ import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
+import { CustomBottomPanel } from '../../../custom/bottom-panel/CustomBottomPanel' // CUSTOM-HOOK: bottom-panel
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
@@ -338,6 +339,8 @@ export function AppWorkspaceShell(props: {
                   <SharedBotPendingPage />
                 </div>
               </div>
+              {/* CUSTOM-HOOK: bottom-panel */}
+              <CustomBottomPanel visible={layout.terminalWorkbenchVisible} />
             </div>
           </div>
         </div>

@@ -3,7 +3,6 @@ import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-d
 import { installProviderAccountCatalogWarmup } from '../../providers/accounts/provider-account-catalog-warmup'
 import { createDesktopCodexSessionMigration } from '../../codex/history/backfill/desktop-codex-session-migration'
 import { KeybindingService } from '../../keybindings/keybinding-service'
-import { getUnavailableKeybindingActionIds } from '../../../shared/keybindings/keybinding-feature-gates'
 import { createProviderAccountServices } from '../../providers/accounts/provider-account-services'
 import {
   hasOpenCodeGoApiKey,
@@ -21,6 +20,8 @@ import { createDesktopOrcaAccountService } from '../desktop-orca-account-service
 import { installOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in-slot'
 import { installGoogleConnect } from '../../google/google-connect-slot'
 import { setBotToolSignInBrowser } from '../../bots/tool-oauth/bot-tool-sign-in-browser-slot'
+import { installProjectViewGuestKeys } from '../../../custom/project-view/main/project-view-guest-keys' // CUSTOM-HOOK: project-view
+import { projectViewUnavailableActions } from '../../../custom/project-view/main/project-view-keybindings' // CUSTOM-HOOK: project-view
 
 export type DesktopAccountServiceDeps = {
   store: Store
@@ -93,13 +94,14 @@ export async function initializeMainProcessAccountServices(
         : store.getSettings().nonMacSearchKeybindingSeed) === 'legacy',
     getFloatingWorkspaceShortcutsActive: () =>
       areFloatingWorkspaceShortcutsActive(store.getSettings()),
-    getUnavailableActionIds: () => getUnavailableKeybindingActionIds(store.getSettings())
+    getUnavailableActionIds: () => projectViewUnavailableActions(store.getSettings()) // CUSTOM-HOOK: project-view
   })
   // Map first, then the predicate committed with it, so guests never pair a stale map with it.
   browserManager.setSettingsResolver(() => ({
     keybindings: core.keybindings?.getOverrides(),
     floatingWorkspaceShortcutsActive: core.keybindings?.committedFloatingWorkspaceShortcutsActive()
   }))
+  installProjectViewGuestKeys(() => store.getSettings()) // CUSTOM-HOOK: project-view
   setAgentBrowserUseEnabledResolver(() => store.getSettings().agentBrowserUseEnabled !== false)
   setGiteaApiBaseUrlResolver(() => store.getSettings().giteaApiBaseUrl)
 }

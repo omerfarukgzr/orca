@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { isForkUpdaterDisabled } from '../../../custom/features' // CUSTOM-HOOK: disable-auto-updater
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
 import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
@@ -194,7 +195,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    if (!app.isPackaged) {
+    if (!app.isPackaged || isForkUpdaterDisabled()) {
+      // CUSTOM-HOOK: disable-auto-updater
       return
     }
 
