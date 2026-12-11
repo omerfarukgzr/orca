@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { createRoot, type Root } from 'react-dom/client'
 import { cn } from '@/lib/class-names'
 import type { CustomLspLocation } from '../lsp-types'
+import { displayPath } from './lsp-display-path'
 
 export type UsagesPanelState = {
   title: string
@@ -18,12 +19,6 @@ function groupByFile(locations: CustomLspLocation[]): [string, CustomLspLocation
     groups.set(location.filePath, list)
   }
   return [...groups.entries()]
-}
-
-function displayPath(filePath: string, rootPath: string | null): string {
-  return rootPath && filePath.startsWith(`${rootPath}/`)
-    ? filePath.slice(rootPath.length + 1)
-    : filePath
 }
 
 /** JetBrains "Find Usages" tool window: a docked list grouped by file that stays until closed. */

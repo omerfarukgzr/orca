@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @source not '../**/*.test.{ts,tsx}';
 @source not '../**/*.spec.{ts,tsx}';
+/* CUSTOM-HOOK: lsp — fork UI under src/custom is outside Tailwind's auto-detected root */
+@source '../../../custom';
 @import 'tw-animate-css';
 @import '@xterm/xterm/css/xterm.css';
 @import './terminal.css';

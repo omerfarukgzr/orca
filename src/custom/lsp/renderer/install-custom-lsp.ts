@@ -163,10 +163,11 @@ export async function showUsages(
     return
   }
   const word = model.getWordAtPosition(at)?.word ?? ''
+  const rootPath = worktreeRootFor(origin?.filePath ?? null)
   if (view === 'panel') {
     showUsagesPanel({
       title: `${word}: ${locations.length} kullanım`,
-      rootPath: worktreeRootFor(origin?.filePath ?? null),
+      rootPath,
       locations,
       onPick: (location) => goTo(location, origin)
     })
@@ -180,6 +181,7 @@ export async function showUsages(
   const rect = editor.getDomNode()?.getBoundingClientRect()
   showUsagesPopup({
     title: `${word} kullanıldığı yerler (${locations.length})`,
+    rootPath,
     x: (rect?.left ?? 0) + (visible?.left ?? 0),
     y: (rect?.top ?? 0) + (visible?.top ?? 0) + (visible?.height ?? 18) + 2,
     locations,

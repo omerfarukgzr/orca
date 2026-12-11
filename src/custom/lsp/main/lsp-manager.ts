@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { CustomLspRequest, CustomLspResponse } from '../lsp-types'
 import { LspConnection } from './lsp-connection'
+import { goWorkChanged, privateGoWork, type GoWorkCopy } from './lsp-go-workspace'
 import { hoverText, isRecord, toLocations } from './lsp-results'
 import { findBinary, refreshSearchPath, searchPath, widenSearchPathSync } from './lsp-search-path'
 
@@ -52,6 +53,7 @@ type Server = {
   documents: Map<string, OpenDocument>
   activeProgress: Set<string | number>
   lastUsed: number
+  goWork: GoWorkCopy | null
 }
 
 const servers = new Map<string, Server>()
@@ -99,9 +101,11 @@ function findRoot(filePath: string, markers: string[]): string {
 }
 
 function startServer(spec: ServerSpec, binary: string, root: string): Server {
+  const goWork = spec.id === GOPLS.id ? privateGoWork(root) : null
   const connection = new LspConnection(binary, spec.args, root, {
     ...process.env,
-    PATH: searchPath()
+    PATH: searchPath(),
+    ...goWork?.env
   })
   const server: Server = {
     root,
@@ -109,6 +113,7 @@ function startServer(spec: ServerSpec, binary: string, root: string): Server {
     documents: new Map(),
     activeProgress: new Set(),
     lastUsed: Date.now(),
+    goWork,
     ready: Promise.resolve()
   }
   connection.onNotification('$/progress', (params) => {
@@ -167,7 +172,10 @@ async function serverFor(request: CustomLspRequest): Promise<Server | CustomLspR
   const key = `${spec.id}:${root}`
   const existing = servers.get(key)
   if (existing && !existing.connection.exited) {
-    return existing
+    if (!existing.goWork || !goWorkChanged(existing.goWork)) {
+      return existing
+    }
+    existing.connection.dispose()
   }
   const server = startServer(spec, binary, root)
   servers.set(key, server)

@@ -2,17 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { cn } from '@/lib/class-names'
 import type { CustomLspLocation } from '../lsp-types'
+import { fileAndFolder } from './lsp-display-path'
 
 export type UsagesPopupState = {
   title: string
+  rootPath: string | null
   x: number
   y: number
   locations: CustomLspLocation[]
   onPick: (location: CustomLspLocation) => void
-}
-
-function baseName(filePath: string): string {
-  return filePath.slice(filePath.lastIndexOf('/') + 1)
 }
 
 function UsagesPopup({
@@ -75,28 +73,32 @@ function UsagesPopup({
         {state.title}
       </div>
       <div className="overflow-y-auto py-1">
-        {state.locations.map((location, index) => (
-          <button
-            key={`${location.filePath}:${location.startLine}:${location.startCharacter}`}
-            type="button"
-            role="option"
-            aria-selected={index === active}
-            data-index={index}
-            onMouseEnter={() => setActive(index)}
-            onClick={() => {
-              onClose()
-              state.onPick(location)
-            }}
-            className={cn(
-              'flex w-full items-baseline gap-2 px-2.5 py-1 text-left',
-              index === active && 'bg-accent text-accent-foreground'
-            )}
-          >
-            <span className="shrink-0 font-medium">{baseName(location.filePath)}</span>
-            <span className="shrink-0 text-muted-foreground">{location.startLine + 1}</span>
-            <span className="truncate font-mono text-muted-foreground">{location.preview}</span>
-          </button>
-        ))}
+        {state.locations.map((location, index) => {
+          const { name, folder } = fileAndFolder(location.filePath, state.rootPath)
+          return (
+            <button
+              key={`${location.filePath}:${location.startLine}:${location.startCharacter}`}
+              type="button"
+              role="option"
+              aria-selected={index === active}
+              data-index={index}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => {
+                onClose()
+                state.onPick(location)
+              }}
+              className={cn(
+                'flex w-full items-baseline gap-2 px-2.5 py-1 text-left',
+                index === active && 'bg-accent text-accent-foreground'
+              )}
+            >
+              <span className="shrink-0 font-medium">{name}</span>
+              <span className="max-w-[40%] shrink-0 truncate text-muted-foreground">{folder}</span>
+              <span className="shrink-0 text-muted-foreground">{location.startLine + 1}</span>
+              <span className="truncate font-mono text-muted-foreground">{location.preview}</span>
+            </button>
+          )
+        })}
       </div>
     </div>
   )
