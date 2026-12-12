@@ -20,6 +20,7 @@ import { cn } from '@/lib/class-names'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
 import { isProjectViewEnabled, isTerminalLike } from './project-view-model'
+import { projectGroupIds } from './project-groups'
 import { ProjectSeparator } from './ProjectSeparator'
 
 /** The project header stands for its main checkout, as Orca's own row for it would. */
@@ -28,19 +29,7 @@ export function selectMainWorktree(state: AppState, repoId: string): Worktree | 
   return worktrees.find((w) => w.isMainWorktree) ?? worktrees[0] ?? null
 }
 
-/** Loose worktrees (main first) share the project's list; a side worktree pinned in Orca stands apart. */
-export function projectGroupIds(
-  state: AppState,
-  repoId: string
-): { loose: string[]; pinned: string[] } {
-  const worktrees = (state.worktreesByRepo[repoId] ?? []).filter((w) => !w.isArchived)
-  const sorted = [...worktrees].sort((a, b) => Number(b.isMainWorktree) - Number(a.isMainWorktree))
-  const pinnedApart = (w: Worktree): boolean => w.isPinned && !w.isMainWorktree
-  return {
-    loose: sorted.filter((w) => !pinnedApart(w)).map((w) => w.id),
-    pinned: sorted.filter(pinnedApart).map((w) => w.id)
-  }
-}
+export { projectGroupIds }
 
 function projectIsEmpty(state: AppState, repoId: string): boolean {
   const { loose, pinned } = projectGroupIds(state, repoId)

@@ -36,6 +36,7 @@ import {
 } from './model/pinned-home-tab'
 import { resolveRenderedTabStrip } from './strip/rendered-tab-strip'
 import type { TabPinOptions } from '@/store/slices/tabs/tabs-slice-contract'
+import { useProjectStripActions } from '../../../../custom/project-view/project-strip' // CUSTOM-HOOK: project-view
 
 const EMPTY_ROWS: readonly ClientHostedBrowserRow[] = []
 const itemIdOf = (item: TabBarItem): string => item.id
@@ -130,11 +131,11 @@ function TabBarInner(props: TabBarProps): React.JSX.Element {
     }
     runtime.pinTab(item.unifiedTabId, opts)
   }
-  const itemActions = useTabBarItemActions({
-    props,
-    togglePinned,
-    toggleTabViewMode: runtime.toggleTabViewMode
-  })
+  const itemActions = useProjectStripActions(
+    // CUSTOM-HOOK: project-view
+    useTabBarItemActions({ props, togglePinned, toggleTabViewMode: runtime.toggleTabViewMode }),
+    worktreeId
+  )
   // Read here, not just where the rows render: the real tabs have to know when a row took over.
   const activeClientHostedBrowserRowId = useActiveClientHostedBrowserRowId({
     worktreeId,

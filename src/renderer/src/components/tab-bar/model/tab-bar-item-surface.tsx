@@ -8,6 +8,7 @@ import type { TabBarProps } from '../tab-bar-props'
 import type { TabBarRuntimeModel } from './use-tab-bar-runtime-model'
 import type { TabBarItemActions } from './use-tab-bar-item-actions'
 import TabBarItemRow from './TabBarItemRow'
+import { projectStripOwner } from '../../../../../custom/project-view/project-strip' // CUSTOM-HOOK: project-view
 import { computeTabStripGapWidthPx, type TabStripSegment } from '../strip/tab-strip-window'
 
 export type TabBarItemSurfaceProps = Pick<
@@ -136,8 +137,8 @@ export function renderTabBarItems({
         key={item.id}
         item={item}
         actions={actions}
-        worktreeId={worktreeId}
-        groupId={resolvedGroupId}
+        worktreeId={projectStripOwner(item)?.worktreeId ?? worktreeId} // CUSTOM-HOOK: project-view
+        groupId={projectStripOwner(item)?.groupId ?? resolvedGroupId} // CUSTOM-HOOK: project-view
         generatedTabTitlesEnabled={generatedTabTitlesEnabled}
         tabCount={closableOthers + 1}
         hasTabsToLeft={index > 0}
