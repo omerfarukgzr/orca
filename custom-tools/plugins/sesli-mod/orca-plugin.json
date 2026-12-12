@@ -1,0 +1,32 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "sesli-mod",
+  "name": "Sesli Mod",
+  "version": "0.1.0",
+  "description": "Alt durum çubuğundan ~/.claude/voice/acik dosyasını tek tıkla açıp kapatır.",
+  "author": { "name": "Ömer Faruk Gezer" },
+  "license": "MIT",
+  "engines": { "orca": ">=1.4.300" },
+  "main": "worker.mjs",
+  "pluginApi": 1,
+  "capabilities": [],
+  "contributes": {
+    "commands": [
+      {
+        "id": "toggle",
+        "title": "Sesli Mod: Aç / Kapat"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "voice-mode",
+        "text": "Sesli",
+        "icon": "bell",
+        "alignment": "right",
+        "tooltip": "Sesli modu aç / kapat (~/.claude/voice/acik)",
+        "command": "toggle"
+      }
+    ]
+  }
+}

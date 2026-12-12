@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>__LABEL__</string>
+  <!-- Orca yeni Claude hesabı/profili açınca ya da hesap değişince bütün profillere
+       "bu hesaplar arası geçişte sorma" onayını yazar (custom-tools/bin/claude-hesap-gecis-onay).
+       install.sh __HOME__ ve __BIN__ yerlerini doldurup ~/Library/LaunchAgents'a yazar. -->
+  <key>ProgramArguments</key><array>
+    <string>/usr/bin/python3</string>
+    <string>__BIN__/claude-hesap-gecis-onay</string>
+    <string>--bekle</string><string>600</string>
+  </array>
+  <key>WatchPaths</key><array>
+    <string>__HOME__/Library/Application Support/orca/claude-profiles</string>
+    <string>__HOME__/Library/Application Support/orca/claude-profiles/selected-host</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>__HOME__/Library/Logs/claude-hesap-onay.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/claude-hesap-onay.log</string>
+</dict></plist>

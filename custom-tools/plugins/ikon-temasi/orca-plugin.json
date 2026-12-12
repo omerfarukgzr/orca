@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 2,
+  "id": "ikon-temasi",
+  "name": "İkon Temaları",
+  "version": "0.2.0",
+  "execution": "data",
+  "description": "JetBrains (GoLand New UI) ve Material ikon temaları.",
+  "author": {
+    "name": "Ömer Faruk Gezer"
+  },
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.300"
+  },
+  "contributes": {
+    "iconThemes": [
+      {
+        "id": "jetbrains",
+        "title": "JetBrains",
+        "path": "jetbrains.json"
+      },
+      {
+        "id": "material",
+        "title": "Material",
+        "path": "material.json"
+      }
+    ]
+  }
+}

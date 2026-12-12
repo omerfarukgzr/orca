@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""Orca devir yardımcısı (cave-devret'in Orca karşılığı).
+
+- Yeni, bağımsız bir ajan sekmesini arkada açar, notu verir, sabit "<iş> · devir" başlığı koyar.
+- Not "Durum dosyası: <mutlak yol>" satırı taşıyorsa (ya da --durum verilirse) arka planda bir izleyici
+  başlatır: dosyanın son satırı "bitti" ile başlayınca ve başlık hâlâ "· devir" ise başlığı
+  "<iş> · bitti (doğrulanmadı)" yapar. Doğrulayan oturum "--baslik-degistir ... '<iş> · bitti'" ile kesinleştirir.
+- Varsayılan devir takip edilir: devreden sekme ($ORCA_TERMINAL_HANDLE) ile yeni sekme ~/.config/orca-devir/baglar.json'a
+  yazılır, Orca'nın proje görünümü yeni sekmeyi açanın altında gösterir. --takipsiz verilirse bağ yazılmaz.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+DEVIR = " · devir"
+BITTI_DOGRULANMADI = " · bitti (doğrulanmadı)"
+IZLE_SURE_SN = 7 * 24 * 3600
+IZLE_ARALIK_SN = 5
+LOG_DIR = os.path.expanduser("~/.local/state/orca-devret")
+BAGLAR = os.path.expanduser("~/.config/orca-devir/baglar.json")
+BAG_SINIR = 300
+
+
+def run_orca(args):
+    proc = subprocess.run(["orca", *args], capture_output=True, text=True)
+    out = proc.stdout.strip()
+    data = None
+    if out:
+        try:
+            data = json.loads(out)
+        except json.JSONDecodeError:
+            data = None
+    return proc.returncode, data, out, proc.stderr.strip()
+
+
+def log(msg):
+    os.makedirs(LOG_DIR, exist_ok=True)
+    with open(os.path.join(LOG_DIR, "izle.log"), "a", encoding="utf-8") as f:
+        f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+
+
+def tab_id(handle):
+    info = terminal_info(handle) if handle else None
+    return info.get("tabId") if isinstance(info, dict) else None
+
+
+def bag_yaz(cocuk, ebeveyn):
+    """Yeni sekmeyi açan sekmeye bağlar (Orca sol barı bu dosyayı okur). Yazma atomiktir."""
+    try:
+        with open(BAGLAR, "r", encoding="utf-8") as f:
+            baglar = json.load(f)
+        if not isinstance(baglar, dict):
+            baglar = {}
+    except (OSError, ValueError):
+        baglar = {}
+    baglar[cocuk] = {"ebeveyn": ebeveyn, "zaman": int(time.time())}
+    if len(baglar) > BAG_SINIR:
+        eski = sorted(baglar, key=lambda k: (baglar[k] or {}).get("zaman", 0))
+        for k in eski[: len(baglar) - BAG_SINIR]:
+            del baglar[k]
+    os.makedirs(os.path.dirname(BAGLAR), exist_ok=True)
+    gecici = BAGLAR + ".tmp"
+    with open(gecici, "w", encoding="utf-8") as f:
+        json.dump(baglar, f, ensure_ascii=False, indent=1)
+    os.replace(gecici, BAGLAR)
+
+
+def resolve_worktree(proje):
+    if not proje:
+        return None
+    if proje.startswith(("path:", "name:", "id:", "identity:", "branch:", "folder:")):
+        return proje
+    expanded = os.path.expanduser(proje)
+    if os.path.isabs(expanded) or os.path.exists(expanded):
+        return f"path:{os.path.abspath(expanded)}"
+    rc, data, _, _ = run_orca(["repo", "list", "--json"])
+    if rc == 0 and isinstance(data, dict):
+        repos = data.get("result", {}).get("repos", [])
+        low = proje.lower()
+        for r in repos:
+            name = (r.get("displayName") or "").lower()
+            path = r.get("path") or ""
+            if name == low or os.path.basename(path).lower() == low:
+                return f"path:{path}"
+        if low == "genel":
+            return f"path:{os.path.expanduser('~')}"
+    return f"name:{proje}"
+
+
+def title_file(target_id):
+    return os.path.join(LOG_DIR, "baslik", re.sub(r"[^A-Za-z0-9_.-]", "_", target_id))
+
+
+def set_title(target_id, title):
+    if target_id.startswith("term_"):
+        rc, data, out, err = run_orca(["terminal", "rename", "--terminal", target_id, "--title", title, "--json"])
+    else:
+        rc, data, out, err = run_orca(["chat", "rename", "--session", target_id, "--name", title, "--json"])
+    ok = rc == 0 and (not isinstance(data, dict) or data.get("ok", True))
+    if ok:
+        # Orca's CLI reports the terminal's own (OSC) title, not the custom one: remember what we set.
+        os.makedirs(os.path.dirname(title_file(target_id)), exist_ok=True)
+        with open(title_file(target_id), "w", encoding="utf-8") as f:
+            f.write(title)
+    return ok, None if ok else (err or out)
+
+
+def last_set_title(target_id):
+    try:
+        with open(title_file(target_id), "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def terminal_info(handle):
+    """Terminal metadata, None if the terminal is gone, '?' if Orca is unreachable."""
+    rc, data, _, _ = run_orca(["terminal", "show", "--terminal", handle, "--json"])
+    if isinstance(data, dict) and data.get("ok"):
+        r = data.get("result", {})
+        return r.get("terminal", r)
+    if isinstance(data, dict) and data.get("ok") is False:
+        return None
+    return "?"
+
+
+def last_line(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            lines = [l.strip() for l in f if l.strip()]
+        return lines[-1] if lines else ""
+    except OSError:
+        return ""
+
+
+def izle(durum, hedef, baslik):
+    """Background watcher: flips '· devir' to '· bitti (doğrulanmadı)' when the status file says bitti."""
+    is_ = baslik[: -len(DEVIR)] if baslik.endswith(DEVIR) else baslik
+    log(f"izle basladi hedef={hedef} durum={durum} baslik={baslik}")
+    bitis = time.time() + IZLE_SURE_SN
+    kayip = 0
+    while time.time() < bitis:
+        time.sleep(IZLE_ARALIK_SN)
+        if hedef.startswith("term_"):
+            if terminal_info(hedef) is None:
+                kayip += 1
+                if kayip >= 3:
+                    log(f"izle bitti: sekme kapandi hedef={hedef}")
+                    return 0
+                continue
+            kayip = 0
+        if not last_line(durum).lower().startswith("bitti"):
+            continue
+        # Only touch a title that still says '· devir' (a verifier may already have written '· bitti').
+        title = last_set_title(hedef) or baslik
+        if not title.endswith(DEVIR):
+            log(f"izle bitti: baslik zaten degismis ({title}) hedef={hedef}")
+            return 0
+        ok, err = set_title(hedef, is_ + BITTI_DOGRULANMADI)
+        log(f"izle bitti: baslik -> '{is_ + BITTI_DOGRULANMADI}' ok={ok} err={err} hedef={hedef}")
+        return 0
+    log(f"izle bitti: sure doldu hedef={hedef}")
+    return 0
+
+
+def bagla(hedef, baslik, takipsiz):
+    """orchestration worker-start'ın açtığı sekmeye sabit başlık koyar ve devreden sekmenin altına bağlar."""
+    if baslik and not baslik.endswith(DEVIR):
+        baslik = baslik + DEVIR
+    renamed, rename_err = (set_title(hedef, baslik) if baslik else (False, None))
+    bag = None
+    ebeveyn_handle = os.environ.get("ORCA_TERMINAL_HANDLE")
+    if not takipsiz and ebeveyn_handle:
+        cocuk_tab, ebeveyn_tab = tab_id(hedef), tab_id(ebeveyn_handle)
+        if cocuk_tab and ebeveyn_tab and cocuk_tab != ebeveyn_tab:
+            try:
+                bag_yaz(cocuk_tab, ebeveyn_tab)
+                bag = {"cocuk": cocuk_tab, "ebeveyn": ebeveyn_tab}
+            except OSError as e:
+                bag = {"hata": str(e)}
+        else:
+            bag = {"hata": "sekme_bulunamadi_ya_da_ayni_sekme"}
+    ok = (renamed or not baslik) and not (isinstance(bag, dict) and "hata" in bag)
+    print(json.dumps({"durum": "tamam" if ok else "hata", "hedef": hedef, "baslik": baslik,
+                      "baslik_hata": rename_err, "bag": bag}, ensure_ascii=False))
+    return 0 if ok else 1
+
+
+def main():
+    p = argparse.ArgumentParser(description="Orca devir yardımcısı (arkada sekme + sabit başlık + durum izleme)")
+    p.add_argument("--baslik-degistir", nargs=2, metavar=("HEDEF", "BASLIK"),
+                   help="Mevcut sekmenin başlığını değiştir (term_... veya chat session id)")
+    p.add_argument("--bagla", metavar="HEDEF",
+                   help="Başka yoldan açılmış sekmeyi (ör. orchestration worker-start) devreden sekmenin altına bağla; "
+                        "--baslik verilirse başlığı da koyar")
+    p.add_argument("--izle", nargs=3, metavar=("DURUM", "HEDEF", "BASLIK"), help=argparse.SUPPRESS)
+    p.add_argument("--proje", help="Proje adı veya klasör yolu (ör. hay360, Genel, /abs/yol)")
+    p.add_argument("--klasor", help="Proje klasörü (verilirse --proje yerine yol olarak kullanılır)")
+    p.add_argument("--ajan", default="claude", help="Ajan: claude, antigravity, codex (varsayılan: claude)")
+    p.add_argument("--model", help="İsteğe bağlı model kimliği (ör. opus, sonnet, haiku)")
+    p.add_argument("--baslik", help='Sekme başlığı; sonuna " · devir" yoksa eklenir (ör. "Faz 2 tablo adları")')
+    p.add_argument("--not", dest="not_dosyasi", help="Devir notu dosyası yolu")
+    p.add_argument("--durum", help='Durum dosyası (verilmezse notteki "Durum dosyası: <yol>" satırı)')
+    p.add_argument("--yuzey", choices=["terminal", "chat"], default="terminal",
+                   help="terminal (varsayılan, Claude Code TUI) veya chat")
+    p.add_argument("--takipsiz", action="store_true",
+                   help='"Takip etme" dendiyse: yeni sekme devredenin altına bağlanmaz, bağımsız satır olur')
+    p.add_argument("--odak", action="store_true", help="Yeni sekmeye odaklan (varsayılan: arkada açar)")
+    args = p.parse_args()
+
+    if args.izle:
+        return izle(*args.izle)
+
+    if args.baslik_degistir:
+        ok, err = set_title(*args.baslik_degistir)
+        print(json.dumps({"durum": "tamam" if ok else "hata", "hedef": args.baslik_degistir[0],
+                          "baslik": args.baslik_degistir[1], "hata": err}, ensure_ascii=False))
+        return 0 if ok else 1
+
+    if args.bagla:
+        return bagla(args.bagla, args.baslik, args.takipsiz)
+
+    if not args.not_dosyasi or not os.path.isfile(args.not_dosyasi):
+        print(json.dumps({"durum": "hata", "hata": "not_dosyasi_bulunamadi"}, ensure_ascii=False))
+        return 1
+
+    with open(args.not_dosyasi, "r", encoding="utf-8") as f:
+        prompt_text = f.read().strip()
+
+    durum = args.durum
+    if not durum:
+        m = re.search(r"^\s*Durum dosyası:\s*(\S+)\s*$", prompt_text, re.MULTILINE)
+        durum = m.group(1) if m else None
+    if durum:
+        durum = os.path.abspath(os.path.expanduser(durum))
+
+    baslik = args.baslik
+    if baslik and not baslik.endswith(DEVIR):
+        baslik = baslik + DEVIR
+
+    wt = resolve_worktree(args.klasor or args.proje)
+    cmd = ["agent", "launch", "--agent", args.ajan, "--prompt", prompt_text, "--surface", args.yuzey, "--json"]
+    if wt:
+        cmd.extend(["--worktree", wt])
+    if args.model:
+        cmd.extend(["--model", args.model])
+    if args.odak:
+        cmd.append("--focus")
+
+    rc, data, out, err = run_orca(cmd)
+    if rc != 0 or not isinstance(data, dict) or not data.get("ok"):
+        msg = err or (data.get("error", {}).get("message") if isinstance(data, dict) else out)
+        print(json.dumps({"durum": "hata", "hata": msg or "launch_basarisiz"}, ensure_ascii=False))
+        return 1
+
+    outcome = data.get("result", {}).get("outcome", {})
+    kind = outcome.get("kind")
+    handle = outcome.get("handle")
+    session_id = outcome.get("sessionId")
+    hedef = handle or session_id
+
+    renamed, rename_err = False, None
+    if baslik and hedef:
+        renamed, rename_err = set_title(hedef, baslik)
+
+    bag = None
+    ebeveyn_handle = os.environ.get("ORCA_TERMINAL_HANDLE")
+    if not args.takipsiz and handle and ebeveyn_handle:
+        cocuk_tab, ebeveyn_tab = tab_id(handle), tab_id(ebeveyn_handle)
+        if cocuk_tab and ebeveyn_tab and cocuk_tab != ebeveyn_tab:
+            try:
+                bag_yaz(cocuk_tab, ebeveyn_tab)
+                bag = {"cocuk": cocuk_tab, "ebeveyn": ebeveyn_tab}
+            except OSError as e:
+                bag = {"hata": str(e)}
+
+    izleyici = None
+    if durum and baslik and hedef:
+        proc = subprocess.Popen([sys.executable, os.path.abspath(__file__), "--izle", durum, hedef, baslik],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                start_new_session=True)
+        izleyici = proc.pid
+
+    # Like cave-devret's "bekliyor": the new agent may stop on a question (e.g. folder trust). It is never
+    # answered here; the user answers it in the tab.
+    bekleyen = None
+    if handle:
+        son = time.time() + 20
+        while time.time() < son:
+            info = terminal_info(handle)
+            if isinstance(info, dict) and info.get("agentWait"):
+                bekleyen = info["agentWait"]
+                break
+            time.sleep(2)
+
+    print(json.dumps({
+        "durum": "bekliyor" if bekleyen else "teslim",
+        "aciklama": (f"Yeni sekme bir soruda bekliyor ({bekleyen.get('reason')}); cevabı kullanıcı verir."
+                     if bekleyen else None),
+        "ajan": args.ajan,
+        "yuzey": kind,
+        "terminal": handle,
+        "oturum": session_id,
+        "baslik": baslik,
+        "baslik_yazildi": renamed,
+        "baslik_hatasi": rename_err,
+        "durum_dosyasi": durum,
+        "izleyici_pid": izleyici,
+        "takip": not args.takipsiz,
+        "bag": bag
+    }, ensure_ascii=False))
+    return 4 if bekleyen else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

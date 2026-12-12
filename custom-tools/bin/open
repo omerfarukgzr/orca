@@ -1,0 +1,21 @@
+#!/bin/bash
+# `open` ara betiği (~/.local/bin/open, PATH'te /usr/bin'den önce gelir).
+# Orca terminalinde çalışan bir program (Claude Code'un artifact'ı kendiliğinden
+# açması, gh --web, vite --open…) tek bir web adresi açmak isterse adres Chrome'a
+# değil, o terminalin projesindeki Orca tarayıcısına gider. Odak kullanıcıda kalır.
+# Orca dışında, dosya/uygulama açarken ya da bayrak verilince gerçek open çalışır.
+# Chrome'da açmak gerekirse: /usr/bin/open <url>
+
+if [ -n "${ORCA_TERMINAL_HANDLE-}" ] && [ $# -eq 1 ] && [[ "$1" =~ ^https?:// ]]; then
+  orca="${ORCA_CLI_BIN_DIR:-/Applications/Orca.app/Contents/Resources/bin}/orca"
+  if [ -x "$orca" ]; then
+    # Önce terminalin kendi projesi, olmazsa çalışılan klasörün projesi.
+    if [ -n "${ORCA_WORKTREE_ID-}" ] &&
+       "$orca" tab create --url "$1" --worktree "id:$ORCA_WORKTREE_ID" >/dev/null 2>&1; then
+      exit 0
+    fi
+    "$orca" tab create --url "$1" >/dev/null 2>&1 && exit 0
+  fi
+fi
+
+exec /usr/bin/open "$@"

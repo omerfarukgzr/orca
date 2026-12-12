@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Orca'da Claude hesabı değişince çıkan "This session belongs to another account"
+sorusunu önler.
+
+Claude Code bu soruyu, oturumu başlatan hesapla şu anki hesap farklıysa sorar.
+"Don't ask again" denince .claude.json'a şu kayıt düşer:
+    approvedAccountMoves["login:<eski hesap>:<org>>login:<yeni hesap>:<org>"] = true
+Orca her hesaba ayrı profil (CLAUDE_CONFIG_DIR) açtığı için yeni profilde bu kayıtlar
+ve eski hesapların adı (knownAccounts) yok, soru her sekmede tekrar çıkıyor.
+
+Bu betik ~/.claude.json ile Orca'nın bütün profillerindeki hesapları toplar ve her
+.claude.json'a bütün hesap çiftleri için onay ile hesap adlarını yazar.
+
+  hesap-gecis-onay.py            bir kez eşitle
+  hesap-gecis-onay.py --bekle N  N saniye boyunca 3 sn arayla eşitle; yeni profilin
+                                 girişi bitince erken çıkar (launchd böyle çağırır)
+"""
+import glob
+import json
+import os
+import sys
+import tempfile
+import time
+
+HOME = os.path.expanduser("~")
+PROFILES = os.path.join(HOME, "Library/Application Support/orca/claude-profiles")
+
+
+def config_files():
+    out = [os.path.join(HOME, ".claude.json")]
+    out += sorted(glob.glob(os.path.join(PROFILES, "*", "home", ".claude.json")))
+    return [f for f in out if os.path.isfile(f)]
+
+
+def load(path):
+    try:
+        with open(path) as fh:
+            return json.load(fh)
+    except Exception:
+        return None
+
+
+def collect_accounts(configs):
+    known = {}
+
+    def add(uuid, email, orgs):
+        entry = known.setdefault(uuid, {"organizations": {}})
+        if email:
+            entry["emailAddress"] = email
+        for org_uuid, org_name in orgs.items():
+            if org_name or org_uuid not in entry["organizations"]:
+                entry["organizations"][org_uuid] = org_name
+
+    for cfg in configs:
+        for uuid, info in (cfg.get("knownAccounts") or {}).items():
+            add(uuid, info.get("emailAddress"), info.get("organizations") or {})
+        oa = cfg.get("oauthAccount") or {}
+        if oa.get("accountUuid") and oa.get("organizationUuid"):
+            add(
+                oa["accountUuid"],
+                oa.get("emailAddress"),
+                {oa["organizationUuid"]: oa.get("organizationName") or ""},
+            )
+    return known
+
+
+def wanted_moves(known):
+    logins = [
+        f"login:{uuid}:{org}"
+        for uuid, info in known.items()
+        for org in info["organizations"]
+    ]
+    return {f"{a}>{b}" for a in logins for b in logins if a != b}
+
+
+def patch(cfg, known, moves):
+    changed = False
+    ka = cfg.setdefault("knownAccounts", {})
+    for uuid, info in known.items():
+        cur = ka.get(uuid)
+        if cur is None:
+            ka[uuid] = json.loads(json.dumps(info))
+            changed = True
+            continue
+        if info.get("emailAddress") and cur.get("emailAddress") != info["emailAddress"]:
+            cur["emailAddress"] = info["emailAddress"]
+            changed = True
+        orgs = cur.setdefault("organizations", {})
+        for org_uuid, org_name in info["organizations"].items():
+            if org_uuid not in orgs or (org_name and orgs[org_uuid] != org_name):
+                orgs[org_uuid] = org_name
+                changed = True
+    am = cfg.setdefault("approvedAccountMoves", {})
+    for key in moves:
+        if am.get(key) is not True:
+            am[key] = True
+            changed = True
+    return changed
+
+
+def write_atomic(path, cfg):
+    mode = os.stat(path).st_mode & 0o777
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".claude.json.onay.")
+    try:
+        with os.fdopen(fd, "w") as fh:
+            json.dump(cfg, fh, indent=2, ensure_ascii=False)
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except Exception:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def sync_once():
+    files = config_files()
+    configs = [c for c in (load(f) for f in files) if isinstance(c, dict)]
+    known = collect_accounts(configs)
+    moves = wanted_moves(known)
+    written = []
+    for path in files:
+        cfg = load(path)  # yazmadan hemen önce taze oku: Claude da bu dosyaya yazıyor
+        if not isinstance(cfg, dict):
+            continue
+        if patch(cfg, known, moves):
+            write_atomic(path, cfg)
+            written.append(path)
+    return known, written
+
+
+def profiles_ready():
+    """Her Orca profilinin .claude.json'u var ve içinde giriş yapılmış hesap var mı."""
+    for home in glob.glob(os.path.join(PROFILES, "*", "home")):
+        cfg = load(os.path.join(home, ".claude.json"))
+        if not isinstance(cfg, dict) or not (cfg.get("oauthAccount") or {}).get("accountUuid"):
+            return False
+    return True
+
+
+def main():
+    wait = 0
+    if "--bekle" in sys.argv:
+        wait = int(sys.argv[sys.argv.index("--bekle") + 1])
+    deadline = time.time() + wait
+    while True:
+        known, written = sync_once()
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        for path in written:
+            print(f"{stamp} yazıldı: {path} ({len(known)} hesap)", flush=True)
+        if time.time() >= deadline or (not written and profiles_ready()):
+            break
+        time.sleep(3)
+
+
+if __name__ == "__main__":
+    main()
