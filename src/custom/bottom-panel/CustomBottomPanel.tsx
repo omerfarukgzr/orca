@@ -76,33 +76,30 @@ export function CustomBottomPanel({ visible }: { visible: boolean }): React.JSX.
       >
         <span className="panel-drag-handle-band" />
       </div>
-      <div
-        tabIndex={-1}
-        className="flex h-8 min-h-8 items-center justify-between border-b border-sidebar-border px-3 outline-none"
-      >
-        <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-foreground">
-          {title}
-        </span>
-        <button
-          type="button"
-          className="sidebar-toggle"
-          onClick={close}
-          aria-label="Close bottom panel"
-          title="Close (Esc)"
+      {/* No title strip: the close button sits right of the plugin's first row, on Hay Git's --g-panel color. */}
+      <div className="flex min-h-0 flex-1 flex-row" aria-label={title}>
+        {/* Why: a guest webview swallows pointer moves, so it ignores the pointer while dragging. */}
+        <div
+          className={cn(
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+            dragHeight !== null && 'pointer-events-none'
+          )}
         >
-          <X size={14} />
-        </button>
-      </div>
-      {/* Why: a guest webview swallows pointer moves, so it ignores the pointer while dragging. */}
-      <div
-        className={cn(
-          'flex min-h-0 flex-1 flex-col overflow-hidden',
-          dragHeight !== null && 'pointer-events-none'
-        )}
-      >
-        <Suspense fallback={null}>
-          <PluginPanel key={tabKey} tabKey={tabKey} visible={visible} />
-        </Suspense>
+          <Suspense fallback={null}>
+            <PluginPanel key={tabKey} tabKey={tabKey} visible={visible} />
+          </Suspense>
+        </div>
+        <div className="flex w-8 shrink-0 items-start justify-center bg-[#262624] pt-2">
+          <button
+            type="button"
+            className="sidebar-toggle"
+            onClick={close}
+            aria-label="Close bottom panel"
+            title="Close (Esc)"
+          >
+            <X size={14} />
+          </button>
+        </div>
       </div>
     </div>
   )
