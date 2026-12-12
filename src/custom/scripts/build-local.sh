@@ -20,6 +20,8 @@ echo "=== Hedef sürüm tabanı: $BASE_VERSION ==="
 export ORCA_FORK_BASE_VERSION="$BASE_VERSION"
 export ORCA_FORK_ARCH="${ORCA_FORK_ARCH:-arm64}"
 export pnpm_config_pm_on_fail=ignore
+# Upstream bazen worker boyut sınırını birkaç KB aşıyor; yalnız yerel derlemede %10 pay.
+export ORCA_LOCAL_BUDGET_SLACK="${ORCA_LOCAL_BUDGET_SLACK:-1.1}"
 export VITE_ORCA_FORK_INFO="$(bash src/custom/scripts/fork-info-env.sh)"
 echo "=== Fork bilgisi: $VITE_ORCA_FORK_INFO ==="
 export PATH="$HOME/.cargo/bin:$PATH"

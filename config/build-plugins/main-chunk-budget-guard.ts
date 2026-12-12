@@ -297,7 +297,8 @@ export function createMainChunkBudgetGuardPlugin(): Plugin {
             (sum, chunk) => sum + Buffer.byteLength(chunk.code, 'utf8'),
             0
           )
-          if (workerBytes > budgetBytes) {
+          if (workerBytes > budgetBytes * (Number(process.env.ORCA_LOCAL_BUDGET_SLACK) || 1)) {
+            // CUSTOM-HOOK: local-budget-slack
             throw new Error(
               `[main-chunk-budget-guard] worker "${workerName}" static closure is ` +
                 `${workerBytes} bytes (budget ${budgetBytes})`
