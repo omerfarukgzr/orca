@@ -24,6 +24,7 @@ import {
 import { formatCursorUsageBucketLabel, getWindowSections } from './provider-usage-panel'
 import { USAGE_URGENT_PERCENT } from './usage-health-tone'
 import { formatPoolRosterLabel } from './usage-pool-label'
+import { weeklyUsageHeadline } from '../../../../../custom/weekly-usage-headline' // CUSTOM-HOOK: weekly-usage-headline
 
 export type UsageSection = { label: string; window: RateLimitWindow }
 
@@ -134,6 +135,10 @@ export function getTightestUsageSection(
   t?: Translate,
   scope: UsageHeadlineScope = 'primary'
 ): UsageSection | null {
+  const weekly = weeklyUsageHeadline(p, t, shortUsageLabel) // CUSTOM-HOOK: weekly-usage-headline
+  if (weekly) {
+    return weekly
+  }
   const sections = headlineSections(p, t, scope)
   if (sections.length === 0) {
     return null

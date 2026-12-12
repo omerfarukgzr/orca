@@ -54,6 +54,14 @@ export const CUSTOM_FEATURES = [
     macOnly: true
   },
   {
+    id: 'weekly-usage-headline',
+    title: 'Kullanımda hep haftalık',
+    description:
+      'Alt bar, Kompakt görünüm ve hesap satırları tek sayı olarak hep haftalık kullanımı gösterir; 5 saatlik pencere yalnız ayrıntılarda görünür.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'disable-auto-updater',
     title: 'Otomatik güncellemeyi kapat',
     description: 'Orca’nın kendi sürümünü indirip forkun üstüne yazmasını engeller.',
