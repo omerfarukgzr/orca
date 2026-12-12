@@ -13,10 +13,7 @@ import { agentAttentionTurnAt } from '@/attention/agent-attention-acknowledgemen
 import { BrowserFavicon } from '@/components/browser-pane/describe-page/browser-favicon'
 import { getBrowserTabLabel } from '@/components/tab-bar/browser-tabs/browser-tab-label'
 import { CompactAgentRow } from '@/components/sidebar/workspace-card/activity/worktree-card-compact-agent-row'
-import {
-  useAgentPresentation,
-  useWorktreeAgentRow
-} from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
+import { useAgentPresentation } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
 import { useFocusedAgentPaneKey } from '@/components/sidebar/workspace-card/activity/focused-agent-row-highlight'
 import { useWorktreeAgentActivation } from '@/components/sidebar/workspace-card/activity/use-worktree-agent-activation'
 import { resolveUnifiedTabLabel } from '../../shared/workspace-layout/tab-groups/tab-title-resolution'
@@ -25,6 +22,7 @@ import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import { chatPaneKey } from '../../shared/agent-session/view/chat-pane-address'
 import { isBrowser, isTerminalLike, isUnreadPage, orderedTabs } from './project-view-model'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
+import { useAgentRowWithTabLabel } from './agent-row-tab-label'
 import { projectCardRepoId } from './project-view-rows'
 import { PinnedWorktreeHeader, WorktreeRows, projectGroupIds } from './ProjectHeaderShell'
 
@@ -257,7 +255,7 @@ function AgentRow({
   onActivate: (tabId: string, paneKey: string) => void
   now: number
 }): React.JSX.Element | null {
-  const row = useWorktreeAgentRow(paneKey)
+  const row = useAgentRowWithTabLabel(paneKey, tab)
   const terminalFront = useAppStore(
     (s) => s.activeWorktreeId === worktreeId && s.activeTabType !== 'browser'
   )
