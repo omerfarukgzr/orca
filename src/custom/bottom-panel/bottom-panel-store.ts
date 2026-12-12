@@ -36,10 +36,18 @@ export const useBottomPanelStore = create<BottomPanelState>((set, get) => ({
   }
 }))
 
+/** `plugin:local.git-panel/log` → `git-panel/log`: the same plugin reinstalled under another publisher keeps its place. */
+function panelIdentity(tabKey: string): string {
+  return tabKey.replace(/^plugin:[^/.]+\./, '')
+}
+
 /** A plugin panel whose sidebar tab is hidden opens at the bottom instead; true when handled. */
 export function openPluginPanelAtBottom(tabKey: string): boolean {
+  const identity = panelIdentity(tabKey)
   if (
-    !useAppStore.getState().activityBarHidden.includes(tabKey) ||
+    !useAppStore
+      .getState()
+      .activityBarHidden.some((hidden) => panelIdentity(hidden) === identity) ||
     !isCustomFeatureEnabled('bottom-panel', useAppStore.getState().settings)
   ) {
     return false
