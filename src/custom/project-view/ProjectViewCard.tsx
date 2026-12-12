@@ -3,6 +3,7 @@ import type { VirtualItem } from '@tanstack/react-virtual'
 import { SquareTerminal, X } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store/index'
+import { useProjectRowSizeVars } from './project-row-size'
 import type { AppState } from '@/store/types'
 import { cn } from '@/lib/class-names'
 import { useNow } from '@/lib/window-activity/use-now'
@@ -61,6 +62,7 @@ export function renderProjectCardRow(
 
 /** Loose worktrees share one headerless list; each worktree pinned with Orca's Sabitle gets its own. */
 function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
+  useProjectRowSizeVars()
   const loose = useAppStore(useShallow((s) => projectGroupIds(s, repoId).loose))
   const pinned = useAppStore(useShallow((s) => projectGroupIds(s, repoId).pinned))
   const looseActive = useAppStore(
@@ -164,7 +166,7 @@ function RowShell({
   return (
     <div
       className={cn(
-        'group/pv-row relative min-w-0 rounded-[6px] [&_.compact-agent-row]:rounded-[6px] [&_.compact-agent-row]:px-1.5 [&_.compact-agent-row>.min-w-6]:hidden [&>:first-child]:group-hover/pv-row:pr-7',
+        'group/pv-row relative min-w-0 rounded-[6px] [&_.compact-agent-row]:text-[length:var(--pv-row-text,13px)] [&_.compact-agent-row]:rounded-[6px] [&_.compact-agent-row]:px-1.5 [&_.compact-agent-row>.min-w-6]:hidden [&>:first-child]:group-hover/pv-row:pr-7',
         front && FRONT_ROW
       )}
     >
@@ -284,7 +286,7 @@ const ORCA_ACTIVE_ROW = {
 const ICON_BOX = 'inline-flex size-[13px] shrink-0 items-center justify-center'
 
 const ROW_CLASS =
-  'flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-1.5 text-[13px] leading-none text-muted-foreground worktree-agent-row-hover'
+  'flex h-[var(--pv-row-h,26px)] min-w-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-1.5 text-[length:var(--pv-row-text,13px)] leading-none text-muted-foreground worktree-agent-row-hover'
 
 function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.JSX.Element {
   const generatedTitles = useAppStore((s) => s.settings?.tabAutoGenerateTitle === true)

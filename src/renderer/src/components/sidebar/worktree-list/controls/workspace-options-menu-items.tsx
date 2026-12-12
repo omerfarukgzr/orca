@@ -35,6 +35,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { SidebarGroupByToggle } from './SidebarGroupByToggle'
 import { HideBotCreatedFilterRow } from '@/components/bots/HideBotCreatedFilterRow'
+import { ProjectRowSizeOption } from '../../../../../../custom/project-view/project-row-size' // CUSTOM-HOOK: project-row-size
 import {
   WORKTREE_CARD_STYLES,
   isWorktreeCardStyle,
@@ -271,6 +272,8 @@ export function WorkspaceOptionsMenuItems({
           })}
           {/* Desktop-only: bots live on this computer, so it stays out of the shared option list. */}
           {section === 'filters' && <HideBotCreatedFilterRow />}
+          {section === 'arrange' && <ProjectRowSizeOption />}
+          {/* CUSTOM-HOOK: project-row-size */}
         </Fragment>
       ))}
     </>
