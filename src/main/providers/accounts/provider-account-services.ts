@@ -9,6 +9,7 @@ import { CodexAccountService } from '../../codex-accounts/service'
 import { ClaudeRuntimeAuthService } from '../../claude-accounts/runtime-auth-service'
 import { ClaudeAccountService } from '../../claude-accounts/service'
 import { importCaveAccountsIfEnabled } from '../../../custom/import-cave-accounts' // CUSTOM-HOOK: import-cave-accounts
+import { installCaveAccountSwitch } from '../../../custom/cave-account-switch' // CUSTOM-HOOK: cave-account-switch
 import { getInitialCodexRateLimitTarget } from '../../rate-limits/providers/codex/codex-rate-limit-target'
 import { getInitialClaudeRateLimitTarget } from '../../rate-limits/providers/claude/claude-rate-limit-target'
 import { resolveKimiHome } from '../../kimi/kimi-runtime-home'
@@ -61,6 +62,7 @@ export function createProviderAccountServices(
   const claudeRuntimeAuth = new ClaudeRuntimeAuthService(store)
   const claudeAccounts = new ClaudeAccountService(store, rateLimits, claudeRuntimeAuth)
   importCaveAccountsIfEnabled(claudeAccounts, store.getSettings()) // CUSTOM-HOOK: import-cave-accounts
+  installCaveAccountSwitch(claudeAccounts, rateLimits) // CUSTOM-HOOK: cave-account-switch
   // Chats' agents (a bot's too) keep the account they launched with: idle ones restart on the new one.
   claudeAccounts.onSelectionApplied((committed) => {
     void import('../../native-chat/agent-session-wire/host/structured-agent-session-account-switch')

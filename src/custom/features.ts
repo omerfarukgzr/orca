@@ -45,6 +45,15 @@ export const CUSTOM_FEATURES = [
     macOnly: true
   },
   {
+    id: 'cave-account-switch',
+    title: 'Hesap geçişi Cave üzerinden',
+    description:
+      'Orca’da bir Claude hesabına basınca hesabı Cave değiştirir: Claude Code, Chrome’daki Claude eklentisi ve açık oturumlar Cave’deki gibi yeni hesaba geçer.',
+    defaultEnabled: true,
+    applies: 'now',
+    macOnly: true
+  },
+  {
     id: 'disable-auto-updater',
     title: 'Otomatik güncellemeyi kapat',
     description: 'Orca’nın kendi sürümünü indirip forkun üstüne yazmasını engeller.',

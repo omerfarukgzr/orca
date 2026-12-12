@@ -203,18 +203,16 @@ async function syncExistingAccount(
 
 let running: Promise<void> | null = null
 let timer: ReturnType<typeof setInterval> | null = null
+const seenCaveIds = new Set<string>()
 
-export function importCaveClaudeAccounts(
-  claudeAccounts: ClaudeAccountService,
-  importNew = true
-): Promise<void> {
+export function importCaveClaudeAccounts(claudeAccounts: ClaudeAccountService): Promise<void> {
   if (process.platform !== 'darwin') {
     return Promise.resolve()
   }
   if (running) {
     return running
   }
-  running = runImport(claudeAccounts, importNew)
+  running = runImport(claudeAccounts)
     .catch((err: unknown) => {
       console.warn(
         '[custom:cave-accounts] Import failed:',
@@ -227,7 +225,7 @@ export function importCaveClaudeAccounts(
   return running
 }
 
-async function runImport(claudeAccounts: ClaudeAccountService, importNew: boolean): Promise<void> {
+async function runImport(claudeAccounts: ClaudeAccountService): Promise<void> {
   const cavePath = join(homedir(), '.config', 'cave', 'claude-hesaplar.json')
   const caveEntries = readCaveAccountsIndex(cavePath)
   if (caveEntries.length === 0) {
@@ -266,6 +264,8 @@ async function runImport(claudeAccounts: ClaudeAccountService, importNew: boolea
         ? saved.oauthAccount.emailAddress.trim().toLowerCase()
         : entry.email?.trim().toLowerCase()
     const existingId = oauthEmail ? existingByEmail.get(oauthEmail) : undefined
+    const firstSeen = !seenCaveIds.has(entry.id)
+    seenCaveIds.add(entry.id)
     if (existingId) {
       await syncExistingAccount(existingId, saved, keychainUser).catch((err: unknown) => {
         console.warn(
@@ -275,8 +275,8 @@ async function runImport(claudeAccounts: ClaudeAccountService, importNew: boolea
       })
       continue
     }
-    // Only startup adds accounts, so one removed in Orca does not come back within minutes.
-    if (!importNew) {
+    // An account removed in Orca does not come back; one added in Cave since the last look does.
+    if (!firstSeen) {
       continue
     }
 
@@ -322,10 +322,7 @@ export function importCaveAccountsIfEnabled(
 ): void {
   if (isCustomFeatureEnabled('import-cave-accounts', settings)) {
     void importCaveClaudeAccounts(claudeAccounts)
-    timer ??= setInterval(
-      () => void importCaveClaudeAccounts(claudeAccounts, false),
-      SYNC_INTERVAL_MS
-    )
+    timer ??= setInterval(() => void importCaveClaudeAccounts(claudeAccounts), SYNC_INTERVAL_MS)
     timer.unref?.()
   }
 }
