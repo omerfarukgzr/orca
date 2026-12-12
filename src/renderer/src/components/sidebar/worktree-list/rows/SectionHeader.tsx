@@ -45,10 +45,8 @@ import {
   ProjectGroupCreateWorkspaceButton,
   ProjectGroupHeaderMenu
 } from './project-group-header-actions'
-import {
-  RepoHeaderCreateWorkspaceButton,
-  RepoHeaderProjectActionsMenu
-} from './repo-header-project-actions'
+import { RepoHeaderProjectActionsMenu } from './repo-header-project-actions'
+import { ProjectNewTabButton } from '../../../../../../custom/project-view/ProjectNewTabMenu' // CUSTOM-HOOK: project-new-tab
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
 import { getWorktreeOptionId } from './option-dom'
@@ -400,7 +398,7 @@ export function renderWorktreeSectionHeaderRow(
               ) : null}
 
               {row.repo && ctx.groupBy === 'repo' ? (
-                <RepoHeaderCreateWorkspaceButton
+                <ProjectNewTabButton // CUSTOM-HOOK: project-new-tab (renders Orca's RepoHeaderCreateWorkspaceButton when off)
                   key={`${row.repo.executionHostId ?? 'local'}:${row.repo.connectionId ?? ''}`}
                   repo={row.repo}
                   label={label}

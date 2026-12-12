@@ -22,7 +22,7 @@ import type { Worktree } from '../../shared/worktree/types'
 import { isProjectViewEnabled, isTerminalLike } from './project-view-model'
 
 /** The project header stands for its main checkout, as Orca's own row for it would. */
-function selectMainWorktree(state: AppState, repoId: string): Worktree | null {
+export function selectMainWorktree(state: AppState, repoId: string): Worktree | null {
   const worktrees = (state.worktreesByRepo[repoId] ?? []).filter((w) => !w.isArchived)
   return worktrees.find((w) => w.isMainWorktree) ?? worktrees[0] ?? null
 }

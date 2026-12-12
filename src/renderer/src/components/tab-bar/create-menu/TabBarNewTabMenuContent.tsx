@@ -35,6 +35,7 @@ export type TabBarNewTabMenuContentProps = {
     hostShells: readonly BuiltInWindowsTerminalShell[] | null
   } | null
   botGroup: BotGroup | null
+  footer?: React.ReactNode // CUSTOM-HOOK: project-new-tab
 }
 
 type TabBarNewTabMenuBodyProps = {
@@ -251,7 +252,8 @@ export function TabBarNewTabMenuContent({
   activeClientHostedBrowserRowId,
   bot,
   sharedBot,
-  botGroup
+  botGroup,
+  footer // CUSTOM-HOOK: project-new-tab
 }: TabBarNewTabMenuContentProps): React.JSX.Element {
   // The floating panel's menu leads with Markdown, opens local documents and has no agent picker.
   const floatingPanel = isFloatingWorkspaceId(props.worktreeId)
@@ -308,6 +310,7 @@ export function TabBarNewTabMenuContent({
         sharedBot={sharedBot}
         botGroup={botGroup}
       />
+      {footer /* CUSTOM-HOOK: project-new-tab */}
     </NewTabMenuContent>
   )
 }
