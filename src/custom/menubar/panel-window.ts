@@ -61,6 +61,8 @@ export function createMenuBarPanel(onAction: (action: PanelAction) => void): {
       hasShadow: true,
       // NSPanel: becomes key without activating Orca or raising its main window.
       type: 'panel',
+      // A menu, not a window: Mission Control / App Exposé must not list it next to Orca's windows.
+      hiddenInMissionControl: true,
       webPreferences: {
         sandbox: true,
         contextIsolation: true,
