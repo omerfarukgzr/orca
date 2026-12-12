@@ -1,11 +1,9 @@
-import React, { useState } from 'react'
-import { Settings } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store/index'
 import { TabBarCreateRowCustomizer } from '@/components/tab-bar/create-menu/TabBarCreateRowCustomizer'
 import type { TabBarCreateRowItem } from '@/components/tab-bar/create-menu/tab-bar-create-row-item'
@@ -13,6 +11,11 @@ import type { ActivityBarItem } from '@/components/right-sidebar/activity-bar/ac
 import { reorderActivityOrders } from '@/components/right-sidebar/activity-bar/activity-bar-arrangement'
 import type { KeybindingActionId } from '../../shared/keybindings/types'
 import { customBuiltinTabHiding } from './feature-gates'
+import {
+  registerRightSidebarTabsHost,
+  setRightSidebarTabsMenuOpen,
+  useRightSidebarTabsMenuOpen
+} from './right-sidebar-tabs-menu'
 
 /** Next hidden list: ids outside this page keep their state, this page's follow the customizer. */
 export function nextActivityBarHidden(
@@ -24,7 +27,7 @@ export function nextActivityBarHidden(
   return [...stored.filter((id) => !onPage.has(id)), ...hiddenIds]
 }
 
-/** Gear beside the right sidebar's tabs: the + menu's customizer, for the sidebar's own tabs. */
+/** The + menu's customizer for the sidebar's own tabs, anchored at the strip's right edge and opened from its context menu. */
 export function RightSidebarTabsButton({
   items,
   isBotPage = false
@@ -33,6 +36,8 @@ export function RightSidebarTabsButton({
   isBotPage?: boolean
 }): React.JSX.Element {
   const hidden = useAppStore((s) => s.activityBarHidden)
+  const open = useRightSidebarTabsMenuOpen()
+  useEffect(() => registerRightSidebarTabsHost(), [])
   const [recordingActionId, setRecordingActionId] = useState<KeybindingActionId | null>(null)
   const builtinsHideable = customBuiltinTabHiding()
   const toRow = (item: ActivityBarItem): TabBarCreateRowItem => ({
@@ -72,24 +77,10 @@ export function RightSidebarTabsButton({
   }
 
   return (
-    <DropdownMenu modal={false}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="sidebar-toggle"
-              aria-label="Sağ panel sekmeleri"
-              data-right-sidebar-tabs-button=""
-            >
-              <Settings className="size-3.5" />
-            </button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>
-          Sağ panel sekmeleri
-        </TooltipContent>
-      </Tooltip>
+    <DropdownMenu modal={false} open={open} onOpenChange={setRightSidebarTabsMenuOpen}>
+      <DropdownMenuTrigger asChild>
+        <span aria-hidden className="size-0" data-right-sidebar-tabs-button="" />
+      </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         collisionPadding={8}

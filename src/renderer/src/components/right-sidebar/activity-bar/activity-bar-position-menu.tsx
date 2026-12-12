@@ -17,6 +17,7 @@ import { moveStripActivity, reorderActivityOrders } from './activity-bar-arrange
 import { scheduleActivityBarFocusHandoff } from './activity-bar-focus-handoff'
 import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { customCanHideTab } from '../../../../../custom/settings-hub/feature-gates' // CUSTOM-HOOK: settings-hub
+import { RightSidebarTabsMenuItem } from '../../../../../custom/settings-hub/right-sidebar-tabs-menu' // CUSTOM-HOOK: right-sidebar-tabs
 
 async function disableActivityBarPlugin(
   pluginKey: string,
@@ -156,6 +157,7 @@ export function ActivityBarPositionMenu({
       >
         {t('activityBar.reset', 'Reset tab order')}
       </ContextMenuItem>
+      <RightSidebarTabsMenuItem /* CUSTOM-HOOK: right-sidebar-tabs */ />
       <ContextMenuSeparator />
       {pluginKey && typeof window.api?.plugins?.setEnabled === 'function' && (
         <>
