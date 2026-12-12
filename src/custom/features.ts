@@ -36,6 +36,22 @@ export const CUSTOM_FEATURES = [
     ]
   },
   {
+    id: 'claude-notice',
+    title: 'Cave usulü Claude bildirimi',
+    description:
+      'Claude bitince ya da izin isteyince bildirim Cave’deki gibi gelir: başlıkta proje, altında “✅ Bitti” ya da “✋ İzin bekliyor” ve sekme adı, metinde cevabın sondaki 🔇 satırı.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
+    id: 'quiet-terminal-bell',
+    title: 'Terminal zili bildirim göstermesin',
+    description:
+      'Terminalde zil çalınca (“… içinde zil çaldı”) masaüstü bildirimi gelmez. Ayarlardaki Terminal zili seçeneği açık olsa da geçerlidir.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'import-cave-accounts',
     title: 'Cave hesaplarını içe aktarma',
     description:

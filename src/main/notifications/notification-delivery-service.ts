@@ -17,7 +17,10 @@ import { isQuietBotResult } from '../../shared/bot-quiet-result'
 import { isNotificationSourceEnabled } from '../../shared/notifications/notification-source-gate'
 import { notificationDeliveryId } from '../../shared/notifications/notification-delivery-id'
 import { unscopeSharedFolderWorkspaceKey } from '../../shared/workspace/identity/shared-folder-workspace-id'
-import { formatCustomNotification } from '../../custom/notifications' // CUSTOM-HOOK: short-notifications
+import {
+  formatCustomNotification,
+  withCustomNotificationSettings
+} from '../../custom/notifications' // CUSTOM-HOOK: short-notifications, claude-notice, quiet-terminal-bell
 
 type NativeNotificationReservation = {
   isCurrent: () => boolean
@@ -122,7 +125,7 @@ export function createNotificationDeliveryService(
         }
       }
 
-      const settings = deps.readNotificationSettings()
+      const settings = withCustomNotificationSettings(deps.readNotificationSettings()) // CUSTOM-HOOK: quiet-terminal-bell
       const hostMuted =
         request.notificationSourceId !== undefined &&
         settings.mutedNotificationSourceIds.includes(request.notificationSourceId)
@@ -153,7 +156,7 @@ export function createNotificationDeliveryService(
               : request,
             translateMain
           )
-          notificationOptions = formatCustomNotification(notificationOptions) // CUSTOM-HOOK: short-notifications
+          notificationOptions = formatCustomNotification(notificationOptions, request) // CUSTOM-HOOK: short-notifications, claude-notice
         }
         return notificationOptions
       }

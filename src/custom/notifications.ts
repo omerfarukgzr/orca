@@ -1,3 +1,4 @@
+import { makeClaudeNotice, type ClaudeNoticeInput } from './claude-notice'
 import { getCustomFeatureNumber, isCustomFeatureEnabled } from './features'
 
 function clipAtWord(raw: string, maxLen: number): string {
@@ -18,7 +19,25 @@ function clipAtWord(raw: string, maxLen: number): string {
   return `${cut.trimEnd()}…`
 }
 
-export function formatCustomNotification<T extends { title: string; body: string }>(options: T): T {
+/** The terminal bell's desktop banner stays off while the personal switch is on, whatever Settings say. */
+export function withCustomNotificationSettings<T extends { terminalBell: boolean }>(
+  settings: T
+): T {
+  return isCustomFeatureEnabled('quiet-terminal-bell')
+    ? { ...settings, terminalBell: false }
+    : settings
+}
+
+export function formatCustomNotification<T extends { title: string; body: string }>(
+  options: T,
+  request?: ClaudeNoticeInput
+): T {
+  const notice =
+    request && isCustomFeatureEnabled('claude-notice') ? makeClaudeNotice(request) : null
+  if (notice) {
+    // Electron shows `subtitle` on macOS; the notice has its own limits, so short-notifications skips it.
+    return { ...options, ...notice }
+  }
   if (!isCustomFeatureEnabled('short-notifications')) {
     return options
   }
