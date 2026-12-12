@@ -375,7 +375,6 @@ export function AppRail({
               }
             />
           </RailItem>
-          {settingsShortcuts.buttons /* CUSTOM-HOOK: app-rail-shortcuts */}
           {activityInbox ? (
             <ActivityRailButton
               active={activityActive}
@@ -387,18 +386,21 @@ export function AppRail({
               onClick={() => navigateFromRail(() => activateListRailItem(useAppStore, 'activity'))}
             />
           ) : null}
-          {railDestinations.map((id) => (
-            <RailItem key={id} tooltip={destinationLabel(id)}>
-              <AppRailButton
-                itemId={id}
-                icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
-                label={destinationLabel(id)}
-                active={destinationActive(id)}
-                tabStop={tabStopItem === id}
-                onClick={() => activateRailDestination(id)}
-              />
-            </RailItem>
-          ))}
+          {settingsShortcuts.arrange(
+            // CUSTOM-HOOK: app-rail-shortcuts
+            railDestinations.map((id) => (
+              <RailItem key={id} tooltip={destinationLabel(id)}>
+                <AppRailButton
+                  itemId={id}
+                  icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
+                  label={destinationLabel(id)}
+                  active={destinationActive(id)}
+                  tabStop={tabStopItem === id}
+                  onClick={() => activateRailDestination(id)}
+                />
+              </RailItem>
+            ))
+          )}
           {partition.more ? (
             <AppRailMoreMenu
               tabStop={tabStopItem === 'more'}

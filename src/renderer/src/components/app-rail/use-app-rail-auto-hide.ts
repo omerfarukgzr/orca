@@ -48,7 +48,11 @@ function scheduleHide(
       return
     }
     // Menus close by many paths, so re-check on the same grace instead of hooking each one.
-    if (railMenuOpen(rail) || keyboardFocusIn(rail)) {
+    if (
+      railMenuOpen(rail) ||
+      keyboardFocusIn(rail) ||
+      rail.querySelector('[data-custom-rail-dragging]') // CUSTOM-HOOK: app-rail-shortcuts
+    ) {
       scheduleHide(hideTimerRef, pointerInsideRef, railRef, setPeeking)
       return
     }

@@ -35,6 +35,7 @@ import {
 } from './SettingsProjectGroupNav'
 import type { SettingsProjectTreeNode } from './settings-project-tree'
 import type { SettingsProjectHostSelection } from './settings-project-list'
+import { SettingsNavShortcutMenu } from '../../../../../custom/app-rail-shortcuts/SettingsNavShortcutMenu' // CUSTOM-HOOK: app-rail-shortcuts
 
 type NavSection = {
   id: string
@@ -298,37 +299,41 @@ export function SettingsSidebar({
                       const isActive = activeSectionId === section.id
 
                       return (
-                        <button
+                        <SettingsNavShortcutMenu
                           key={section.id}
-                          aria-current={isActive ? 'page' : undefined}
-                          data-current={isActive ? 'true' : undefined}
-                          onPointerEnter={() => onPreloadSection?.(section.id)}
-                          onFocus={() => onPreloadSection?.(section.id)}
-                          onClick={() => onSelectSection(section.id)}
-                          className={navItemClassName(isActive)}
+                          sectionId={section.id} /* CUSTOM-HOOK: app-rail-shortcuts */
                         >
-                          {section.bot ? (
-                            <BotAvatar
-                              bot={section.bot}
-                              className="size-4 rounded-[4px] text-3xs"
-                            />
-                          ) : (
-                            <Icon className="size-4 shrink-0" />
-                          )}
-                          <span className="truncate">{section.title}</span>
-                          {section.id === 'workspace-cleanup' ? (
-                            <WorkspaceCleanupNavProgress />
-                          ) : null}
-                          {isVisibleInstallStatus(section.installStatus) ? (
-                            <span className={installStatusClassName}>
-                              {installStatusLabel(section.installStatus)}
-                            </span>
-                          ) : section.badge ? (
-                            <span className="ml-auto rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
-                              {section.badge}
-                            </span>
-                          ) : null}
-                        </button>
+                          <button
+                            aria-current={isActive ? 'page' : undefined}
+                            data-current={isActive ? 'true' : undefined}
+                            onPointerEnter={() => onPreloadSection?.(section.id)}
+                            onFocus={() => onPreloadSection?.(section.id)}
+                            onClick={() => onSelectSection(section.id)}
+                            className={navItemClassName(isActive)}
+                          >
+                            {section.bot ? (
+                              <BotAvatar
+                                bot={section.bot}
+                                className="size-4 rounded-[4px] text-3xs"
+                              />
+                            ) : (
+                              <Icon className="size-4 shrink-0" />
+                            )}
+                            <span className="truncate">{section.title}</span>
+                            {section.id === 'workspace-cleanup' ? (
+                              <WorkspaceCleanupNavProgress />
+                            ) : null}
+                            {isVisibleInstallStatus(section.installStatus) ? (
+                              <span className={installStatusClassName}>
+                                {installStatusLabel(section.installStatus)}
+                              </span>
+                            ) : section.badge ? (
+                              <span className="ml-auto rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
+                                {section.badge}
+                              </span>
+                            ) : null}
+                          </button>
+                        </SettingsNavShortcutMenu> // CUSTOM-HOOK: app-rail-shortcuts
                       )
                     })}
                 </div>
