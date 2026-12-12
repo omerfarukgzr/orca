@@ -27,6 +27,7 @@ import { settleAgentLaunchPaneStart } from '@/lib/agent-session/launch/pane/agen
 import { settleAttentionRemovedBy } from '../../slices/workspace-attention/attention-removal-follow-up'
 import { runAsAutomaticDeselection } from '../../workspaces/selection/active-worktree-deselection-intent'
 import { recordDraft, tabBucketDraft } from '../../record-transitions/keyed-record-transitions'
+import { captureClosedAgentResume } from '../../../../../custom/reopen-agent-tab/reopen-agent-tab' // CUSTOM-HOOK: reopen-agent-tab
 
 export function createTerminalTabCloseActions(
   set: TerminalStoreSet,
@@ -137,7 +138,8 @@ export function createTerminalTabCloseActions(
                   ...(closedTab.shellOverride ? { shellOverride: closedTab.shellOverride } : {}),
                   ...(closedTab.customTitle ? { customTitle: closedTab.customTitle } : {}),
                   ...(closedTab.color ? { color: closedTab.color } : {}),
-                  ...(closedPosition ? { position: closedPosition } : {})
+                  ...(closedPosition ? { position: closedPosition } : {}),
+                  ...captureClosedAgentResume(s, closedWorktreeId, tabId) // CUSTOM-HOOK: reopen-agent-tab
                 }
               : null
           const nextExpanded = omitByTabId(s.expandedPaneByTabId)

@@ -6,6 +6,8 @@ import {
   restoreRecentlyClosedTabPosition,
   type RecentlyClosedTabPosition
 } from '../../slices/tabs/recently-closed-tab-position'
+import type { SleepingAgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
+import { reopenClosedAgentTab } from '../../../../../custom/reopen-agent-tab/reopen-agent-tab' // CUSTOM-HOOK: reopen-agent-tab
 
 /** Reopen user-closed terminals as fresh shells at original cwd, never old PTYs, scrollback or agent sessions (Ghostty semantics). */
 export type ClosedTerminalTabSnapshot = {
@@ -14,6 +16,7 @@ export type ClosedTerminalTabSnapshot = {
   customTitle?: string
   color?: string
   position?: RecentlyClosedTabPosition
+  agentResume?: SleepingAgentSessionRecord // CUSTOM-HOOK: reopen-agent-tab
 }
 
 const MAX_RECENT_CLOSED_TERMINAL_TABS = 10
@@ -81,6 +84,10 @@ export const createRecentlyClosedTerminalTabsSlice: StateCreator<
     })
     if (!snapshot) {
       return false
+    }
+    // CUSTOM-HOOK: reopen-agent-tab
+    if (snapshot.agentResume && reopenClosedAgentTab(get, worktreeId, snapshot)) {
+      return true
     }
 
     const tab = get().createTab(worktreeId, snapshot.position?.groupId, snapshot.shellOverride, {

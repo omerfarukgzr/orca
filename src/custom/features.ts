@@ -139,6 +139,14 @@ export const CUSTOM_FEATURES = [
       'Tarayıcı sekmesi öndeyken (sayfanın içine tıklanmışken de) ⌘T yeni tarayıcı sekmesi açar; terminalde yeni terminal açmaya devam eder.',
     defaultEnabled: true,
     applies: 'now'
+  },
+  {
+    id: 'reopen-agent-tab',
+    title: '⌘⇧T ajanı geri getirir',
+    description:
+      'Claude, Gemini ya da Codex çalışan bir sekmeyi kapatıp ⌘⇧T ile geri açınca boş shell yerine aynı konuşma kaldığı yerden açılır.',
+    defaultEnabled: true,
+    applies: 'now'
   }
 ] as const satisfies readonly CustomFeature[]
 
