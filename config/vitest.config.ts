@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { availableParallelism } from 'node:os'
+import { availableParallelism, totalmem } from 'node:os'
 import { resolve } from 'node:path'
 import { normalizePath, transformWithOxc, type Plugin } from 'vite'
 import { configDefaults, defaultExclude, defineConfig, type ViteUserConfig } from 'vitest/config'
@@ -177,11 +177,21 @@ const testOptions = {
   ...(process.env.CI
     ? {}
     : {
-        maxWorkers:
-          process.platform === 'win32'
-            ? 4
-            : Math.max(1, Math.min(6, Math.floor(availableParallelism() / 2)))
+        maxWorkers: localMaxWorkers()
       })
+}
+// Why memory too: a bun worker reached 2-4 GB on a 16 GB Mac, so four of them filled swap (12 Dec 2026).
+// One worker per 8 GB of RAM; ORCA_VITEST_MAX_WORKERS overrides when it is a positive integer.
+function localMaxWorkers(): number {
+  const override = Number(process.env.ORCA_VITEST_MAX_WORKERS)
+  if (Number.isInteger(override) && override > 0) {
+    return override
+  }
+  if (process.platform === 'win32') {
+    return 4
+  }
+  const byMemory = Math.floor(totalmem() / 8 / 1024 ** 3)
+  return Math.max(1, Math.min(6, Math.floor(availableParallelism() / 2), byMemory))
 }
 const nodeProject = {
   extends: false,
