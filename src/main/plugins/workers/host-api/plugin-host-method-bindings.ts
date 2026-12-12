@@ -31,6 +31,7 @@ import { PLUGIN_WORKSPACE_CREATE_HANDLERS } from './plugin-host-workspace-create
 import { PLUGIN_AUTOMATION_HANDLERS } from './plugin-host-automation-bindings'
 import { PLUGIN_AGENT_HISTORY_HANDLERS } from './plugin-host-agent-history-bindings'
 import { PLUGIN_PROJECT_VISIBILITY_HANDLERS } from './plugin-host-project-visibility-binding'
+import { PLUGIN_ICON_THEME_HANDLERS } from './plugin-host-icon-theme-binding'
 import {
   pluginHostRpc as rpc,
   pluginWorkspaceSelector as workspaceSelector,
@@ -38,6 +39,7 @@ import {
 } from './plugin-host-runtime-call'
 import type { PluginAppearanceService } from '../../appearance/plugin-appearance-service'
 import type { PluginEditorTypographySource } from '../../appearance/plugin-editor-typography'
+import type { PluginIconThemeSource } from '../../appearance/plugin-icon-theme-source'
 import { PluginHostCallError } from './plugin-host-call-scope'
 import type {
   PluginActionConfirmation,
@@ -77,6 +79,8 @@ export type PluginHostServices = {
   appearance?: PluginAppearanceService | null
   /** This Orca's own editor settings; absent where no profile is loaded (relay conformance). */
   editorTypography?: PluginEditorTypographySource | null
+  /** The icon theme this Orca's own profile selected; absent where no profile is loaded. */
+  iconTheme?: PluginIconThemeSource | null
   resolveActiveWorktreeContext(): Promise<PluginWorktreeContext | null>
   listWorktreeTerminals(worktreeId: string): Promise<PluginWorkspaceTerminal[]>
   listAgentStatuses(): readonly PluginAgentStatusRow[]
@@ -278,7 +282,8 @@ const HANDLERS: Record<PluginHostMethodName, BoundPluginHostMethod> = {
   ...PLUGIN_TERMINAL_ACTION_HANDLERS,
   ...PLUGIN_WORKSPACE_CREATE_HANDLERS,
   ...PLUGIN_AUTOMATION_HANDLERS,
-  ...PLUGIN_AGENT_HISTORY_HANDLERS
+  ...PLUGIN_AGENT_HISTORY_HANDLERS,
+  ...PLUGIN_ICON_THEME_HANDLERS
 }
 
 function requireDesktop(services: PluginHostServices): PluginDesktopFrameServices {

@@ -9,6 +9,7 @@ import {
   pluginWorkspaceContextSchema
 } from '../workers/plugin-host-api'
 import { pluginEditorTypographySchema } from '../workers/plugin-host-api-editor-typography'
+import { pluginIconThemeChangedSchema } from '../workers/plugin-host-api-icon-theme'
 import { pluginWorkspaceIdSchema } from '../workers/plugin-host-api-workspace-methods'
 import { pluginAgentSessionIdSchema } from '../workers/plugin-host-api-panel-methods'
 
@@ -101,7 +102,8 @@ export const PLUGIN_EVENT_PAYLOAD_SCHEMAS = {
   'workspace.removed': workspaceRemovedPayloadSchema,
   'agent.status.changed': agentStatusChangedPayloadSchema,
   'workspace.changed': workspaceChangedPayloadSchema,
-  'editor.typography.changed': pluginEditorTypographySchema
+  'editor.typography.changed': pluginEditorTypographySchema,
+  'appearance.iconTheme.changed': pluginIconThemeChangedSchema
 } satisfies Record<PluginEventName, z.ZodType>
 
 /** One line per event for the generated reference and author typings. */
@@ -115,7 +117,9 @@ export const PLUGIN_EVENT_SUMMARIES: Record<PluginEventName, string> = {
   'workspace.changed':
     'The focused workspace changed, or its terminals were opened, closed or renamed; `context` is what `workspace.readContext` now answers, its `workspaceId` included. Each new subscriber first gets the current context.',
   'editor.typography.changed':
-    "What Orca's file editor uses changed (a setting or the editor zoom); the payload is what `editor.readTypography` now answers. Needs no capability."
+    "What Orca's file editor uses changed (a setting or the editor zoom); the payload is what `editor.readTypography` now answers. Needs no capability.",
+  'appearance.iconTheme.changed':
+    "Another icon theme was selected in Settings > Appearance (null: Orca's own icons), or the selected one changed; read `appearance.readIconTheme` again for its icons. Needs no capability."
 }
 
 export type PluginEventPayload<E extends PluginEventName> = z.infer<

@@ -115,7 +115,7 @@ export function resolvePluginServiceHostCallPolicy(input: {
   desktop: PluginDesktopFrameServices | null | undefined
   panels: PluginPanelBridgeServices | null
   /** The service's desktop sinks; each is absent where this Orca has none. */
-  sinks: Pick<PluginServiceOptions, 'statusBar' | 'appearance' | 'editorTypography'>
+  sinks: Pick<PluginServiceOptions, 'statusBar' | 'appearance' | 'editorTypography' | 'iconTheme'>
   audit: PluginAuditLog
   log?: (pluginKey: string) => (line: string) => void
 }): PluginHostCallPolicy {
@@ -135,6 +135,7 @@ export function resolvePluginServiceHostCallPolicy(input: {
             statusBar: input.sinks.statusBar,
             appearance: input.sinks.appearance,
             editorTypography: input.sinks.editorTypography,
+            iconTheme: input.sinks.iconTheme,
             declaredStatusBarItemIds: plugin?.manifest.contributes.statusBarItems.map(
               (item) => item.id
             ),

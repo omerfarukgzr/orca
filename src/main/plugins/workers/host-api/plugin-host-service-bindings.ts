@@ -19,6 +19,7 @@ import {
 } from './plugin-workspace-projection'
 import type { PluginAppearanceService } from '../../appearance/plugin-appearance-service'
 import type { PluginEditorTypographySource } from '../../appearance/plugin-editor-typography'
+import type { PluginIconThemeSource } from '../../appearance/plugin-icon-theme-source'
 
 export type PluginRuntimeDelegate = {
   resolveActiveWorktreeContext(): Promise<{
@@ -62,6 +63,7 @@ export function bindPluginHostServices(input: {
   statusBar?: PluginStatusBarState | null
   appearance?: PluginAppearanceService | null
   editorTypography?: PluginEditorTypographySource | null
+  iconTheme?: PluginIconThemeSource | null
   /** Ids of the calling plugin's `contributes.statusBarItems`, and its install's revision. */
   declaredStatusBarItemIds?: readonly string[]
   statusBarRevision?: string
@@ -71,6 +73,7 @@ export function bindPluginHostServices(input: {
   return {
     appearance: input.appearance ?? null,
     editorTypography: input.editorTypography ?? null,
+    iconTheme: input.iconTheme ?? null,
     desktop: input.desktop ?? null,
     confirm: input.desktop?.confirm ?? null,
     panels: input.panels ?? null,

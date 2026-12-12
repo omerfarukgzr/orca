@@ -7,6 +7,7 @@ import {
   resolveFileEditorWordWrap
 } from '../../editor/editor-typography'
 import { ALL_SURFACES, spec } from './plugin-host-method-spec'
+import { PLUGIN_ICON_THEME_API } from './plugin-host-api-icon-theme'
 
 /** Provisional release floor for `editor.typography.changed`; not a stock-release claim. */
 export const PLUGIN_EDITOR_TYPOGRAPHY_SINCE = '1.4.257'
@@ -71,5 +72,7 @@ export const PLUGIN_EDITOR_TYPOGRAPHY_API = {
     surfaces: ALL_SURFACES,
     params: z.strictObject({}).optional(),
     result: pluginEditorTypographySchema
-  })
+  }),
+  // The icon theme Settings > Appearance selected: the same kind of read, also without a capability.
+  ...PLUGIN_ICON_THEME_API
 }

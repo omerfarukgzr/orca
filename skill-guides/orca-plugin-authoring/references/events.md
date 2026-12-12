@@ -16,6 +16,8 @@ List each in `contributes.events` (`{ "on": "<event>" }`), with `main`, the `tru
   `{ context: { workspaceId?: string; branch: string; displayName: string; terminals: { id: string; title?: string }[] } | null }`
 - `editor.typography.changed` (no capability; since 1.4.257): What Orca's file editor uses changed (a setting or the editor zoom); the payload is what `editor.readTypography` now answers. Needs no capability.
   `{ fontFamily: string; cssFontFamily: string; fontSize: number; fontWeight: string; lineHeight: number; fontLigatures: boolean; wordWrap: "on" | "off"; minimap: boolean }`
+- `appearance.iconTheme.changed` (no capability; since 1.4.306): Another icon theme was selected in Settings > Appearance (null: Orca's own icons), or the selected one changed; read `appearance.readIconTheme` again for its icons. Needs no capability.
+  `{ id: string | null; revision: string | null }`
 
 ## Frame events (`orca.on(event, handler)` in HTML panels and custom editors)
 

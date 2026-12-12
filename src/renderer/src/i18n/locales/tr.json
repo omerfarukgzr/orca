@@ -16350,7 +16350,8 @@
           "agentStatusChanged": "Bir ajanın durumu değiştiğinde",
           "detail": "Arka plan kodu çalışır",
           "workspaceChanged": "Çalışma alanını değiştirdiğinizde veya bu alandaki terminaller değiştiğinde",
-          "editorTypographyChanged": "Düzenleyicide yazı tipi veya yakınlaştırma düzeyi değiştiğinde"
+          "editorTypographyChanged": "Düzenleyicide yazı tipi veya yakınlaştırma düzeyi değiştiğinde",
+          "iconThemeChanged": "Dosya simgesi teması değiştiğinde"
         },
         "PluginChips": {
           "updateNeedsReview": "Güncellemenin incelenmesi gerekiyor",

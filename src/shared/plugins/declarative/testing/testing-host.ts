@@ -72,7 +72,9 @@ const DEFAULT_RESULTS: Record<string, unknown> = {
   'automation.list': { automations: [], truncated: false },
   'agent.listSessions': { sessions: [], truncated: false },
   // Orca's default size: the editor follows a 14 px terminal font, unzoomed (the family is platform-specific).
-  'editor.readTypography': resolvePluginEditorTypography({ terminalFontSize: 14 }, 0)
+  'editor.readTypography': resolvePluginEditorTypography({ terminalFontSize: 14 }, 0),
+  // Orca's own icons: no plugin icon theme selected.
+  'appearance.readIconTheme': null
 }
 
 type MockHostSurface = {

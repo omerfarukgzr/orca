@@ -40,6 +40,11 @@ function eventTitle(event: PluginEventName, t: Translate = translate): string {
         'auto.components.settings.PluginContributionActionEvents.editorTypographyChanged',
         'When the editor font or zoom changes'
       )
+    case 'appearance.iconTheme.changed':
+      return t(
+        'auto.components.settings.PluginContributionActionEvents.iconThemeChanged',
+        'When the file icon theme changes'
+      )
   }
 }
 

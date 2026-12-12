@@ -39,6 +39,7 @@ import { isWorkspaceBoardAvailable } from '../../../shared/settings/workspace-bo
 import { PluginStatusBarState } from '../../plugins/status-bar/plugin-status-bar-state'
 import { createDesktopPluginAppearance } from '../../plugins/appearance/desktop-plugin-appearance'
 import { bindPluginEditorTypography } from '../../plugins/appearance/plugin-editor-typography'
+import { bindPluginIconTheme } from '../../plugins/appearance/plugin-icon-theme-source'
 import { bindDesktopPluginNotices } from './desktop-plugin-notices'
 import { getActiveTeamCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
@@ -116,6 +117,11 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
       )
   }
   const bundledPluginRoot = bundledPluginRootForApp(app)
+  const iconTheme = bindPluginIconTheme(
+    store,
+    () => core.pluginService?.contentPacks.iconThemes ?? null,
+    () => core.pluginService ?? null
+  )
   core.pluginService = new PluginService({
     userDataPath: app.getPath('userData'),
     hostVersion: pluginHostVersion(app.getVersion()),
@@ -140,9 +146,11 @@ export async function initializeMainProcessPlugins(core: DesktopCore, store: Sto
     statusBar: new PluginStatusBarState(),
     appearance: createDesktopPluginAppearance(store, () => core.pluginService),
     editorTypography: bindPluginEditorTypography(store, () => core.pluginService),
+    iconTheme,
     bundledPluginRoot
   })
   const pluginService = core.pluginService
+  iconTheme.attach()
   core.stopTeamPluginPolicy?.()
   core.stopTeamPluginPolicy = watchTeamPluginPolicy(
     pluginService,
