@@ -147,6 +147,15 @@ export const CUSTOM_FEATURES = [
       'Claude, Gemini ya da Codex çalışan bir sekmeyi kapatıp ⌘⇧T ile geri açınca boş shell yerine aynı konuşma kaldığı yerden açılır.',
     defaultEnabled: true,
     applies: 'now'
+  },
+  {
+    id: 'file-icon-size',
+    title: 'Büyük dosya ikonları',
+    description:
+      'Simge teması seçiliyken dosya ağacındaki ikonları 12 piksel yerine verilen boyutta çizer. Yerleşik ikonlar değişmez.',
+    defaultEnabled: true,
+    applies: 'now',
+    numbers: [{ key: 'px', label: 'İkon boyutu (piksel)', default: 16, min: 12, max: 20 }]
   }
 ] as const satisfies readonly CustomFeature[]
 

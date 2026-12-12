@@ -1,0 +1,10 @@
+/*
+ * Icon theme icons in the file tree, drawn at --custom-file-icon-size instead of Orca's size-3 (12px).
+ * Only plugin icons ([data-plugin-icon]); the built-in lucide icons keep their 12px, so "Yerleşik" looks as before.
+ * The row is 24px (py-1 + text-xs), so up to ~20px fits without changing the row height.
+ * The root class comes from the "file-icon-size" switch (Kişisel); without it nothing here applies.
+ */
+:root.custom-file-icon-size [data-file-explorer-row] [data-plugin-icon] {
+  width: var(--custom-file-icon-size, 16px);
+  height: var(--custom-file-icon-size, 16px);
+}

@@ -36,6 +36,7 @@ import {
 } from './components/terminal-pane/input/focus/regular-terminal-focus-ownership'
 import '../../custom/menubar/renderer/menubar-bridge' // CUSTOM-HOOK: custom-menubar
 import '../../custom/reopen-agent-tab/register-resume-launcher' // CUSTOM-HOOK: reopen-agent-tab
+import '../../custom/file-icon-size/file-icon-size' // CUSTOM-HOOK: file-icon-size
 
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
 import.meta.hot?.dispose(disposeOsFileDropGuard)
