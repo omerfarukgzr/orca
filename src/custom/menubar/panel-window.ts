@@ -69,7 +69,11 @@ export function createMenuBarPanel(onAction: (action: PanelAction) => void): {
       }
     })
     created.setAlwaysOnTop(true, 'pop-up-menu')
-    created.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    // Without skipTransformProcessType Electron calls app.dock.hide(): Orca loses its menu bar and Space.
+    created.setVisibleOnAllWorkspaces(true, {
+      visibleOnFullScreen: true,
+      skipTransformProcessType: true
+    })
     created.webContents.setWindowOpenHandler(({ url }) => {
       const action = parsePanelAction(url)
       if (action) {

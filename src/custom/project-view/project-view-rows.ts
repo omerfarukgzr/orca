@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store/index'
 import type { WorktreeGroupBy } from '../../shared/sidebar-list/row-types'
-import { installProjectViewHotkey } from './project-view-actions'
+import { installProjectViewHotkey, installProjectViewLayerKeeper } from './project-view-actions'
 import { foldProjectRows, isProjectViewEnabled, layerTabItems } from './project-view-model'
 
 const projectCards = new WeakMap<object, string>()
@@ -58,3 +58,4 @@ export function useProjectViewLayerItems<T extends { type: string }>(
 export const projectView = { useGroupBy: useProjectViewGroupBy, useRows: useProjectViewRows }
 
 installProjectViewHotkey()
+installProjectViewLayerKeeper()

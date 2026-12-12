@@ -5,6 +5,8 @@ import { homedir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import type { ClaudeAccountService } from '../main/claude-accounts/service'
 import { claudeKeychainService } from '../main/claude-accounts/runtime-auth/keychain'
+import { getClaudeProfileRouter } from '../main/claude-accounts/profiles/routing/claude-profile-installed-router'
+import { readKeychainPassword } from '../main/macos-keychain/generic-password'
 import { isCustomFeatureEnabled } from './features'
 
 const CAVE_KEYCHAIN_SERVICE = 'Cave Claude hesabı'
@@ -142,43 +144,106 @@ function mergeOAuthAccountIntoConfig(
   writeFileSync(statePath, `${JSON.stringify(base, null, 2)}\n`, { mode: 0o600 })
 }
 
-let importPromise: Promise<void> | null = null
+type OAuthCreds = Record<string, unknown>
 
-export function importCaveClaudeAccounts(claudeAccounts: ClaudeAccountService): Promise<void> {
+/** Cave rotates refresh tokens, so a copy older than Cave's is dead; take Cave's when it is newer. */
+export function shouldSyncCaveCredentials(cave: OAuthCreds, orca: OAuthCreds | null): boolean {
+  if (typeof cave.accessToken !== 'string' || typeof cave.refreshToken !== 'string') {
+    return false
+  }
+  if (!orca || typeof orca.refreshToken !== 'string') {
+    return true
+  }
+  if (orca.refreshToken === cave.refreshToken && orca.accessToken === cave.accessToken) {
+    return false
+  }
+  const expiry = (c: OAuthCreds): number => (typeof c.expiresAt === 'number' ? c.expiresAt : 0)
+  return expiry(cave) >= expiry(orca)
+}
+
+function parseKeychainJson(raw: string | null): Record<string, unknown> | null {
+  if (!raw) {
+    return null
+  }
+  try {
+    const parsed: unknown = JSON.parse(decodeKeychainText(raw))
+    return isRecord(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+async function keychainServices(configDir: string): Promise<string[]> {
+  const canonical = await realpath(configDir).catch(() => configDir)
+  return [...new Set([configDir, canonical])].map((dir) => claudeKeychainService(dir))
+}
+
+async function syncExistingAccount(
+  accountId: string,
+  saved: { claudeAiOauth: OAuthCreds },
+  keychainUser: string
+): Promise<void> {
+  const home = getClaudeProfileRouter()?.accountHome(accountId)
+  if (!home) {
+    return
+  }
+  const [primary, ...aliases] = await keychainServices(home)
+  const current = parseKeychainJson(await readKeychainPassword(primary, keychainUser))
+  const currentCreds = isRecord(current?.claudeAiOauth) ? current.claudeAiOauth : null
+  if (!shouldSyncCaveCredentials(saved.claudeAiOauth, currentCreds)) {
+    return
+  }
+  // Keep the item's other entries (MCP logins); only the Claude login comes from Cave.
+  const next = JSON.stringify({ ...current, claudeAiOauth: saved.claudeAiOauth })
+  for (const service of [primary, ...aliases]) {
+    await writeKeychainJson(service, keychainUser, next)
+  }
+  console.log(`[custom:cave-accounts] Refreshed login of account ${accountId} from Cave`)
+}
+
+let running: Promise<void> | null = null
+let timer: ReturnType<typeof setInterval> | null = null
+
+export function importCaveClaudeAccounts(
+  claudeAccounts: ClaudeAccountService,
+  importNew = true
+): Promise<void> {
   if (process.platform !== 'darwin') {
     return Promise.resolve()
   }
-  if (importPromise) {
-    return importPromise
+  if (running) {
+    return running
   }
-  importPromise = runImport(claudeAccounts).catch((err: unknown) => {
-    console.warn('[custom:cave-accounts] Import failed:', err instanceof Error ? err.message : err)
-  })
-  return importPromise
+  running = runImport(claudeAccounts, importNew)
+    .catch((err: unknown) => {
+      console.warn(
+        '[custom:cave-accounts] Import failed:',
+        err instanceof Error ? err.message : err
+      )
+    })
+    .finally(() => {
+      running = null
+    })
+  return running
 }
 
-async function runImport(claudeAccounts: ClaudeAccountService): Promise<void> {
+async function runImport(claudeAccounts: ClaudeAccountService, importNew: boolean): Promise<void> {
   const cavePath = join(homedir(), '.config', 'cave', 'claude-hesaplar.json')
   const caveEntries = readCaveAccountsIndex(cavePath)
   if (caveEntries.length === 0) {
     return
   }
 
-  const existingEmails = new Set(
+  const existingByEmail = new Map(
     claudeAccounts
       .listAccounts()
-      .accounts.map((a) => a.email?.trim().toLowerCase())
-      .filter((e): e is string => Boolean(e))
+      .accounts.filter((a) => a.managedAuthRuntime !== 'wsl' && a.email)
+      .map((a) => [a.email.trim().toLowerCase(), a.id])
   )
 
   const keychainUser = getKeychainAccountUser()
 
   for (const entry of caveEntries) {
-    const email = entry.email?.trim().toLowerCase()
-    if (email && existingEmails.has(email)) {
-      continue
-    }
-
     const read = await runSecurity([
       'find-generic-password',
       '-s',
@@ -199,8 +264,19 @@ async function runImport(claudeAccounts: ClaudeAccountService): Promise<void> {
     const oauthEmail =
       typeof saved.oauthAccount.emailAddress === 'string'
         ? saved.oauthAccount.emailAddress.trim().toLowerCase()
-        : email
-    if (oauthEmail && existingEmails.has(oauthEmail)) {
+        : entry.email?.trim().toLowerCase()
+    const existingId = oauthEmail ? existingByEmail.get(oauthEmail) : undefined
+    if (existingId) {
+      await syncExistingAccount(existingId, saved, keychainUser).catch((err: unknown) => {
+        console.warn(
+          `[custom:cave-accounts] Could not refresh ${existingId}:`,
+          err instanceof Error ? err.message : err
+        )
+      })
+      continue
+    }
+    // Only startup adds accounts, so one removed in Orca does not come back within minutes.
+    if (!importNew) {
       continue
     }
 
@@ -208,21 +284,20 @@ async function runImport(claudeAccounts: ClaudeAccountService): Promise<void> {
     try {
       mergeOAuthAccountIntoConfig(signIn.configDir, saved.oauthAccount)
       const credJson = JSON.stringify({ claudeAiOauth: saved.claudeAiOauth })
-      const servicePrimary = claudeKeychainService(signIn.configDir)
+      const [servicePrimary, ...aliases] = await keychainServices(signIn.configDir)
       const okPrimary = await writeKeychainJson(servicePrimary, keychainUser, credJson)
       if (!okPrimary) {
         throw new Error('Could not write Keychain credentials for imported Claude account')
       }
-      const canonicalDir = await realpath(signIn.configDir).catch(() => signIn.configDir)
-      if (canonicalDir !== signIn.configDir) {
-        await writeKeychainJson(claudeKeychainService(canonicalDir), keychainUser, credJson)
+      for (const service of aliases) {
+        await writeKeychainJson(service, keychainUser, credJson)
       }
       await claudeAccounts.finishSignIn({ accountId: signIn.accountId, runtime: 'host' })
       if (entry.name?.trim()) {
         claudeAccounts.renameAccount(signIn.accountId, entry.name.trim())
       }
       if (oauthEmail) {
-        existingEmails.add(oauthEmail)
+        existingByEmail.set(oauthEmail, signIn.accountId)
       }
       console.log(`[custom:cave-accounts] Imported Claude account ${oauthEmail ?? entry.id}`)
     } catch (err) {
@@ -237,6 +312,9 @@ async function runImport(claudeAccounts: ClaudeAccountService): Promise<void> {
   }
 }
 
+// Cave refreshes its saved logins on its own schedule; follow it so usage keeps reading.
+const SYNC_INTERVAL_MS = 5 * 60_000
+
 /** Startup entry: runs only while the "import-cave-accounts" master switch is on. */
 export function importCaveAccountsIfEnabled(
   claudeAccounts: ClaudeAccountService,
@@ -244,5 +322,10 @@ export function importCaveAccountsIfEnabled(
 ): void {
   if (isCustomFeatureEnabled('import-cave-accounts', settings)) {
     void importCaveClaudeAccounts(claudeAccounts)
+    timer ??= setInterval(
+      () => void importCaveClaudeAccounts(claudeAccounts, false),
+      SYNC_INTERVAL_MS
+    )
+    timer.unref?.()
   }
 }

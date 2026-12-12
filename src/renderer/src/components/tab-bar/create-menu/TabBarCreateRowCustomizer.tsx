@@ -49,8 +49,10 @@ export function TabBarCreateRowCustomizer({
   onRecordingChange,
   onArrange,
   onReset,
-  onOpenShortcutSettings
+  onOpenShortcutSettings,
+  shownLabel // CUSTOM-HOOK: right-sidebar-tabs
 }: {
+  shownLabel?: string // CUSTOM-HOOK: right-sidebar-tabs
   visible: readonly TabBarCreateRowItem[]
   hidden: readonly TabBarCreateRowItem[]
   recordingActionId: KeybindingActionId | null
@@ -148,7 +150,9 @@ export function TabBarCreateRowCustomizer({
   return (
     <>
       <div className="flex items-center justify-between pr-1">
-        <DropdownMenuLabel>{t('tabBar.createRow.shownLabel', 'In the + menu')}</DropdownMenuLabel>
+        <DropdownMenuLabel>
+          {shownLabel ?? t('tabBar.createRow.shownLabel', 'In the + menu')}
+        </DropdownMenuLabel>
         {/* Rarely used, so they stay out of the list's way behind ⋮. */}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger

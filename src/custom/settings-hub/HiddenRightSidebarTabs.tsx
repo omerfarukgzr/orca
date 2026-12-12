@@ -28,7 +28,7 @@ export function HiddenRightSidebarTabs(): React.JSX.Element {
       {hidden.length === 0 ? (
         <SettingsRow
           label="Gizlenen sekme yok"
-          description="Sağ paneldeki bir sekmeye sağ tıklayıp Gizle dersen burada görünür."
+          description="Sağ panelin üstündeki dişliden ya da bir sekmeye sağ tıklayıp Gizle dersen burada görünür."
           control={null}
         />
       ) : (

@@ -14,6 +14,7 @@ import { SortableActivityButton } from './sortable-activity-button'
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable'
 
 import { ActivityBarPositionMenuHost } from './lazy-activity-bar-position-menu'
+import { RightSidebarTabsButton } from '../../../../../custom/settings-hub/RightSidebarTabsButton' // CUSTOM-HOOK: right-sidebar-tabs
 import { useActivityBarContextPlugin } from './use-activity-bar-context-plugin'
 import {
   RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME,
@@ -149,6 +150,8 @@ export function RightSidebarTopActivityBar({
                 RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME
               )}
             >
+              {/* CUSTOM-HOOK: right-sidebar-tabs */}
+              <RightSidebarTabsButton items={arrangementItems} isBotPage={isBotPage} />
               {closeButton}
             </div>
           </TooltipProvider>

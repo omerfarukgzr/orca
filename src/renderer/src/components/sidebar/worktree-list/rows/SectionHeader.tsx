@@ -3,7 +3,7 @@ import {
   getRootProjectHeaderOccurrenceKey
 } from '../drag/root-project-header-drop'
 import React from 'react'
-import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
+import { ProjectHeaderHostLabel } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
@@ -35,6 +35,7 @@ import {
   isFolderWorkspaceCreateDisabled
 } from './FolderPathStatusIndicator'
 import { ProjectHeaderIndicators } from '../../../../../../custom/project-view/ProjectViewCard' // CUSTOM-HOOK: project-view
+import { ProjectHeaderTooltip } from '../../../../../../custom/project-view/ProjectHeaderShell' // CUSTOM-HOOK: project-view
 import { FolderGroupWslBridgeOfflineIndicator } from './FolderGroupWslBridgeOfflineIndicator'
 import {
   folderBackedProjectGroupOf,
@@ -199,7 +200,7 @@ export function renderWorktreeSectionHeaderRow(
       )}
       {...getStickyHeaderRowProps(isActiveStickyHeader, vItem.start, args.stickyPush)}
     >
-      <ProjectHeaderHostTooltip label={label} context={hostContext}>
+      <ProjectHeaderTooltip repo={row.repo} label={label} context={hostContext}>
         <div
           id={getWorktreeOptionId(row.key)}
           // Why: a header with nothing to toggle is not a button; `group` keeps its host label nameable.
@@ -410,7 +411,7 @@ export function renderWorktreeSectionHeaderRow(
             </ProjectHeaderActions>
           )}
         </div>
-      </ProjectHeaderHostTooltip>
+      </ProjectHeaderTooltip>
     </div>
   )
 }

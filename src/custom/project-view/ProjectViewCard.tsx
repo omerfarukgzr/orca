@@ -22,25 +22,12 @@ import { resolveUnifiedTabLabel } from '../../shared/workspace-layout/tab-groups
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import { chatPaneKey } from '../../shared/agent-session/view/chat-pane-address'
-import { isProjectViewEnabled, isTerminalLike, orderedTabs } from './project-view-model'
+import { isBrowser, isTerminalLike, isUnreadPage, orderedTabs } from './project-view-model'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
-import { projectCardRepoId, useProjectFolded } from './project-view-rows'
-import { RepoScanUnavailableIndicator } from '@/components/sidebar/worktree-list/rows/RepoScanUnavailableIndicator'
-import type { Repo } from '../../shared/repository/repo-types'
+import { projectCardRepoId } from './project-view-rows'
+import { PinnedWorktreeHeader, WorktreeRows, projectGroupIds } from './ProjectHeaderShell'
 
-const SESSION_START = Date.now()
-const isBrowser = (tab: Tab): boolean => tab.contentType === 'browser'
-
-/** A page an agent opened behind stays unread until it is first shown. */
-const isUnreadPage = (tab: Tab): boolean => tab.createdAt > SESSION_START && !tab.lastFocusedAt
-
-/** The project's workspaces, main first; side worktrees only add their tabs to the same card. */
-function projectWorktreeIds(state: AppState, repoId: string): string[] {
-  const worktrees = (state.worktreesByRepo[repoId] ?? []).filter((w) => !w.isArchived)
-  return [...worktrees]
-    .sort((a, b) => Number(b.isMainWorktree) - Number(a.isMainWorktree))
-    .map((w) => w.id)
-}
+export { ProjectHeaderIndicators } from './ProjectHeaderIndicators'
 
 const hasTab = (state: AppState, ids: readonly string[], keep: (tab: Tab) => boolean): boolean =>
   ids.some((id) => (state.unifiedTabsByWorktree[id] ?? []).some(keep))
@@ -72,39 +59,92 @@ export function renderProjectCardRow(
   )
 }
 
+/** Loose worktrees share one headerless list; each worktree pinned with Orca's Sabitle gets its own. */
 function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
-  const worktreeIds = useAppStore(useShallow((s) => projectWorktreeIds(s, repoId)))
-  const active = useAppStore(
-    (s) => s.activeWorktreeId !== null && worktreeIds.includes(s.activeWorktreeId)
+  const loose = useAppStore(useShallow((s) => projectGroupIds(s, repoId).loose))
+  const pinned = useAppStore(useShallow((s) => projectGroupIds(s, repoId).pinned))
+  const looseActive = useAppStore(
+    (s) => s.activeWorktreeId !== null && loose.includes(s.activeWorktreeId)
   )
-  const hasTerminals = useAppStore((s) => hasTab(s, worktreeIds, isTerminalLike))
-  const hasPages = useAppStore((s) => hasTab(s, worktreeIds, isBrowser))
-  if (!hasTerminals && !hasPages) {
+  const looseHasTabs = useAppStore((s) => hasTab(s, loose, isListed))
+  if (!looseHasTabs && pinned.length === 0) {
     return null
   }
   return (
-    <div
-      className={cn(
-        'mb-1 ml-1 mr-1 mt-px flex flex-col gap-px rounded-lg py-1 pl-2 pr-1',
-        active && 'bg-worktree-sidebar-accent/40'
-      )}
-      role="tree"
-    >
-      {worktreeIds.map((id) => (
-        <WorktreeTerminals key={id} worktreeId={id} />
+    <div className="mb-1 ml-1 mr-1 mt-px flex flex-col gap-px py-0.5 pl-1" role="tree">
+      {looseHasTabs ? <Region ids={loose} active={looseActive} /> : null}
+      {pinned.map((id) => (
+        <PinnedRegion key={id} worktreeId={id} looseActive={looseActive} />
       ))}
-      {hasPages ? (
-        <div
-          className={cn(
-            'flex flex-col gap-px',
-            hasTerminals && 'mt-1 border-t border-worktree-sidebar-border pt-1'
-          )}
-        >
-          {worktreeIds.map((id) => (
-            <WorktreePages key={id} worktreeId={id} />
-          ))}
-        </div>
-      ) : null}
+    </div>
+  )
+}
+
+const isListed = (tab: Tab): boolean => isTerminalLike(tab) || isBrowser(tab)
+
+function PinnedRegion({
+  worktreeId,
+  looseActive
+}: {
+  worktreeId: string
+  looseActive: boolean
+}): React.JSX.Element {
+  const active = useAppStore((s) => s.activeWorktreeId === worktreeId)
+  const ids = useMemo(() => [worktreeId], [worktreeId])
+  return (
+    <Region
+      ids={ids}
+      active={active}
+      // The rule between groups sits outside any lit box, so it shows only when neither side is lit.
+      className={cn(
+        'mt-1.5',
+        !active && !looseActive && 'rounded-none border-t border-worktree-sidebar-border'
+      )}
+      header={<PinnedWorktreeHeader worktreeId={worktreeId} />}
+      indent
+    />
+  )
+}
+
+/** A worktree group: the active one is lit with Orca's active-worktree surface, rows above pages. */
+function Region({
+  ids,
+  active,
+  header,
+  indent = false,
+  className
+}: {
+  ids: readonly string[]
+  active: boolean
+  header?: React.ReactNode
+  indent?: boolean
+  className?: string
+}): React.JSX.Element {
+  const hasTerminals = useAppStore((s) => hasTab(s, ids, isTerminalLike))
+  const hasPages = useAppStore((s) => hasTab(s, ids, isBrowser))
+  return (
+    <div
+      className={cn('-ml-1 flex flex-col gap-px rounded-md px-1 py-0.5', className)}
+      {...(active ? ORCA_ACTIVE_ROW : null)}
+    >
+      {header}
+      <div className={cn('flex flex-col gap-px', indent && 'pl-3.5')}>
+        {ids.map((id) => (
+          <WorktreeTerminals key={id} worktreeId={id} />
+        ))}
+        {hasPages ? (
+          <div
+            className={cn(
+              'flex flex-col gap-px',
+              hasTerminals && 'mt-1 border-t border-worktree-sidebar-border pt-1'
+            )}
+          >
+            {ids.map((id) => (
+              <WorktreePages key={id} worktreeId={id} />
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }
@@ -112,15 +152,20 @@ function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
 /** Hover swaps the row's trailing meta for ×, the tab strip's own close. */
 function RowShell({
   label,
+  front,
   onClose,
   children
 }: {
   label: string
+  front: boolean
   onClose: () => void
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="group/pv-row relative min-w-0 [&_.compact-agent-row>.min-w-6]:hidden [&>:first-child]:group-hover/pv-row:pr-6">
+    <div
+      className="group/pv-row relative min-w-0 rounded-sm [&_.compact-agent-row>.min-w-6]:hidden [&>:first-child]:group-hover/pv-row:pr-6"
+      {...(front ? ORCA_ACTIVE_ROW : null)}
+    >
       {children}
       <button
         type="button"
@@ -138,7 +183,7 @@ function RowShell({
   )
 }
 
-function WorktreeTerminals({ worktreeId }: { worktreeId: string }): React.JSX.Element {
+function WorktreeTerminals({ worktreeId }: { worktreeId: string }): React.JSX.Element | null {
   const tabs = useAppStore((s) => s.unifiedTabsByWorktree[worktreeId])
   const groups = useAppStore((s) => s.groupsByWorktree[worktreeId])
   const terminals = useMemo(() => orderedTabs(tabs, groups, isTerminalLike), [tabs, groups])
@@ -149,8 +194,11 @@ function WorktreeTerminals({ worktreeId }: { worktreeId: string }): React.JSX.El
   const focusedPaneKey = useFocusedAgentPaneKey(worktreeId)
   const onActivate = useWorktreeAgentActivation(worktreeId)
   const now = useNow(30_000)
+  if (terminals.length === 0) {
+    return null
+  }
   return (
-    <>
+    <WorktreeRows worktreeId={worktreeId}>
       {terminals.map((tab) => {
         const keys = roots.filter(
           (key) =>
@@ -173,7 +221,7 @@ function WorktreeTerminals({ worktreeId }: { worktreeId: string }): React.JSX.El
           <TerminalRow key={tab.id} tab={tab} worktreeId={worktreeId} />
         )
       })}
-    </>
+    </WorktreeRows>
   )
 }
 
@@ -193,27 +241,44 @@ function AgentRow({
   now: number
 }): React.JSX.Element | null {
   const row = useWorktreeAgentRow(paneKey)
+  const terminalFront = useAppStore(
+    (s) => s.activeWorktreeId === worktreeId && s.activeTabType !== 'browser'
+  )
   const acknowledgedAt = useAppStore((s) => s.acknowledgedAgentsByPaneKey[paneKey] ?? 0)
   if (!row) {
     return <TerminalRow tab={tab} worktreeId={worktreeId} />
   }
   return (
-    <RowShell label="Terminali kapat" onClose={() => closeProjectTab(worktreeId, tab.id)}>
+    <RowShell
+      label="Terminali kapat"
+      front={focused && terminalFront}
+      onClose={() => closeProjectTab(worktreeId, tab.id)}
+    >
       <CompactAgentRow
         agent={row}
         showModel={false}
         now={now}
         isUnvisited={row.rowSource === 'live' && acknowledgedAt < agentAttentionTurnAt(row.entry)}
         onActivate={onActivate}
-        isFocusedPane={focused}
+        isFocusedPane={false}
         cacheTimerActive={false}
       />
     </RowShell>
   )
 }
 
+/** Orca's active worktree row surface (main.css): the front row reads as Orca's own selection. */
+const ORCA_ACTIVE_ROW = {
+  'data-worktree-family-segment': 'primary',
+  'data-worktree-family-closed': '',
+  'data-worktree-card-v2': ''
+}
+
+/** Terminal and page icons share one 13px box so their labels line up. */
+const ICON_BOX = 'inline-flex size-[13px] shrink-0 items-center justify-center'
+
 const ROW_CLASS =
-  'flex h-6 min-w-0 cursor-pointer items-center gap-1 rounded-sm px-1 text-[11px] leading-none text-muted-foreground worktree-agent-row-hover'
+  'flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-sm px-1 text-[11px] leading-none text-muted-foreground worktree-agent-row-hover'
 
 function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.JSX.Element {
   const generatedTitles = useAppStore((s) => s.settings?.tabAutoGenerateTitle === true)
@@ -228,14 +293,18 @@ function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): Rea
         : s.activeGroupIdByWorktree[worktreeId] === tab.groupId)
   )
   return (
-    <RowShell label="Terminali kapat" onClose={() => closeProjectTab(worktreeId, tab.id)}>
+    <RowShell
+      label="Terminali kapat"
+      front={front}
+      onClose={() => closeProjectTab(worktreeId, tab.id)}
+    >
       <div
         role="treeitem"
-        className={cn(ROW_CLASS, front && 'bg-worktree-sidebar-accent')}
+        className={ROW_CLASS}
         onClick={() => void openProjectTab(worktreeId, tab.id)}
       >
-        <span className="inline-flex size-3 shrink-0 items-center justify-center">
-          <SquareTerminal className="size-3" />
+        <span className={ICON_BOX}>
+          <SquareTerminal className="size-[13px]" />
         </span>
         <span
           className={cn(
@@ -251,16 +320,19 @@ function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): Rea
   )
 }
 
-function WorktreePages({ worktreeId }: { worktreeId: string }): React.JSX.Element {
+function WorktreePages({ worktreeId }: { worktreeId: string }): React.JSX.Element | null {
   const tabs = useAppStore((s) => s.unifiedTabsByWorktree[worktreeId])
   const groups = useAppStore((s) => s.groupsByWorktree[worktreeId])
   const pages = useMemo(() => orderedTabs(tabs, groups, isBrowser), [tabs, groups])
+  if (pages.length === 0) {
+    return null
+  }
   return (
-    <>
+    <WorktreeRows worktreeId={worktreeId}>
       {pages.map((tab) => (
         <PageRow key={tab.id} tab={tab} worktreeId={worktreeId} />
       ))}
-    </>
+    </WorktreeRows>
   )
 }
 
@@ -280,17 +352,23 @@ function PageRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.J
   }
   const unread = isUnreadPage(tab)
   return (
-    <RowShell label="Sayfayı kapat" onClose={() => closeProjectTab(worktreeId, tab.id)}>
+    <RowShell
+      label="Sayfayı kapat"
+      front={front}
+      onClose={() => closeProjectTab(worktreeId, tab.id)}
+    >
       <div
         role="treeitem"
-        className={cn(ROW_CLASS, 'gap-1.5', front && 'bg-worktree-sidebar-accent')}
+        className={ROW_CLASS}
         onClick={() => void openProjectTab(worktreeId, tab.id)}
       >
-        <BrowserFavicon
-          faviconUrl={page.faviconUrl}
-          loading={page.loading && !page.loadError}
-          className="size-3.5"
-        />
+        <span className={ICON_BOX}>
+          <BrowserFavicon
+            faviconUrl={page.faviconUrl}
+            loading={page.loading && !page.loadError}
+            className="size-[13px]"
+          />
+        </span>
         <span
           className={cn(
             'min-w-0 flex-1 truncate',
@@ -303,36 +381,4 @@ function PageRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.J
       </div>
     </RowShell>
   )
-}
-
-/** SectionHeader hook: Orca's own repo indicator, then the unread dot a folded project carries. */
-export function ProjectHeaderIndicators({ repo }: { repo: Repo }): React.JSX.Element {
-  const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
-  return (
-    <>
-      <RepoScanUnavailableIndicator repo={repo} />
-      {enabled ? <FoldedProjectUnread repoId={repo.id} /> : null}
-    </>
-  )
-}
-
-function FoldedProjectUnread({ repoId }: { repoId: string }): React.JSX.Element | null {
-  const folded = useProjectFolded(repoId)
-  const unread = useAppStore((s) => {
-    const ids = projectWorktreeIds(s, repoId)
-    const worktrees = s.worktreesByRepo[repoId] ?? []
-    return (
-      worktrees.some((w) => ids.includes(w.id) && w.isUnread) ||
-      ids.some((id) =>
-        (s.unifiedTabsByWorktree[id] ?? []).some(
-          (tab) =>
-            (tab.contentType === 'terminal' && s.unreadTerminalTabs[tab.entityId]) ||
-            (isBrowser(tab) && isUnreadPage(tab))
-        )
-      )
-    )
-  })
-  return folded && unread ? (
-    <span aria-label="Okunmamış" className="size-1.5 shrink-0 rounded-full bg-unread" />
-  ) : null
 }

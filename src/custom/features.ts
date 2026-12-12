@@ -38,7 +38,8 @@ export const CUSTOM_FEATURES = [
   {
     id: 'import-cave-accounts',
     title: 'Cave hesaplarını içe aktarma',
-    description: 'Açılışta Cave’in kayıtlı Claude hesaplarını Orca’nın hesap listesine ekler.',
+    description:
+      'Açılışta Cave’in kayıtlı Claude hesaplarını Orca’nın hesap listesine ekler, oturumlarını Cave’den güncel tutar.',
     defaultEnabled: true,
     applies: 'restart',
     macOnly: true

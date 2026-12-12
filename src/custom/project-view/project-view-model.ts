@@ -29,6 +29,13 @@ export function isProjectViewEnabled(settings: object | null | undefined): boole
   )
 }
 
+const SESSION_START = Date.now()
+export const isBrowser = (tab: Pick<Tab, 'contentType'>): boolean => tab.contentType === 'browser'
+
+/** A page an agent opened behind stays unread until it is first shown. */
+export const isUnreadPage = (tab: Tab): boolean =>
+  tab.createdAt > SESSION_START && !tab.lastFocusedAt
+
 export const isTerminalLike = (tab: Pick<Tab, 'contentType'>): boolean =>
   tab.contentType === 'terminal' || tab.contentType === 'agent-session'
 
@@ -140,4 +147,31 @@ export function foldProjectRows<R extends ListRow>(
 export function layerTabItems<T extends { type: string }>(items: T[], browserFront: boolean): T[] {
   const filtered = items.filter((item) => (item.type === 'browser') === browserFront)
   return filtered.length === items.length ? items : filtered
+}
+
+const isPage = (tab: Pick<Tab, 'contentType'>): boolean => tab.contentType === 'browser'
+
+/** A front tab closed: the same layer's successor (its group's MRU, else the visual neighbor), so
+ *  closing a page stays on pages and closing a terminal stays on terminals while that layer has any. */
+export function sameLayerSuccessor(args: {
+  closed: Tab
+  group: TabGroup | undefined
+  tabsAfter: readonly Tab[]
+}): string | null {
+  const { closed, group, tabsAfter } = args
+  const inLayer = isPage(closed) ? isPage : isTerminalLike(closed) ? isTerminalLike : null
+  if (!inLayer) {
+    return null
+  }
+  const remaining = new Set(tabsAfter.filter(inLayer).map((tab) => tab.id))
+  if (remaining.size === 0) {
+    return null
+  }
+  const recent = (group?.recentTabIds ?? []).filter((id) => remaining.has(id))
+  if (recent.length > 0) {
+    return recent.at(-1) ?? null
+  }
+  const order = (group?.tabOrder ?? []).filter((id) => id === closed.id || remaining.has(id))
+  const at = order.indexOf(closed.id)
+  return order[at + 1] ?? order[at - 1] ?? [...remaining][0]
 }
