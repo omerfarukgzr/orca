@@ -48,7 +48,7 @@ export const CUSTOM_FEATURES = [
     id: 'cave-account-switch',
     title: 'Hesap geçişi Cave üzerinden',
     description:
-      'Orca’da bir Claude hesabına basınca hesabı Cave değiştirir: Claude Code, Chrome’daki Claude eklentisi ve açık oturumlar Cave’deki gibi yeni hesaba geçer.',
+      'Orca’da bir Claude hesabına basınca hesabı Cave değiştirir: Claude Code, Chrome’daki Claude eklentisi ve açık oturumlar Cave’deki gibi yeni hesaba geçer. Hesap nereden değişirse değişsin Orca tarayıcısındaki claude.ai oturumu ve Claude eklentisi de onu izler.',
     defaultEnabled: true,
     applies: 'now',
     macOnly: true
