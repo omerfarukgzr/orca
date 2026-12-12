@@ -107,12 +107,21 @@ function ProjectNewTabMenu({
         </TooltipContent>
       </Tooltip>
       {createMenu.newTabMenuOpen && groupId ? (
-        <ProjectNewTabMenuContent
-          worktreeId={worktreeId}
-          groupId={groupId}
-          createMenu={createMenu}
-          onCreateWorktree={onCreateWorktree}
-        />
+        // The menu is portaled out of the header, but its clicks still bubble through React to the
+        // header, which does not see them as its own action and folds the project: stop them here.
+        <div
+          className="contents"
+          onClick={stopToHeader}
+          onKeyDown={stopToHeader}
+          onPointerDown={stopToHeader}
+        >
+          <ProjectNewTabMenuContent
+            worktreeId={worktreeId}
+            groupId={groupId}
+            createMenu={createMenu}
+            onCreateWorktree={onCreateWorktree}
+          />
+        </div>
       ) : null}
     </DropdownMenu>
   )
@@ -174,6 +183,8 @@ function inProject<A extends unknown[], R>(
 }
 
 const noop = (): void => {}
+
+const stopToHeader = (event: React.SyntheticEvent): void => event.stopPropagation()
 
 // The menu reads only the strip's create actions; its tabs stay with the strip.
 const NO_STRIP_TABS = {
