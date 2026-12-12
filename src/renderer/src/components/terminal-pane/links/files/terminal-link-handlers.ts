@@ -243,6 +243,7 @@ export function installFilePathLinkClickFallback(
         terminalHandle: deps.getRuntimeTerminalHandleForPane?.(paneId) ?? null,
         pathExistsCache: deps.pathExistsCache,
         openWithSystemDefault: Boolean(event.shiftKey),
+        preferSourceGroup: !event.shiftKey,
         sourceTabId: deps.sourceTabId,
         onOpenFailure: showFileLinkOpenFailureToast
       }

@@ -32,6 +32,7 @@ type FileLinkHitTestDeps = {
   terminalHandle?: string | null
   pathExistsCache?: TerminalPathExistsCache
   openWithSystemDefault?: boolean
+  preferSourceGroup?: boolean
   sourceTabId?: string | null
   /** Tells the user why a click opened nothing; skipped once a later click supersedes it. */
   onOpenFailure?: (absolutePath: string, failure: FileOpenFailure) => void

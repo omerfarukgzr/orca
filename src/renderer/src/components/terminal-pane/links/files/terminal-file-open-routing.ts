@@ -34,6 +34,7 @@ import { beginLinkOpenRequest as reserveDetectedFilePathOpenTurn } from '@/lib/l
 import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open'
 import { refuseOpenInGroupRequest } from './terminal-file-open-in-group-toast'
 import { isExplicitEditorScopeKept, openLinkedFileInEditor } from './terminal-file-link-editor-open'
+import { sourceGroupIntentPicker } from './terminal-source-group-intent'
 import { resolveLinkedFileEditorTarget } from '../../host-files/terminal-file-editor-target'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { httpLinkDirectClickDestination } from '@/lib/browser/navigation/http-link-destinations'
@@ -69,6 +70,8 @@ export function openDetectedFilePath(
     deps.sourceTabId,
     { explicitSourceGroup: explicitGroupRequest }
   )
+  // Why: Cmd+click asks for a new tab beside the terminal, but quietly falls back to the usual placement.
+  const pickEditorIntent = sourceGroupIntentPicker(deps, explicitGroupRequest, linkIntent)
   const refuseExplicitNonEditorRoute = (): boolean =>
     refuseOpenInGroupRequest(mappedFilePath, explicitGroupRequest, isCurrentRequest)
   const explicitBrowser = deps.explicitDestination === 'orca-browser'
@@ -207,10 +210,9 @@ export function openDetectedFilePath(
     }
 
     if (statResult.isDirectory) {
-      if (refuseExplicitNonEditorRoute()) {
-        return
-      }
       await openDetectedFolder({
+        // Why: a folder can't be a tab; "Open in new tab" and Cmd+click show it in Orca's file tree instead of refusing.
+        preferWorkspaceReveal: explicitGroupRequest || deps.preferSourceGroup === true,
         folderPath: mappedFilePath,
         worktreeId,
         worktreePath,
@@ -321,7 +323,7 @@ export function openDetectedFilePath(
           ? { externalSshTargetId: fileContext.connectionId }
           : {})
       },
-      linkIntent,
+      pickEditorIntent(targetWorktreeId, targetExecutionHostId, clientLocal),
       { line, column },
       isCurrentRequest
     )

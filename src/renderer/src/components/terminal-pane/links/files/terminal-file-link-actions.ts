@@ -73,7 +73,8 @@ export function handleTerminalFileLink(
     event?.preventDefault?.()
     openDetectedFilePath(filePath, line, column, {
       ...deps,
-      openWithSystemDefault: Boolean(event?.shiftKey)
+      openWithSystemDefault: Boolean(event?.shiftKey),
+      preferSourceGroup: !event?.shiftKey
     })
     return true
   }

@@ -129,3 +129,55 @@ describe('openDetectedFilePath confineToWorktree invariants', () => {
     expect(openLinkedFileInEditor).not.toHaveBeenCalled()
   })
 })
+
+describe('openDetectedFilePath new-tab gestures', () => {
+  const deps = {
+    worktreeId: 'folder:fw-cos',
+    worktreePath: '/bots/cos',
+    runtimeEnvironmentId: null
+  }
+  const terminalTab = { id: 'term-1', groupId: 'g1', contentType: 'terminal' } as never
+
+  beforeEach(() => {
+    useAppStore.setState({ unifiedTabsByWorktree: { 'folder:fw-cos': [terminalTab] } })
+  })
+
+  it('shows a folder from "Open in new tab" in the file tree instead of refusing it', async () => {
+    vi.mocked(statUserOpenedPath).mockResolvedValueOnce({
+      isDirectory: true,
+      escapesWorktree: false
+    })
+
+    openDetectedFilePath('/bots/cos/scripts', null, null, {
+      ...deps,
+      sourceTabId: 'term-1',
+      openInSourceGroupSurface: 'internal'
+    })
+    await flush()
+
+    expect(openDetectedFolder).toHaveBeenCalledWith(
+      expect.objectContaining({ folderPath: '/bots/cos/scripts', preferWorkspaceReveal: true })
+    )
+  })
+
+  it('Cmd+click opens a file as a new tab in the terminal group', async () => {
+    vi.mocked(statUserOpenedPath).mockResolvedValueOnce({
+      isDirectory: false,
+      escapesWorktree: false
+    })
+
+    openDetectedFilePath('/bots/cos/main.go', null, null, {
+      ...deps,
+      sourceTabId: 'term-1',
+      preferSourceGroup: true
+    })
+    await flush()
+
+    expect(openLinkedFileInEditor).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ targetGroupId: 'g1' }),
+      expect.anything(),
+      expect.anything()
+    )
+  })
+})

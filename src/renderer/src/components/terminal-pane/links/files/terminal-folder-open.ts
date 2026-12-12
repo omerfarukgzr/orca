@@ -41,13 +41,17 @@ type FolderOpenArgs = {
   hostWorkspaceFile: HostWorkspaceFile | null
   sourceHostId: ExecutionHostId
   openWithSystemDefault: boolean
+  /** Show the folder in Orca's file tree when a workspace holds it; the OS opens it only otherwise. */
+  preferWorkspaceReveal?: boolean
   onFailure: (failure: FileOpenFailure) => void
 }
 
 /** A folder opens with the OS where it is local; otherwise it is revealed in the worktree that owns it. */
 export async function openDetectedFolder(args: FolderOpenArgs): Promise<void> {
   const { folderPath, hostWorkspaceFile, onFailure } = args
-  if (args.openWithSystemDefault) {
+  const revealableInWorkspace =
+    hostWorkspaceFile !== null || getRelativePathInsideRoot(folderPath, args.worktreePath) !== null
+  if (args.openWithSystemDefault && !(args.preferWorkspaceReveal && revealableInWorkspace)) {
     let opened = false
     try {
       opened = await window.api.shell.openFilePath(folderPath, LOCAL_EXECUTION_HOST_ID)

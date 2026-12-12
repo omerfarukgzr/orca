@@ -28,6 +28,8 @@ export type TerminalFileOpenDeps = {
   sourceTabId?: string | null
   /** "Open in new tab": pins the source tab's group at activation, or refuses. */
   openInSourceGroup?: boolean
+  /** Cmd/Ctrl+click: an editor open goes to a new tab in the source tab's group when it can, else opens as usual; a folder shows in Orca's file tree. Never refuses. */
+  preferSourceGroup?: boolean
   /** Opt-in menu request; the legacy flag remains editor-only. */
   openInSourceGroupSurface?: 'internal' | 'browser'
   /** An explicit open button's destination: skips link routing and never falls back silently. */
