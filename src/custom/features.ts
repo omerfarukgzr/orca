@@ -85,6 +85,14 @@ export const CUSTOM_FEATURES = [
     applies: 'restart'
   },
   {
+    id: 'app-rail-shortcuts',
+    title: 'Ayar kısayolları',
+    description:
+      'Sol ince çubuğa Ayarlar bölümlerini kısayol olarak ekler; çubuğa sağ tıklayıp Özelleştir menüsünden seçilir.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'jetbrains-file-colors',
     title: 'JetBrains dosya renkleri',
     description:

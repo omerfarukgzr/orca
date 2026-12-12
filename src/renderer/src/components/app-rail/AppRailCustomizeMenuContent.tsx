@@ -4,6 +4,7 @@ import { cn } from '@/lib/class-names'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel, // CUSTOM-HOOK: app-rail-shortcuts
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu'
 import {
@@ -23,6 +24,8 @@ export function AppRailCustomizeRows({
       {rows.map((row) => (
         <React.Fragment key={row.id}>
           {row.separatorBefore ? <DropdownMenuSeparator /> : null}
+          {row.heading ? <DropdownMenuLabel>{row.heading}</DropdownMenuLabel> : null}
+          {/* CUSTOM-HOOK: app-rail-shortcuts */}
           <DropdownMenuItem
             role="menuitemcheckbox"
             aria-checked={row.shown}

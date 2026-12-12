@@ -53,6 +53,7 @@ import {
 } from './app-rail-destinations'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { useAppRailSettingsShortcuts } from '../../../../custom/app-rail-shortcuts/use-app-rail-settings-shortcuts' // CUSTOM-HOOK: app-rail-shortcuts
 
 /** Icon-only app navigation below the left titlebar; one tab stop, arrow keys move within it. */
 export function AppRail({
@@ -72,6 +73,7 @@ export function AppRail({
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
+  const settingsShortcuts = useAppRailSettingsShortcuts() // CUSTOM-HOOK: app-rail-shortcuts
   const setupProgress = useSetupGuideProgressSnapshot()
   // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
   const milestones = useMemo(
@@ -133,7 +135,7 @@ export function AppRail({
     (activityInbox ? 1 : 0) + (revealCurrentShown ? 1 : 0) + (workspaceBoardShown ? 1 : 0)
   const partition = partitionAppRail(
     shownDestinations.length,
-    Math.max(0, capacity - fixedExtraSlots)
+    Math.max(0, capacity - fixedExtraSlots - settingsShortcuts.slots) // CUSTOM-HOOK: app-rail-shortcuts
   )
   const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
   const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
@@ -292,6 +294,7 @@ export function AppRail({
       void useAppStore.getState().updateSettings({ appRailAutoHide: !autoHide })
     }
   })
+  customizeRows.push(...settingsShortcuts.customizeRows) // CUSTOM-HOOK: app-rail-shortcuts
   const openSettings = (): void => useAppStore.getState().openSettingsPage()
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
@@ -346,6 +349,7 @@ export function AppRail({
         className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden pt-2 pb-1"
         onKeyDownCapture={handleKeyDown}
         onFocus={handleFocus}
+        onContextMenu={settingsShortcuts.onRailContextMenu} // CUSTOM-HOOK: app-rail-shortcuts
       >
         <div className="flex flex-col items-center gap-3.5">
           <RailItem tooltip={workspacesLabel}>
@@ -371,6 +375,7 @@ export function AppRail({
               }
             />
           </RailItem>
+          {settingsShortcuts.buttons /* CUSTOM-HOOK: app-rail-shortcuts */}
           {activityInbox ? (
             <ActivityRailButton
               active={activityActive}

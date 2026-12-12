@@ -124,7 +124,7 @@ function Region({
   const hasPages = useAppStore((s) => hasTab(s, ids, isBrowser))
   return (
     <div
-      className={cn('-ml-1 flex flex-col gap-px rounded-md px-1 py-0.5', className)}
+      className={cn('-ml-1 flex flex-col gap-px rounded-[10px] p-1', className)}
       {...(active ? ORCA_ACTIVE_ROW : null)}
     >
       {header}
@@ -163,14 +163,16 @@ function RowShell({
 }): React.JSX.Element {
   return (
     <div
-      className="group/pv-row relative min-w-0 rounded-sm [&_.compact-agent-row>.min-w-6]:hidden [&>:first-child]:group-hover/pv-row:pr-6"
-      {...(front ? ORCA_ACTIVE_ROW : null)}
+      className={cn(
+        'group/pv-row relative min-w-0 rounded-[6px] [&_.compact-agent-row]:rounded-[6px] [&_.compact-agent-row]:px-1.5 [&_.compact-agent-row>.min-w-6]:hidden [&>:first-child]:group-hover/pv-row:pr-7',
+        front && FRONT_ROW
+      )}
     >
       {children}
       <button
         type="button"
         aria-label={label}
-        className="absolute right-0.5 top-1/2 hidden size-[18px] -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-worktree-sidebar-accent hover:text-foreground group-hover/pv-row:flex"
+        className="absolute right-[3px] top-1/2 hidden size-[18px] -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-worktree-sidebar-accent hover:text-foreground group-hover/pv-row:flex"
         onClick={(e) => {
           e.stopPropagation()
           onClose()
@@ -267,7 +269,11 @@ function AgentRow({
   )
 }
 
-/** Orca's active worktree row surface (main.css): the front row reads as Orca's own selection. */
+/** The front row sits on the lit group box, so it takes a stronger wash of the sidebar foreground and bold text. */
+const FRONT_ROW =
+  'bg-worktree-sidebar-foreground/17 [&_.worktree-agent-row-hover:hover]:bg-transparent [&_.compact-agent-row_.truncate>span:first-child]:font-semibold [&_.compact-agent-row_.truncate>span:first-child]:text-foreground'
+
+/** Orca's active worktree row surface (main.css): the lit group box. */
 const ORCA_ACTIVE_ROW = {
   'data-worktree-family-segment': 'primary',
   'data-worktree-family-closed': '',
@@ -278,7 +284,7 @@ const ORCA_ACTIVE_ROW = {
 const ICON_BOX = 'inline-flex size-[13px] shrink-0 items-center justify-center'
 
 const ROW_CLASS =
-  'flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-sm px-1 text-[11px] leading-none text-muted-foreground worktree-agent-row-hover'
+  'flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-1.5 text-[11px] leading-none text-muted-foreground worktree-agent-row-hover'
 
 function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.JSX.Element {
   const generatedTitles = useAppStore((s) => s.settings?.tabAutoGenerateTitle === true)
@@ -309,8 +315,7 @@ function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): Rea
         <span
           className={cn(
             'min-w-0 flex-1 truncate',
-            unread ? 'font-semibold text-foreground' : 'text-foreground/80',
-            front && 'text-foreground'
+            unread || front ? 'font-semibold text-foreground' : 'text-foreground/80'
           )}
         >
           {label}
@@ -372,8 +377,7 @@ function PageRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.J
         <span
           className={cn(
             'min-w-0 flex-1 truncate',
-            unread ? 'font-semibold text-foreground' : 'text-foreground/80',
-            front && 'text-foreground'
+            unread || front ? 'font-semibold text-foreground' : 'text-foreground/80'
           )}
         >
           {getBrowserTabLabel(page, t)}

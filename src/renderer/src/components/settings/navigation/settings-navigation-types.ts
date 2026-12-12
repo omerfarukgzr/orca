@@ -59,7 +59,8 @@ const SETTINGS_NAV_TARGETS = [
   'mobile',
   'mobile-emulator',
   'project-settings',
-  'repo'
+  'repo',
+  'custom' // CUSTOM-HOOK: app-rail-shortcuts
 ] as const
 
 const SETTINGS_NAV_INTENTS = [
