@@ -35,6 +35,7 @@ import { installMonacoTsWorkerIdleStop } from './monaco-ts-worker-idle-stop'
 import { installMonacoCodeNavigation } from '../navigation/monaco-code-navigation'
 import { onPluginFontLoadsChanged } from '@/store/plugins/appearance/plugin-fonts'
 import { installCustomLsp } from '../../../../../custom/lsp/renderer/install-custom-lsp' // CUSTOM-HOOK: lsp
+import { installEditorHttpLinks } from '../../../../../custom/editor-links/editor-http-links' // CUSTOM-HOOK: editor-links
 
 globalThis.MonacoEnvironment = {
   getWorker(_workerId, label) {
@@ -126,6 +127,7 @@ runMonacoSetupSteps([
   ['context-menu paste', () => installMonacoContextMenuPaste(monaco)],
   ['TS worker idle stop', () => installMonacoTsWorkerIdleStop(monaco)],
   ['custom LSP', () => installCustomLsp(monaco)], // CUSTOM-HOOK: lsp
+  ['editor http links', () => installEditorHttpLinks(monaco)], // CUSTOM-HOOK: editor-links
   // Monaco caches glyph widths, so a plugin font that loads after first paint must re-measure.
   ['plugin font remeasure', () => onPluginFontLoadsChanged(() => monaco.editor.remeasureFonts())]
 ])

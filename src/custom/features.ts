@@ -93,6 +93,14 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
+    id: 'editor-links',
+    title: 'Editör linkleri Orca’da',
+    description:
+      'Editörde tıklanan http(s) linklerini terminaldeki linkler gibi Orca’nın yönlendirmesinden geçirip projenin tarayıcısında açar.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'jetbrains-file-colors',
     title: 'JetBrains dosya renkleri',
     description:
