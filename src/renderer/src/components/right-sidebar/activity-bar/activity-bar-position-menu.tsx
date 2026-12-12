@@ -21,6 +21,7 @@ import {
   RightSidebarTabsMenuItem,
   useRightSidebarTabsHosted
 } from '../../../../../custom/settings-hub/right-sidebar-tabs-menu' // CUSTOM-HOOK: right-sidebar-tabs
+import { appStoreActions } from '@/store/actions'
 
 async function disableActivityBarPlugin(
   pluginKey: string,
@@ -63,11 +64,11 @@ export function ActivityBarPositionMenu({
   const t = useTranslate()
   const customizerHosted = useRightSidebarTabsHosted() // CUSTOM-HOOK: right-sidebar-tabs (show/reset rows live in the customizer)
   const hidden = useAppStore((s) => s.activityBarHidden)
-  const setHidden = useAppStore((s) => s.setActivityBarHidden)
+  const setHidden = appStoreActions.setActivityBarHidden
   const order = useAppStore((s) => s.activityBarOrder)
   const botOrder = useAppStore((s) => s.activityBarBotOrder)
-  const setOrder = useAppStore((s) => s.setActivityBarOrder)
-  const setBotOrder = useAppStore((s) => s.setActivityBarBotOrder)
+  const setOrder = appStoreActions.setActivityBarOrder
+  const setBotOrder = appStoreActions.setActivityBarBotOrder
   const shown = items.filter((item) => !hidden.includes(item.id)) // CUSTOM-HOOK: hide-builtin-tabs
   // Top layout: a Move only steps between strip tabs; the tab itself is moved within every shown tab.
   const strip = stripItemIds ? shown.filter((item) => stripItemIds.has(item.id)) : shown
@@ -77,7 +78,7 @@ export function ActivityBarPositionMenu({
   const showMoves = !stripItemIds || index !== -1
   const selected = items.find((item) => item.id === itemId)
   const activeTab = useAppStore((s) => s.rightSidebarEffectiveTab)
-  const selectTab = useAppStore((s) => s.setRightSidebarTab)
+  const selectTab = appStoreActions.setRightSidebarTab
   const move = (offset: number): void => {
     const neighbour = strip[index + offset]
     if (!itemId || index === -1 || !neighbour) {
