@@ -19,7 +19,6 @@ import {
   type MenubarSnapshot
 } from './menubar-snapshot'
 import { menuBarImage } from './tray-image'
-import { createZoomEngine } from './zoom/zoom-engine'
 import { CUSTOM_FEATURES_SETTING, isCustomFeatureEnabled } from '../features'
 
 /** Renderer toggle writes this key next to Orca's own `showMenuBarIcon` (off while ours is on). */
@@ -44,14 +43,27 @@ let snapshot: MenubarSnapshot = EMPTY_SNAPSHOT
 let snapshotKey = ''
 let pollTimer: ReturnType<typeof setInterval> | null = null
 const panel = createMenuBarPanel(handleAction)
-const zoom = createZoomEngine(() => panel.refresh(readState()))
+let settingsSource: NativeSettingsProjection | null = null
+
+// Orca's own terminal font size (Settings › Terminal), the same bounds its ⌘+/⌘− zoom uses.
+const MIN_FONT = 8
+const MAX_FONT = 32
+
+function fontSize(): number {
+  return settingsSource?.getSettings().terminalFontSize ?? 14
+}
+
+function zoomView(): PanelState['zoom'] {
+  const size = fontSize()
+  return { size, canUp: size < MAX_FONT, canDown: size > MIN_FONT, busy: false, problem: null }
+}
 
 function readState(): PanelState {
   return {
     ...snapshot,
     notices: snapshot.notices.map((n) => ({ ...n, ago: noticeAgo(n.since, Date.now()) })),
     voiceOn: isVoiceModeOn(),
-    zoom: zoom.view()
+    zoom: zoomView()
   }
 }
 
@@ -127,9 +139,11 @@ function handleAction(action: PanelAction): void {
     case 'clear-all':
       void callBridge('clearAll()').finally(poll)
       return
-    case 'zoom':
-      zoom.step(action.delta)
+    case 'zoom': {
+      const next = Math.min(MAX_FONT, Math.max(MIN_FONT, fontSize() + action.delta))
+      void callBridge(`setTerminalFontSize(${next})`)
       return
+    }
     case 'close':
       panel.hide()
   }
@@ -150,7 +164,6 @@ function showTray(): void {
   pollTimer = setInterval(() => void poll(), POLL_MS)
   void poll()
   nativeTheme.on('updated', applyImage)
-  zoom.start()
   const open = (): void => {
     if (tray && !tray.isDestroyed()) {
       panel.toggle(tray.getBounds(), readState())
@@ -169,7 +182,6 @@ function hideTray(): void {
     pollTimer = null
   }
   nativeTheme.off('updated', applyImage)
-  zoom.stop()
   snapshot = EMPTY_SNAPSHOT
   snapshotKey = ''
   panel.destroy()
@@ -194,8 +206,12 @@ export function startCustomMenuBar(settings: NativeSettingsProjection): void {
   if (process.platform !== 'darwin' || mainProcessState.isServeMode) {
     return
   }
+  settingsSource = settings
   apply(isCustomMenuBarEnabled(settings.getSettings()))
   settings.onSettingsChanged((updates, current) => {
+    if ('terminalFontSize' in updates && tray) {
+      panel.refresh(readState())
+    }
     if (
       CUSTOM_MENU_BAR_SETTING in updates ||
       'showMenuBarIcon' in updates ||

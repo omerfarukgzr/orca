@@ -23,6 +23,7 @@ export type MenubarBridge = {
   open: (worktreeId: string, tabId: string) => void
   clear: (worktreeId: string, tabId: string) => void
   clearAll: () => void
+  setTerminalFontSize: (size: number) => void
 }
 
 export const EMPTY_SNAPSHOT: MenubarSnapshot = {

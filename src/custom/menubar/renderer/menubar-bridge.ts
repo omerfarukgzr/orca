@@ -143,7 +143,9 @@ const bridge: MenubarBridge = {
     for (const notice of readMenubarSnapshot().notices) {
       clear(notice)
     }
-  }
+  },
+  setTerminalFontSize: (size) =>
+    void useAppStore.getState().updateSettings({ terminalFontSize: size })
 }
 
 if (typeof window !== 'undefined') {
