@@ -15,7 +15,9 @@ from pathlib import Path
 BURASI = Path(__file__).resolve().parent
 HEDEF = BURASI / "jetbrains-icons"
 # Kaynak temada olmayan ama projelerde sık geçen eşlemeler.
-EK_UZANTILAR = {"txt": "file_text", "log": "file_text", "mod": "file_text"}
+EK_UZANTILAR = {"txt": "file_text", "log": "file_text"}
+# Kaynaktaki ikonun yerine ozel-ikonlar/ içindeki kendi çizimimiz kullanılır.
+OZEL_UZANTILAR = {"ts": "typescript.svg", "mts": "typescript.svg", "cts": "typescript.svg"}
 
 
 def main():
@@ -44,6 +46,10 @@ def main():
         "fileNames": harita(kaynak["fileNames"]),
         "folderNames": harita(kaynak["folderNames"]),
     }
+    for uzanti, dosya in OZEL_UZANTILAR.items():
+        yol = BURASI / "ozel-ikonlar" / dosya
+        kullanilan[yol.name] = yol
+        tema["fileExtensions"][uzanti] = f"jetbrains-icons/{yol.name}"
     tema["folderNamesExpanded"] = dict(tema["folderNames"])
 
     if HEDEF.exists():
