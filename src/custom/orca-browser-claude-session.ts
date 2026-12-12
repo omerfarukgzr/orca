@@ -7,7 +7,8 @@ import { join } from 'node:path'
 import { getBrowserExtensionSessionForProfile } from '../main/browser/extensions/profile-sessions/browser-extension-session-loader'
 import { listBrowserExtensionTabs } from '../main/browser/extensions/tabs-and-windows/browser-extension-tab-model'
 import { bindClaudeExtension, sleep } from './orca-browser-claude-extension'
-import { activeCaveAccountId } from './cave-account-switch'
+import { activeClaudeAccountUuid } from './claude-account-switch'
+import { getClaudeProfileRouter } from '../main/claude-accounts/profiles/routing/claude-profile-installed-router'
 import { isCustomFeatureEnabled } from './features'
 
 // Orca's browser follows Claude Code's account the way Cave makes Chrome follow it (Cave D-chrome-9):
@@ -28,20 +29,21 @@ function storeDir(): string {
   return dir
 }
 
+/** Orca's saved Claude accounts, by the id Claude Code names them with (`oauthAccount.accountUuid`). */
 function knownAccounts(): Known[] {
-  try {
-    const index = JSON.parse(
-      readFileSync(join(homedir(), '.config', 'cave', 'claude-hesaplar.json'), 'utf8')
-    ) as { accounts?: unknown }
-    return (Array.isArray(index.accounts) ? index.accounts : []).flatMap((a: unknown) => {
-      const r = a as Record<string, unknown>
-      return typeof r?.id === 'string' && typeof r.email === 'string'
-        ? [{ id: r.id, email: r.email }]
+  return (getClaudeProfileRouter()?.accountHomes() ?? []).flatMap((home) => {
+    try {
+      const state = JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8')) as {
+        oauthAccount?: Record<string, unknown>
+      }
+      const o = state.oauthAccount
+      return typeof o?.accountUuid === 'string' && typeof o.emailAddress === 'string'
+        ? [{ id: o.accountUuid, email: o.emailAddress }]
         : []
-    })
-  } catch {
-    return []
-  }
+    } catch {
+      return []
+    }
+  })
 }
 
 /** Which known account the browser's login is: by id, then by e-mail (Cave's BrowserSession.resolve). */
@@ -80,7 +82,10 @@ const readBound = (): string | null =>
 
 /** claude.ai's own answer about the login, asked from a hidden claude.ai page so the request is a browser's. */
 async function readBrowserAccount(sess: Electron.Session): Promise<BrowserAccount> {
-  const win = new BrowserWindow({ show: false, webPreferences: { session: sess } })
+  const win = new BrowserWindow({
+    show: false,
+    webPreferences: { session: sess }
+  })
   try {
     await win.loadURL('https://claude.ai/robots.txt')
     return (await win.webContents.executeJavaScript(`fetch('/api/account', { cache: 'no-store' })
@@ -134,7 +139,7 @@ async function follow(target: string): Promise<boolean> {
   const known = knownAccounts()
   const email = known.find((k) => k.id === target)?.email
   if (!sess || !email) {
-    console.log(`${LOG} skipped: ${sess ? 'account not in Cave' : 'browser session not ready'}`)
+    console.log(`${LOG} skipped: ${sess ? 'account not in Orca' : 'browser session not ready'}`)
     return sess !== null
   }
   const run = ++generation
@@ -188,7 +193,7 @@ async function follow(target: string): Promise<boolean> {
   return true
 }
 
-/** Watches Claude Code's account (`~/.claude.json`, which Cave writes on every switch). */
+/** Watches Claude Code's account (`~/.claude.json`, which every switch rewrites). */
 export function startOrcaBrowserClaudeFollow(): void {
   if (process.platform !== 'darwin') {
     return
@@ -198,7 +203,7 @@ export function startOrcaBrowserClaudeFollow(): void {
   let lastMtime = 0
   let busy: Promise<void> = Promise.resolve()
   const check = (): void => {
-    if (!isCustomFeatureEnabled('cave-account-switch')) {
+    if (!isCustomFeatureEnabled('claude-account-switch')) {
       return
     }
     const mtime = existsSync(claudeJson) ? statSync(claudeJson).mtimeMs : 0
@@ -206,7 +211,7 @@ export function startOrcaBrowserClaudeFollow(): void {
       return
     }
     lastMtime = mtime
-    const active = activeCaveAccountId()
+    const active = activeClaudeAccountUuid()
     if (!active || active === last) {
       return
     }

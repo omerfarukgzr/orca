@@ -52,19 +52,10 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
-    id: 'import-cave-accounts',
-    title: 'Cave hesaplarını içe aktarma',
+    id: 'claude-account-switch',
+    title: 'Claude hesap geçişi Orca’da',
     description:
-      'Açılışta Cave’in kayıtlı Claude hesaplarını Orca’nın hesap listesine ekler, oturumlarını Cave’den güncel tutar.',
-    defaultEnabled: true,
-    applies: 'restart',
-    macOnly: true
-  },
-  {
-    id: 'cave-account-switch',
-    title: 'Hesap geçişi Cave üzerinden',
-    description:
-      'Orca’da bir Claude hesabına basınca hesabı Cave değiştirir: Claude Code, Chrome’daki Claude eklentisi ve açık oturumlar Cave’deki gibi yeni hesaba geçer. Hesap nereden değişirse değişsin Orca tarayıcısındaki claude.ai oturumu ve Claude eklentisi de onu izler.',
+      'Orca’da bir Claude hesabına basınca Claude Code’un tek girişi o hesaba geçer: açık oturumlar da yeni açılanlar da o hesapla çalışır. Boştaki hesapların girişini Orca yeniler, kullanımları görünür kalır. Orca tarayıcısındaki claude.ai oturumu ve Claude eklentisi de hesabı izler.',
     defaultEnabled: true,
     applies: 'now',
     macOnly: true

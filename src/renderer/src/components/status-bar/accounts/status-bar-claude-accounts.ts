@@ -10,7 +10,7 @@ import {
 } from '../../../../../shared/claude-account-identity'
 import type { ClaudeRateLimitAccountsState } from '../../../../../shared/agent-accounts/managed-account-types'
 import { translate } from '@/i18n/i18n'
-import { markCaveActiveAccount } from '../../../../../custom/cave-account-switch-view' // CUSTOM-HOOK: cave-account-switch
+import { markActiveClaudeAccount } from '../../../../../custom/claude-account-switch-view' // CUSTOM-HOOK: claude-account-switch
 import { getClaudeAccountOrganizationLabel } from '@/lib/provider-accounts/claude-account-label'
 import {
   getCodexStatusRuntimeKey,
@@ -219,7 +219,7 @@ export function buildClaudeStatusSwitchGroups(
     groups.push(makeGroup({ runtime: 'wsl', wslDistro: distro }))
   }
 
-  return markCaveActiveAccount(groups, state) // CUSTOM-HOOK: cave-account-switch
+  return markActiveClaudeAccount(groups, state) // CUSTOM-HOOK: claude-account-switch
 }
 
 export type ClaudeAccountSettings = Pick<

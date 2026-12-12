@@ -3,14 +3,14 @@ import type { ClaudeRateLimitAccountsState } from '../shared/agent-accounts/mana
 import type { ClaudeStatusSwitchGroup } from '../renderer/src/components/status-bar/accounts/status-bar-runtime-targets'
 import { isCustomFeatureEnabled } from './features'
 
-/** With switching through Cave, Orca stays on the system default (Cave's account): tick that
- *  account's own row, as Cave's menu does, instead of a "System default" row. */
-export function markCaveActiveAccount(
+/** Orca switches the main login and stays on System default: tick the account the main login is on,
+ *  instead of a "System default" row. */
+export function markActiveClaudeAccount(
   groups: ClaudeStatusSwitchGroup[],
   state: ClaudeRateLimitAccountsState
 ): ClaudeStatusSwitchGroup[] {
   const email = state.systemDefaultEmail?.trim().toLowerCase()
-  if (!email || !isCustomFeatureEnabled('cave-account-switch', useAppStore.getState().settings)) {
+  if (!email || !isCustomFeatureEnabled('claude-account-switch', useAppStore.getState().settings)) {
     return groups
   }
   const emailById = new Map(state.accounts.map((a) => [a.id, a.email?.trim().toLowerCase()]))

@@ -22,7 +22,7 @@ import { installGoogleConnect } from '../../google/google-connect-slot'
 import { setBotToolSignInBrowser } from '../../bots/tool-oauth/bot-tool-sign-in-browser-slot'
 import { installProjectViewGuestKeys } from '../../../custom/project-view/main/project-view-guest-keys' // CUSTOM-HOOK: project-view
 import { projectViewUnavailableActions } from '../../../custom/project-view/main/project-view-keybindings' // CUSTOM-HOOK: project-view
-import { startOrcaBrowserClaudeFollow } from '../../../custom/orca-browser-claude-session' // CUSTOM-HOOK: cave-account-switch
+import { startOrcaBrowserClaudeFollow } from '../../../custom/orca-browser-claude-session' // CUSTOM-HOOK: claude-account-switch
 
 export type DesktopAccountServiceDeps = {
   store: Store
@@ -103,7 +103,7 @@ export async function initializeMainProcessAccountServices(
     floatingWorkspaceShortcutsActive: core.keybindings?.committedFloatingWorkspaceShortcutsActive()
   }))
   installProjectViewGuestKeys(() => store.getSettings()) // CUSTOM-HOOK: project-view
-  startOrcaBrowserClaudeFollow() // CUSTOM-HOOK: cave-account-switch
+  startOrcaBrowserClaudeFollow() // CUSTOM-HOOK: claude-account-switch
   setAgentBrowserUseEnabledResolver(() => store.getSettings().agentBrowserUseEnabled !== false)
   setGiteaApiBaseUrlResolver(() => store.getSettings().giteaApiBaseUrl)
 }
