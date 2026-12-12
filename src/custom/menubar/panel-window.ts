@@ -1,4 +1,4 @@
-import { BrowserWindow, screen, type Rectangle } from 'electron'
+import { app, BrowserWindow, screen, systemPreferences, type Rectangle } from 'electron'
 import { PANEL_WIDTH, panelHtml, parsePanelAction, type PanelAction } from './panel-html'
 import type { MenubarNotice, MenubarSnapshot } from './menubar-snapshot'
 
@@ -94,6 +94,24 @@ export function createMenuBarPanel(onAction: (action: PanelAction) => void): {
         created.hide()
       }
     })
+    // A menu closes when the person leaves it, as NSPopover's transient behavior does: another app, another Space.
+    const dismiss = (): void => {
+      if (!created.isDestroyed() && created.isVisible()) {
+        hiddenAt = Date.now()
+        created.hide()
+      }
+    }
+    if (process.platform === 'darwin') {
+      const spaceSub = systemPreferences.subscribeWorkspaceNotification(
+        'NSWorkspaceActiveSpaceDidChangeNotification',
+        dismiss
+      )
+      app.on('did-resign-active', dismiss)
+      created.once('closed', () => {
+        systemPreferences.unsubscribeWorkspaceNotification(spaceSub)
+        app.off('did-resign-active', dismiss)
+      })
+    }
     loaded = created.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(panelHtml())}`)
     win = created
     return created
