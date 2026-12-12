@@ -22,7 +22,20 @@ export function useProjectRowSizeVars(): void {
     root.setProperty('--pv-row-text', `${size}px`)
     root.setProperty('--pv-row-h', `${size + 13}px`)
   }, [size])
+  useEffect(() => {
+    if (document.getElementById('pv-row-header-css')) {
+      return
+    }
+    const style = document.createElement('style')
+    style.id = 'pv-row-header-css'
+    style.textContent = HEADER_CSS
+    document.head.append(style)
+  }, [])
 }
+
+/** Project headers grow with the stepper too (28px / 13px at the default), without touching Orca's header. */
+const HEADER_CSS = `[data-repo-header-id]{height:calc(var(--pv-row-text,13px) + 15px)}
+[data-repo-header-id] .truncate.leading-4{font-size:var(--pv-row-text,13px)}`
 
 function save(size: number): void {
   void useAppStore.getState().updateSettings({ [SETTING]: size } as Partial<GlobalSettings>)

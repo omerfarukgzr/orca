@@ -155,11 +155,17 @@ function Region({
 function RowShell({
   label,
   front,
+  unread = false,
+  handoff = false,
   onClose,
   children
 }: {
   label: string
   front: boolean
+  /** Cave's unseen dot: something here waits for him (agent done, page opened behind, handoff). */
+  unread?: boolean
+  /** Opened by orca-devret and not opened by him yet: the title in Cave's "in use" blue. */
+  handoff?: boolean
   onClose: () => void
   children: React.ReactNode
 }): React.JSX.Element {
@@ -167,10 +173,17 @@ function RowShell({
     <div
       className={cn(
         'group/pv-row relative min-w-0 rounded-[6px] [&_.compact-agent-row]:text-[length:var(--pv-row-text,13px)] [&_.compact-agent-row]:rounded-[6px] [&_.compact-agent-row]:px-1.5 [&_.compact-agent-row>.min-w-6]:hidden [&>:first-child]:group-hover/pv-row:pr-7',
-        front && FRONT_ROW
+        front && FRONT_ROW,
+        handoff && HANDOFF_ROW
       )}
     >
       {children}
+      {unread && !front ? (
+        <span
+          aria-label="Okunmamış bildirim"
+          className="pointer-events-none absolute right-[4px] top-[4px] size-[6px] rounded-full bg-[#ff5a4f] ring-1 ring-worktree-sidebar"
+        />
+      ) : null}
       <button
         type="button"
         aria-label={label}
@@ -249,20 +262,25 @@ function AgentRow({
     (s) => s.activeWorktreeId === worktreeId && s.activeTabType !== 'browser'
   )
   const acknowledgedAt = useAppStore((s) => s.acknowledgedAgentsByPaneKey[paneKey] ?? 0)
+  const tabUnread = useAppStore((s) => Boolean(s.unreadTerminalTabs[tab.entityId]))
   if (!row) {
     return <TerminalRow tab={tab} worktreeId={worktreeId} />
   }
+  const unvisited = row.rowSource === 'live' && acknowledgedAt < agentAttentionTurnAt(row.entry)
+  const handoff = isUnopenedHandoff(tab)
   return (
     <RowShell
       label="Terminali kapat"
       front={focused && terminalFront}
+      unread={unvisited || tabUnread || handoff}
+      handoff={handoff}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
       <CompactAgentRow
         agent={row}
         showModel={false}
         now={now}
-        isUnvisited={row.rowSource === 'live' && acknowledgedAt < agentAttentionTurnAt(row.entry)}
+        isUnvisited={unvisited}
         onActivate={onActivate}
         isFocusedPane={false}
         cacheTimerActive={false}
@@ -274,6 +292,14 @@ function AgentRow({
 /** The front row sits on the lit group box, so it takes a stronger wash of the sidebar foreground and bold text. */
 const FRONT_ROW =
   'bg-worktree-sidebar-foreground/17 [&_.worktree-agent-row-hover:hover]:bg-transparent [&_.compact-agent-row_.truncate>span:first-child]:font-semibold [&_.compact-agent-row_.truncate>span:first-child]:text-foreground'
+
+/** A handoff tab's title in Cave's "in use" blue (Theme.inUse, #9fc6ff), on terminal and agent rows alike. */
+const HANDOFF_ROW =
+  '[&_.pv-row-title]:!text-[#9fc6ff] [&_.compact-agent-row_.truncate>span:first-child]:!text-[#9fc6ff]'
+
+/** orca-devret titles its tab "<job> · devir"; it stays a handoff until he first opens it. */
+const isUnopenedHandoff = (tab: Tab): boolean =>
+  /·\s*devir\s*$/.test(tab.customLabel ?? '') && !tab.lastFocusedAt
 
 /** Orca's active worktree row surface (main.css): the lit group box. */
 const ORCA_ACTIVE_ROW = {
@@ -300,10 +326,13 @@ function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): Rea
         ? s.activeTabId === tab.entityId
         : s.activeGroupIdByWorktree[worktreeId] === tab.groupId)
   )
+  const handoff = isUnopenedHandoff(tab)
   return (
     <RowShell
       label="Terminali kapat"
       front={front}
+      unread={unread || handoff}
+      handoff={handoff}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
       <div
@@ -316,7 +345,7 @@ function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): Rea
         </span>
         <span
           className={cn(
-            'min-w-0 flex-1 truncate',
+            'pv-row-title min-w-0 flex-1 truncate',
             unread || front ? 'font-semibold text-foreground' : 'text-foreground/80'
           )}
         >
@@ -362,6 +391,7 @@ function PageRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.J
     <RowShell
       label="Sayfayı kapat"
       front={front}
+      unread={unread}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
       <div
