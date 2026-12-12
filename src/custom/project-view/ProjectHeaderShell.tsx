@@ -212,7 +212,7 @@ export function PinnedWorktreeHeader({
   return (
     <WorktreeContextMenu worktree={worktree}>
       <div
-        className="group/pv-head flex h-6 min-w-0 items-center gap-1.5 px-1 text-[11px] text-muted-foreground"
+        className="group/pv-head flex h-7 min-w-0 items-center gap-1.5 px-1 text-[13px] text-muted-foreground"
         data-worktree-sleeping-dim={sleeping ? '' : undefined}
       >
         <GitBranch className="size-3 shrink-0" aria-hidden="true" />

@@ -284,7 +284,7 @@ const ORCA_ACTIVE_ROW = {
 const ICON_BOX = 'inline-flex size-[13px] shrink-0 items-center justify-center'
 
 const ROW_CLASS =
-  'flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-1.5 text-[11px] leading-none text-muted-foreground worktree-agent-row-hover'
+  'flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-1.5 text-[13px] leading-none text-muted-foreground worktree-agent-row-hover'
 
 function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.JSX.Element {
   const generatedTitles = useAppStore((s) => s.settings?.tabAutoGenerateTitle === true)
