@@ -17,7 +17,10 @@ import { moveStripActivity, reorderActivityOrders } from './activity-bar-arrange
 import { scheduleActivityBarFocusHandoff } from './activity-bar-focus-handoff'
 import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { customCanHideTab } from '../../../../../custom/settings-hub/feature-gates' // CUSTOM-HOOK: settings-hub
-import { RightSidebarTabsMenuItem } from '../../../../../custom/settings-hub/right-sidebar-tabs-menu' // CUSTOM-HOOK: right-sidebar-tabs
+import {
+  RightSidebarTabsMenuItem,
+  useRightSidebarTabsHosted
+} from '../../../../../custom/settings-hub/right-sidebar-tabs-menu' // CUSTOM-HOOK: right-sidebar-tabs
 
 async function disableActivityBarPlugin(
   pluginKey: string,
@@ -58,6 +61,7 @@ export function ActivityBarPositionMenu({
   stripItemIds
 }: ActivityBarPositionMenuProps): React.JSX.Element {
   const t = useTranslate()
+  const customizerHosted = useRightSidebarTabsHosted() // CUSTOM-HOOK: right-sidebar-tabs (show/reset rows live in the customizer)
   const hidden = useAppStore((s) => s.activityBarHidden)
   const setHidden = useAppStore((s) => s.setActivityBarHidden)
   const order = useAppStore((s) => s.activityBarOrder)
@@ -138,7 +142,7 @@ export function ActivityBarPositionMenu({
         </>
       )}
       {items
-        .filter((item) => hidden.includes(item.id)) // CUSTOM-HOOK: hide-builtin-tabs
+        .filter((item) => !customizerHosted && hidden.includes(item.id)) // CUSTOM-HOOK: hide-builtin-tabs, right-sidebar-tabs
         .map((item) => (
           <ContextMenuItem
             key={item.id}
@@ -148,7 +152,10 @@ export function ActivityBarPositionMenu({
           </ContextMenuItem>
         ))}
       <ContextMenuItem
-        disabled={order.length === 0 && botOrder.length === 0 && hidden.length === 0}
+        hidden={customizerHosted} // CUSTOM-HOOK: right-sidebar-tabs
+        disabled={
+          customizerHosted || (order.length === 0 && botOrder.length === 0 && hidden.length === 0)
+        }
         onSelect={() => {
           setOrder([])
           setBotOrder([])

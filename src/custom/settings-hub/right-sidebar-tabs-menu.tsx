@@ -31,9 +31,14 @@ export function registerRightSidebarTabsHost(): () => void {
   }
 }
 
+/** True while a customizer is mounted: the context menu then leaves show/reset rows to it. */
+export function useRightSidebarTabsHosted(): boolean {
+  return useSyncExternalStore(subscribe, () => hosts > 0)
+}
+
 /** Right-click entry that replaces the old gear button. */
 export function RightSidebarTabsMenuItem(): React.JSX.Element | null {
-  const hasHost = useSyncExternalStore(subscribe, () => hosts > 0)
+  const hasHost = useRightSidebarTabsHosted()
   if (!hasHost) {
     return null
   }
