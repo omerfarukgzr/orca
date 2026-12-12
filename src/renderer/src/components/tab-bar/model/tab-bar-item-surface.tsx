@@ -9,6 +9,7 @@ import type { TabBarRuntimeModel } from './use-tab-bar-runtime-model'
 import type { TabBarItemActions } from './use-tab-bar-item-actions'
 import TabBarItemRow from './TabBarItemRow'
 import { projectStripOwner } from '../../../../../custom/project-view/project-strip' // CUSTOM-HOOK: project-view
+import { handoffDotsAfter } from '../../../../../custom/handoff-strip/HandoffDots' // CUSTOM-HOOK: handoff-strip
 import { computeTabStripGapWidthPx, type TabStripSegment } from '../strip/tab-strip-window'
 
 export type TabBarItemSurfaceProps = Pick<
@@ -179,6 +180,7 @@ export function renderTabBarItems({
     }
     for (let index = segment.start + itemOffset; index < segment.end + itemOffset; index++) {
       rows.push(renderRow(items[index], index))
+      rows.push(handoffDotsAfter(items[index], actions.activateTerminal)) // CUSTOM-HOOK: handoff-strip
     }
   }
   return rows

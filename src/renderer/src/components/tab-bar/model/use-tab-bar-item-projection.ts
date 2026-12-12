@@ -1,6 +1,7 @@
 import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import { useProjectViewLayerItems } from '../../../../../custom/project-view/project-view-rows' // CUSTOM-HOOK: project-view
 import { useProjectStripItems } from '../../../../../custom/project-view/project-strip' // CUSTOM-HOOK: project-view
+import { useHandoffStripItems } from '../../../../../custom/handoff-strip/handoff-strip-items' // CUSTOM-HOOK: handoff-strip
 import { useMemo, useState } from 'react'
 import { useAppStore } from '../../../store/index'
 import type { GitFileStatus } from '../../../../../shared/git/status/git-status-types'
@@ -135,12 +136,13 @@ export function useTabBarItemProjection({
     ]
   )
   const layerItems = useProjectViewLayerItems(allItems, activeTabType) // CUSTOM-HOOK: project-view
-  const orderedItems = useProjectStripItems(
+  const stripItems = useProjectStripItems(
     layerItems,
     props.worktreeId,
     resolvedGroupId,
     activeTabType
   ) // CUSTOM-HOOK: project-view
+  const orderedItems = useHandoffStripItems(stripItems, activeTabId, activeTabType) // CUSTOM-HOOK: handoff-strip
   const orderedIds = useMemo(() => orderedItems.map((item) => item.id), [orderedItems])
   // Why: dnd-kit re-renders every tab when this array's identity changes, and the items rebuild on any tab write.
   const [sortableIds, setSortableIds] = useState(orderedIds)

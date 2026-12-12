@@ -1,0 +1,19 @@
+/* Handoff dots sit tight against their opener: no tab divider between them (the opener's ::after needs a slot next to
+   it), and the run of dots ends with the divider the next unselected, unhovered tab would have had. */
+[data-shell-card] [data-tab-group-strip-id] [data-handoff-dots] {
+  position: relative;
+  margin-inline-start: calc(-0.5 * var(--tab-strip-gap));
+}
+
+[data-shell-card]
+  [data-tab-group-strip-id]
+  [data-handoff-dots]:has(+ [data-tab-strip-slot]:not([data-active-tab-dock], :hover))::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  right: calc(-0.5 * var(--tab-strip-gap) - 0.5px);
+  width: 1px;
+  pointer-events: none;
+  background-color: var(--tab-strip-divider);
+}
