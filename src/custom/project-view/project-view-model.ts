@@ -59,6 +59,56 @@ export function orderedTabs(
   )
 }
 
+export type HandoffRow = { tab: Tab; depth: number; last: boolean }
+
+/** Followed handoffs sit right under the tab that opened them, one step in per level; a handoff whose
+ * opener is not in this list (closed, other project) stays a plain row where it was. */
+export function handoffTree(
+  tabs: readonly Tab[],
+  links: Readonly<Record<string, string>>
+): HandoffRow[] {
+  const byKey = new Map<string, Tab>()
+  for (const tab of tabs) {
+    byKey.set(tab.entityId, tab)
+    byKey.set(tab.id, tab)
+  }
+  const parentOf = (tab: Tab): Tab | undefined => {
+    const parent = byKey.get(links[tab.entityId] ?? links[tab.id] ?? '')
+    return parent && parent !== tab ? parent : undefined
+  }
+  const children = new Map<Tab, Tab[]>()
+  const roots: Tab[] = []
+  for (const tab of tabs) {
+    const parent = parentOf(tab)
+    if (parent) {
+      children.set(parent, [...(children.get(parent) ?? []), tab])
+    } else {
+      roots.push(tab)
+    }
+  }
+  const rows: HandoffRow[] = []
+  const seen = new Set<Tab>()
+  const walk = (tab: Tab, depth: number, last: boolean): void => {
+    if (seen.has(tab)) {
+      return
+    }
+    seen.add(tab)
+    rows.push({ tab, depth, last })
+    const kids = children.get(tab) ?? []
+    kids.forEach((kid, i) => walk(kid, depth + 1, i === kids.length - 1))
+  }
+  for (const tab of roots) {
+    walk(tab, 0, false)
+  }
+  // A link cycle has no root: show those tabs flat rather than dropping them.
+  for (const tab of tabs) {
+    if (!seen.has(tab)) {
+      walk(tab, 0, false)
+    }
+  }
+  return rows
+}
+
 export type SwapTarget =
   | { kind: 'activate'; tabId: string }
   | { kind: 'create-browser' }

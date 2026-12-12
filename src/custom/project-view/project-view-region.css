@@ -1,0 +1,17 @@
+/* The lit worktree group under a project takes the thin outline of Orca's classic selected card
+   (main.css, [data-worktree-family-segment='primary']); inset so the rows do not shift. */
+[data-pv-card] > [data-worktree-family-segment='primary'][data-worktree-card-v2] {
+  box-shadow: inset 0 0 0 1px
+    var(
+      --worktree-sidebar-active-border,
+      color-mix(in srgb, var(--worktree-sidebar-border) 40%, transparent)
+    );
+}
+
+.dark [data-pv-card] > [data-worktree-family-segment='primary'][data-worktree-card-v2] {
+  box-shadow: inset 0 0 0 1px
+    var(
+      --worktree-sidebar-active-border,
+      color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, var(--worktree-sidebar-border))
+    );
+}

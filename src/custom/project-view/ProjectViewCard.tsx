@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react'
+import React, { useMemo } from 'react'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { SquareTerminal, X } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
@@ -13,7 +13,6 @@ import { agentAttentionTurnAt } from '@/attention/agent-attention-acknowledgemen
 import { BrowserFavicon } from '@/components/browser-pane/describe-page/browser-favicon'
 import { getBrowserTabLabel } from '@/components/tab-bar/browser-tabs/browser-tab-label'
 import { CompactAgentRow } from '@/components/sidebar/workspace-card/activity/worktree-card-compact-agent-row'
-import { useAgentPresentation } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
 import { useFocusedAgentPaneKey } from '@/components/sidebar/workspace-card/activity/focused-agent-row-highlight'
 import { useWorktreeAgentActivation } from '@/components/sidebar/workspace-card/activity/use-worktree-agent-activation'
 import { resolveUnifiedTabLabel } from '../../shared/workspace-layout/tab-groups/tab-title-resolution'
@@ -21,6 +20,8 @@ import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import { chatPaneKey } from '../../shared/agent-session/view/chat-pane-address'
 import { isBrowser, isTerminalLike, isUnreadPage, orderedTabs } from './project-view-model'
+import { useWorktreeAgentKeys } from './worktree-agent-keys'
+import { HANDOFF_ROW, HandoffBranch, isUnopenedHandoff, useHandoffRows } from './HandoffBranch'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
 import { useAgentRowWithTabLabel } from './agent-row-tab-label'
 import { projectCardRepoId } from './project-view-rows'
@@ -58,7 +59,8 @@ export function renderProjectCardRow(
   )
 }
 
-/** Loose worktrees share one headerless list; each worktree pinned with Orca's Sabitle gets its own. */
+/** Loose worktrees share one headerless list; each worktree pinned with Orca's Sabitle gets its own.
+ * The card sits a step in (ml-3) so its rows read as the project header's children. */
 function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
   useProjectRowSizeVars()
   const loose = useAppStore(useShallow((s) => projectGroupIds(s, repoId).loose))
@@ -71,7 +73,11 @@ function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
     return null
   }
   return (
-    <div className="mb-1 ml-1 mr-1 mt-px flex flex-col gap-px py-0.5 pl-1" role="tree">
+    <div
+      className="mb-1 ml-3 mr-1 mt-px flex flex-col gap-px py-0.5 pl-1"
+      role="tree"
+      data-pv-card=""
+    >
       {looseHasTabs ? <Region ids={loose} active={looseActive} /> : null}
       {pinned.map((id) => (
         <PinnedRegion key={id} worktreeId={id} looseActive={looseActive} />
@@ -202,10 +208,8 @@ function WorktreeTerminals({ worktreeId }: { worktreeId: string }): React.JSX.El
   const tabs = useAppStore((s) => s.unifiedTabsByWorktree[worktreeId])
   const groups = useAppStore((s) => s.groupsByWorktree[worktreeId])
   const terminals = useMemo(() => orderedTabs(tabs, groups, isTerminalLike), [tabs, groups])
-  const roots = useAgentPresentation(
-    `roots\0${worktreeId}`,
-    useCallback((p) => p.display.roots(worktreeId), [worktreeId])
-  )
+  const rows = useHandoffRows(terminals)
+  const roots = useWorktreeAgentKeys(worktreeId)
   const focusedPaneKey = useFocusedAgentPaneKey(worktreeId)
   const onActivate = useWorktreeAgentActivation(worktreeId)
   const now = useNow(30_000)
@@ -214,26 +218,30 @@ function WorktreeTerminals({ worktreeId }: { worktreeId: string }): React.JSX.El
   }
   return (
     <WorktreeRows worktreeId={worktreeId}>
-      {terminals.map((tab) => {
+      {rows.map(({ tab, depth, last }) => {
         const keys = roots.filter(
           (key) =>
             parsePaneKey(key)?.tabId === tab.entityId ||
             (tab.contentType === 'agent-session' && key === chatPaneKey(tab.entityId))
         )
-        return keys.length > 0 ? (
-          keys.map((key) => (
-            <AgentRow
-              key={key}
-              paneKey={key}
-              tab={tab}
-              worktreeId={worktreeId}
-              focused={key === focusedPaneKey}
-              onActivate={onActivate}
-              now={now}
-            />
-          ))
-        ) : (
-          <TerminalRow key={tab.id} tab={tab} worktreeId={worktreeId} />
+        return (
+          <HandoffBranch key={tab.id} depth={depth} last={last}>
+            {keys.length > 0 ? (
+              keys.map((key) => (
+                <AgentRow
+                  key={key}
+                  paneKey={key}
+                  tab={tab}
+                  worktreeId={worktreeId}
+                  focused={key === focusedPaneKey}
+                  onActivate={onActivate}
+                  now={now}
+                />
+              ))
+            ) : (
+              <TerminalRow tab={tab} worktreeId={worktreeId} />
+            )}
+          </HandoffBranch>
         )
       })}
     </WorktreeRows>
@@ -290,14 +298,6 @@ function AgentRow({
 /** The front row sits on the lit group box, so it takes a stronger wash of the sidebar foreground and bold text. */
 const FRONT_ROW =
   'bg-worktree-sidebar-foreground/17 [&_.worktree-agent-row-hover:hover]:bg-transparent [&_.compact-agent-row_.truncate>span:first-child]:font-semibold [&_.compact-agent-row_.truncate>span:first-child]:text-foreground'
-
-/** A handoff tab's title in Cave's "in use" blue (Theme.inUse, #9fc6ff), on terminal and agent rows alike. */
-const HANDOFF_ROW =
-  '[&_.pv-row-title]:!text-[#9fc6ff] [&_.compact-agent-row_.truncate>span:first-child]:!text-[#9fc6ff]'
-
-/** orca-devret titles its tab "<job> · devir"; it stays a handoff until he first opens it. */
-const isUnopenedHandoff = (tab: Tab): boolean =>
-  /·\s*devir\s*$/.test(tab.customLabel ?? '') && !tab.lastFocusedAt
 
 /** Orca's active worktree row surface (main.css): the lit group box. */
 const ORCA_ACTIVE_ROW = {

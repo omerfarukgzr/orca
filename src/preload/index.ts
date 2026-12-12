@@ -106,6 +106,7 @@ import { mobileApi } from './api/mobile/mobile-bridge'
 import { agentStatusApi } from './api/agent-status/agent-status-bridge'
 import { speechApi } from './api/speech/speech-bridge'
 import { exposeCustomLsp } from '../custom/lsp/preload' // CUSTOM-HOOK: lsp
+import { exposeHandoffLinks } from '../custom/handoff-links/preload' // CUSTOM-HOOK: handoff-links
 
 installBrowserFindListener()
 
@@ -230,6 +231,7 @@ const api = {
 
 exposeLayoutOwner(process.argv)
 exposeCustomLsp() // CUSTOM-HOOK: lsp
+exposeHandoffLinks() // CUSTOM-HOOK: handoff-links
 
 if (process.contextIsolated) {
   try {
