@@ -56,6 +56,10 @@ function zoomView(): PanelState['zoom'] {
   return { size, canUp: size < MAX_FONT, canDown: size > MIN_FONT, busy: false, problem: null }
 }
 
+function isDevTray(): boolean {
+  return mainProcessState.devInstanceIdentity?.isDev === true
+}
+
 function readState(): PanelState {
   return {
     ...snapshot,
@@ -67,7 +71,7 @@ function readState(): PanelState {
 
 function applyImage(): void {
   if (tray && !tray.isDestroyed()) {
-    tray.setImage(menuBarImage(snapshot.notices.length > 0))
+    tray.setImage(menuBarImage(snapshot.notices.length > 0, isDevTray()))
   }
 }
 
@@ -151,7 +155,7 @@ function showTray(): void {
   if (tray && !tray.isDestroyed()) {
     return
   }
-  tray = new Tray(menuBarImage(snapshot.notices.length > 0))
+  tray = new Tray(menuBarImage(snapshot.notices.length > 0, isDevTray()))
   tray.setToolTip(mainProcessState.devInstanceIdentity?.isDev ? 'Orca (dev)' : 'Orca')
   pollTimer = setInterval(() => void poll(), POLL_MS)
   void poll()
