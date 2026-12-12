@@ -88,6 +88,8 @@ export async function createExistingWorktreeWorkerTerminal(args: {
   startupPrompt?: string
   onStartupPromptCarry?: (carried: boolean) => void
   taskId: string
+  /** CUSTOM-HOOK: handoff-links — the Task's title, so the tab opens with it instead of worker-<task>. */
+  title?: string
   effects: WorkerEffect[]
   /** Whom the worker's tab is for (`workerTabPerson`): a teammate's joins their own workspace. */
   person: NewChatTabPerson
@@ -110,7 +112,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
     ...(args.startupPrompt ? { startupPrompt: args.startupPrompt } : {}),
     ...(args.onStartupPromptCarry ? { onStartupPromptCarry: args.onStartupPromptCarry } : {}),
     ...(args.launchPreferences ? { launchPreferences: args.launchPreferences } : {}),
-    title: `worker-${args.taskId}`,
+    title: args.title || `worker-${args.taskId}`, // CUSTOM-HOOK: handoff-links
     // Worker creation is background work and must not pull the sidebar away.
     surfaceOwner: false
   })
