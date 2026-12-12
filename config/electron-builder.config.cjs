@@ -935,6 +935,7 @@ module.exports = {
     icon: 'resources/build/icon.icns',
     entitlements: 'resources/build/entitlements.mac.plist',
     entitlementsInherit: 'resources/build/entitlements.mac.plist',
+    ...(isMacRelease ? {} : { timestamp: 'none' }), // CUSTOM-HOOK: local-sign-no-timestamp
     ...(isMacRelease
       ? { sign: resolve(__dirname, './scripts/desktop-distribution/macos/sign-mac-app.mjs') }
       : {}),
