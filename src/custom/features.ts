@@ -107,6 +107,14 @@ export const CUSTOM_FEATURES = [
       'Dosya ağacında, sekmelerde ve kaynak kontrolünde git durumunu harf rozeti olmadan yalnız JetBrains renkleriyle gösterir.',
     defaultEnabled: true,
     applies: 'now'
+  },
+  {
+    id: 'cmd-t-by-focus',
+    title: '⌘T odağa göre',
+    description:
+      'Tarayıcı sekmesi öndeyken (sayfanın içine tıklanmışken de) ⌘T yeni tarayıcı sekmesi açar; terminalde yeni terminal açmaya devam eder.',
+    defaultEnabled: true,
+    applies: 'now'
   }
 ] as const satisfies readonly CustomFeature[]
 

@@ -1,67 +1,76 @@
-import { nativeImage, nativeTheme, type NativeImage } from 'electron'
-import { tintTrayTemplateForAttention } from '../../main/tray/tray-attention-icon'
+import { nativeImage, type NativeImage } from 'electron'
 
-// Renderer attention amber-500.
-const DOT_RGB = { r: 0xf5, g: 0x9e, b: 0x0b }
-// In points; scaled per representation. The gap is cut out of the glyph instead of a white halo.
-const DOT_RADIUS = 1.75
-const DOT_GAP = 0.8
-const DOT_INSET_RIGHT = 2
+// Cave's StatusMenu.icon(badge:) (cave/Sources/Cave/MenuBar/StatusMenu.swift), in points with origin bottom-left.
+const SIDE = 18
+const RING = { cx: 9.5, cy: 9, r: 6, width: 2.4, from: 45, to: 315 }
+const DOT = { cx: 15.2, cy: 14.6, r: 3, gap: 1.6 }
+const SAMPLES = 4
 
-function circleCoverage(x: number, y: number, cx: number, cy: number, r: number): number {
-  let hits = 0
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) {
-      const dx = x + (i + 0.5) / 4 - cx
-      const dy = y + (j + 0.5) / 4 - cy
-      if (dx * dx + dy * dy <= r * r) {
-        hits++
+function onRing(x: number, y: number): boolean {
+  const half = RING.width / 2
+  const dx = x - RING.cx
+  const dy = y - RING.cy
+  const angle = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360
+  if (angle >= RING.from && angle <= RING.to) {
+    return Math.abs(Math.hypot(dx, dy) - RING.r) <= half
+  }
+  // Round caps at both ends of the open side.
+  return [RING.from, RING.to].some((deg) => {
+    const rad = (deg * Math.PI) / 180
+    return (
+      Math.hypot(x - (RING.cx + RING.r * Math.cos(rad)), y - (RING.cy + RING.r * Math.sin(rad))) <=
+      half
+    )
+  })
+}
+
+function inside(x: number, y: number, r: number): boolean {
+  return Math.hypot(x - DOT.cx, y - DOT.cy) <= r
+}
+
+function covered(x: number, y: number, badge: boolean): boolean {
+  if (!badge) {
+    return onRing(x, y)
+  }
+  if (inside(x, y, DOT.r)) {
+    return true
+  }
+  return !inside(x, y, DOT.r + DOT.gap) && onRing(x, y)
+}
+
+/** Black glyph with antialiased alpha (premultiplied BGRA), for a template image. */
+function draw(badge: boolean, scale: number): NativeImage {
+  const size = SIDE * scale
+  const bitmap = Buffer.alloc(size * size * 4)
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      let hits = 0
+      for (let i = 0; i < SAMPLES; i++) {
+        for (let j = 0; j < SAMPLES; j++) {
+          const x = (px + (i + 0.5) / SAMPLES) / scale
+          const y = SIDE - (py + (j + 0.5) / SAMPLES) / scale
+          if (covered(x, y, badge)) {
+            hits++
+          }
+        }
       }
+      bitmap[(py * size + px) * 4 + 3] = Math.round((255 * hits) / (SAMPLES * SAMPLES))
     }
   }
-  return hits / 16
+  return nativeImage.createFromBitmap(bitmap, { width: size, height: size })
 }
 
-/** Small amber dot top-right with a transparent gap cut into the glyph; bitmap is premultiplied BGRA. */
-function withNoticeDot(glyph: NativeImage, scale: number): NativeImage {
-  const { width, height } = glyph.getSize()
-  const bitmap = Buffer.from(glyph.toBitmap())
-  const r = DOT_RADIUS * scale
-  const cx = width - DOT_INSET_RIGHT * scale
-  const cy = r
-  const reach = Math.ceil(r + DOT_GAP * scale + 1)
-  for (let y = Math.max(0, Math.floor(cy - reach)); y < Math.min(height, cy + reach); y++) {
-    for (let x = Math.max(0, Math.floor(cx - reach)); x < Math.min(width, cx + reach); x++) {
-      const keep = 1 - circleCoverage(x, y, cx, cy, r + DOT_GAP * scale)
-      const dot = circleCoverage(x, y, cx, cy, r)
-      const o = (y * width + x) * 4
-      bitmap[o] = Math.round(DOT_RGB.b * dot + bitmap[o] * keep * (1 - dot))
-      bitmap[o + 1] = Math.round(DOT_RGB.g * dot + bitmap[o + 1] * keep * (1 - dot))
-      bitmap[o + 2] = Math.round(DOT_RGB.r * dot + bitmap[o + 2] * keep * (1 - dot))
-      bitmap[o + 3] = Math.round(255 * dot + bitmap[o + 3] * keep * (1 - dot))
-    }
-  }
-  return nativeImage.createFromBitmap(bitmap, { width, height })
-}
+const cache = new Map<boolean, NativeImage>()
 
-/** Template icon normally; with notices, a glyph in the menu bar's color plus a small amber dot. */
-export function menuBarImage(base: NativeImage, attention: boolean): NativeImage {
-  if (!attention) {
-    base.setTemplateImage(true)
-    return base
+/** Cave's monochrome "C" as a template (the menu bar tints it); with notices, Cave's same-colour dot top-right. */
+export function menuBarImage(attention: boolean): NativeImage {
+  const cached = cache.get(attention)
+  if (cached) {
+    return cached
   }
-  try {
-    const light = nativeTheme.shouldUseDarkColors
-    const image = withNoticeDot(tintTrayTemplateForAttention(base, light), 1)
-    if (base.getScaleFactors().includes(2)) {
-      const retina = withNoticeDot(tintTrayTemplateForAttention(base, light, 2), 2)
-      image.addRepresentation({ scaleFactor: 2, dataURL: retina.toDataURL() })
-    }
-    image.setTemplateImage(false)
-    return image
-  } catch (error) {
-    console.warn('[custom-menubar] attention icon failed; showing plain icon', error)
-    base.setTemplateImage(true)
-    return base
-  }
+  const image = draw(attention, 1)
+  image.addRepresentation({ scaleFactor: 2, dataURL: draw(attention, 2).toDataURL() })
+  image.setTemplateImage(true)
+  cache.set(attention, image)
+  return image
 }

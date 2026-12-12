@@ -20,6 +20,7 @@ import { cn } from '@/lib/class-names'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
 import { isProjectViewEnabled, isTerminalLike } from './project-view-model'
+import { ProjectSeparator } from './ProjectSeparator'
 
 /** The project header stands for its main checkout, as Orca's own row for it would. */
 export function selectMainWorktree(state: AppState, repoId: string): Worktree | null {
@@ -61,9 +62,12 @@ export function ProjectHeaderTooltip({
   typeof ProjectHeaderHostTooltip
 >): React.JSX.Element {
   return (
-    <ProjectHeaderShell repo={repo}>
-      <ProjectHeaderHostTooltip {...tooltip} />
-    </ProjectHeaderShell>
+    <>
+      <ProjectSeparator />
+      <ProjectHeaderShell repo={repo}>
+        <ProjectHeaderHostTooltip {...tooltip} />
+      </ProjectHeaderShell>
+    </>
   )
 }
 

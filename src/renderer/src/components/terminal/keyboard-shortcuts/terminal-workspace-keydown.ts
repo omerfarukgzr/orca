@@ -26,6 +26,7 @@ import {
 } from './agent-tab-shortcut-launch'
 import { handleTerminalWorkspaceEditorShortcut } from './terminal-workspace-editor-shortcuts'
 import type { TerminalActivationController } from '../tab-lifecycle/use-terminal-activation-actions'
+import { openBrowserForNewTab } from '../../../../../custom/cmd-t-by-focus/cmd-t-by-focus' // CUSTOM-HOOK: cmd-t-by-focus
 
 export function handleTerminalWorkspaceKeyDown(
   event: KeyboardEvent,
@@ -83,8 +84,8 @@ export function handleTerminalWorkspaceKeyDown(
       if (agentShortcut.actionId === 'tab.newTerminal') {
         if (floatingWorkspaceFocused) {
           floatingTerminalCreateActions.createFloatingTerminalTab()
-        } else {
-          handleNewTab()
+        } else if (!openBrowserForNewTab(activeWorktreeId, handleNewBrowserTab)) {
+          handleNewTab() // CUSTOM-HOOK: cmd-t-by-focus (browser in front opens a browser tab)
         }
         return
       }

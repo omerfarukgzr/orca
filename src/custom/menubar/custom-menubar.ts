@@ -1,7 +1,6 @@
-import { nativeTheme, Tray, type NativeImage } from 'electron'
+import { Tray } from 'electron'
 import type { NativeSettingsProjection } from '../../main/core-desktop/native-settings-projection'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
-import { createMacMenuBarImage, stampMacDevBadge } from '../../main/tray/mac-menu-bar-image'
 import { deferAppKitSceneMutation } from '../../main/window/desktop-integration/appkit-scene-mutation'
 import {
   openSettingsFromSystemMenu,
@@ -38,7 +37,6 @@ export function isCustomMenuBarEnabled(settings: Readonly<GlobalSettings>): bool
 const POLL_MS = 2000
 
 let tray: Tray | null = null
-let baseImage: NativeImage | null = null
 let snapshot: MenubarSnapshot = EMPTY_SNAPSHOT
 let snapshotKey = ''
 let pollTimer: ReturnType<typeof setInterval> | null = null
@@ -68,8 +66,8 @@ function readState(): PanelState {
 }
 
 function applyImage(): void {
-  if (tray && !tray.isDestroyed() && baseImage) {
-    tray.setImage(menuBarImage(baseImage, snapshot.notices.length > 0))
+  if (tray && !tray.isDestroyed()) {
+    tray.setImage(menuBarImage(snapshot.notices.length > 0))
   }
 }
 
@@ -153,17 +151,10 @@ function showTray(): void {
   if (tray && !tray.isDestroyed()) {
     return
   }
-  const plain = createMacMenuBarImage()
-  if (!plain) {
-    return
-  }
-  // Same DEV badge as Orca's own icon so a dev instance never looks like the installed app.
-  baseImage = mainProcessState.devInstanceIdentity?.isDev ? stampMacDevBadge(plain) : plain
-  tray = new Tray(menuBarImage(baseImage, snapshot.notices.length > 0))
-  tray.setToolTip('Orca')
+  tray = new Tray(menuBarImage(snapshot.notices.length > 0))
+  tray.setToolTip(mainProcessState.devInstanceIdentity?.isDev ? 'Orca (dev)' : 'Orca')
   pollTimer = setInterval(() => void poll(), POLL_MS)
   void poll()
-  nativeTheme.on('updated', applyImage)
   const open = (): void => {
     if (tray && !tray.isDestroyed()) {
       panel.toggle(tray.getBounds(), readState())
@@ -181,7 +172,6 @@ function hideTray(): void {
     clearInterval(pollTimer)
     pollTimer = null
   }
-  nativeTheme.off('updated', applyImage)
   snapshot = EMPTY_SNAPSHOT
   snapshotKey = ''
   panel.destroy()

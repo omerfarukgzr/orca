@@ -5,6 +5,8 @@ import type { AppState } from '@/store/types'
 import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
+import { isStructuredTab } from '../../../shared/agent-session/view/structured-agent-session-tab'
+import { workspaceLiveMarkerTabIds } from '@/store/slices/workspace-attention/workspace-live-markers'
 import { openProjectTab } from '../../project-view/project-view-actions'
 import {
   MENUBAR_BRIDGE_KEY,
@@ -75,11 +77,27 @@ function lineOf(reason: unknown, entry: AgentStatusEntry | null): string {
   return 'Terminal bildirim gönderdi.'
 }
 
+/** Every live tab Orca marks unread: bell/manual markers and agent completions (Cave lists each tab). */
+function markedTabs(state: AppState): { key: string; reason: unknown }[] {
+  const out: { key: string; reason: unknown }[] = []
+  const worktreeIds = new Set([
+    ...Object.keys(state.tabsByWorktree ?? {}),
+    ...Object.keys(state.unifiedTabsByWorktree)
+  ])
+  for (const worktreeId of worktreeIds) {
+    for (const key of workspaceLiveMarkerTabIds(state, worktreeId)) {
+      out.push({ key, reason: state.unreadTerminalTabs[key] })
+    }
+  }
+  return out
+}
+
 export function readMenubarSnapshot(state: AppState = useAppStore.getState()): MenubarSnapshot {
   const now = Date.now()
   const titles = getAppLiveTabTitleStore()
   const notices: MenubarNotice[] = []
-  for (const [key, reason] of Object.entries(state.unreadTerminalTabs)) {
+  const marked = markedTabs(state)
+  for (const { key, reason } of marked) {
     const tab = findTab(state, key)
     if (!tab) {
       continue
@@ -99,8 +117,9 @@ export function readMenubarSnapshot(state: AppState = useAppStore.getState()): M
       since: since.get(key) ?? now
     })
   }
+  const markedKeys = new Set(marked.map((m) => m.key))
   for (const key of since.keys()) {
-    if (!(key in state.unreadTerminalTabs)) {
+    if (!markedKeys.has(key)) {
       since.delete(key)
     }
   }
@@ -126,13 +145,17 @@ export function readMenubarSnapshot(state: AppState = useAppStore.getState()): M
 }
 
 function clear(notice: Pick<MenubarNotice, 'worktreeId' | 'tabId'>): void {
-  // Orca's own read path: the tab's markers go and its notifications are dismissed.
-  useAppStore
-    .getState()
-    .readOnScreenAttention(
-      { workspaceIds: [notice.worktreeId], targets: [notice] },
-      { screenArrived: false, markersRead: true }
-    )
+  const state = useAppStore.getState()
+  const tab = state.unifiedTabsByWorktree[notice.worktreeId]?.find((t) => t.id === notice.tabId)
+  // Same targets Orca's on-screen read builds: a terminal by its terminal id, a chat by its session.
+  const target =
+    tab && isStructuredTab(tab)
+      ? { worktreeId: notice.worktreeId, tabId: tab.id, sessionId: tab.entityId }
+      : { worktreeId: notice.worktreeId, tabId: tab?.entityId ?? notice.tabId }
+  state.readOnScreenAttention(
+    { workspaceIds: [notice.worktreeId], targets: [target] },
+    { screenArrived: false, markersRead: true }
+  )
 }
 
 const bridge: MenubarBridge = {

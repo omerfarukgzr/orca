@@ -60,16 +60,24 @@ function ProjectNewTabMenu({
   const groupId = useAppStore(
     (s) => s.activeGroupIdByWorktree[worktreeId] ?? s.groupsByWorktree[worktreeId]?.[0]?.id ?? null
   )
-  const isActive = useAppStore((s) => s.activeWorktreeId === worktreeId)
+  const followNewTab = useFollowNewTab(worktreeId)
+  // A project never opened has no tab group; Orca's root group (no activation) gives the menu a target.
+  // Made on hover: making it on open re-renders the header row and closes the menu just opened.
+  const ensureGroup = (): void => {
+    if (!groupId) {
+      useAppStore.getState().ensureWorktreeRootGroup(worktreeId)
+    }
+  }
   const tooltip = `${label}'de yeni sekme`
   return (
     <DropdownMenu
       modal={false}
       open={createMenu.newTabMenuOpen}
       onOpenChange={(open) => {
-        // The tab strip's commands act on the active workspace, so the project's main opens first.
+        // Opening the menu keeps the current project; a tab created from it brings its project forward.
+        followNewTab(open)
         if (open) {
-          void activateWorktreeFromSidebar(worktreeId)
+          ensureGroup()
         }
         createMenu.setNewTabMenuOpen(open)
       }}
@@ -87,6 +95,8 @@ function ProjectNewTabMenu({
               onClick={(event) => event.stopPropagation()}
               onKeyDown={stopRepoHeaderKeyboardToggle}
               onPointerDown={handleRepoHeaderActionPointerDown}
+              onPointerEnter={ensureGroup}
+              onFocus={ensureGroup}
             >
               <Plus className="size-3" />
             </Button>
@@ -96,7 +106,7 @@ function ProjectNewTabMenu({
           {tooltip}
         </TooltipContent>
       </Tooltip>
-      {createMenu.newTabMenuOpen && isActive && groupId ? (
+      {createMenu.newTabMenuOpen && groupId ? (
         <ProjectNewTabMenuContent
           worktreeId={worktreeId}
           groupId={groupId}
@@ -106,6 +116,61 @@ function ProjectNewTabMenu({
       ) : null}
     </DropdownMenu>
   )
+}
+
+// Agent launches can take a moment to add their tab after the menu closes.
+const FOLLOW_AFTER_CLOSE_MS = 15_000
+
+/** While armed, the first new tab in the worktree activates it (Orca's own strip never switches project). */
+function useFollowNewTab(worktreeId: string): (menuOpen: boolean) => void {
+  const stop = React.useRef<(() => void) | null>(null)
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const disarm = React.useCallback(() => {
+    stop.current?.()
+    stop.current = null
+    if (timer.current) {
+      clearTimeout(timer.current)
+      timer.current = null
+    }
+  }, [])
+  React.useEffect(() => disarm, [disarm])
+  return React.useCallback(
+    (menuOpen: boolean) => {
+      if (menuOpen) {
+        disarm()
+        const tabIds = (s: ReturnType<typeof useAppStore.getState>): string[] =>
+          (s.unifiedTabsByWorktree[worktreeId] ?? []).map((t) => t.id)
+        const known = new Set(tabIds(useAppStore.getState()))
+        stop.current = useAppStore.subscribe((s) => {
+          if (!tabIds(s).some((id) => !known.has(id))) {
+            return
+          }
+          disarm()
+          if (s.activeWorktreeId !== worktreeId) {
+            void activateWorktreeFromSidebar(worktreeId)
+          }
+        })
+        return
+      }
+      if (stop.current && !timer.current) {
+        timer.current = setTimeout(disarm, FOLLOW_AFTER_CLOSE_MS)
+      }
+    },
+    [worktreeId, disarm]
+  )
+}
+
+/** Orca's browser and markdown creators act on the active workspace, so those bring the project forward first. */
+function inProject<A extends unknown[], R>(
+  worktreeId: string,
+  run: (...args: A) => R
+): (...args: A) => R {
+  return (...args) => {
+    if (useAppStore.getState().activeWorktreeId !== worktreeId) {
+      void activateWorktreeFromSidebar(worktreeId)
+    }
+    return run(...args)
+  }
 }
 
 const noop = (): void => {}
@@ -148,10 +213,10 @@ function ProjectNewTabMenuContent({
     worktreeId,
     onNewTerminalTab: commands.newTerminalTab,
     onNewTerminalWithShell: commands.newTerminalWithShell,
-    onNewBrowserTab: commands.newBrowserTab,
+    onNewBrowserTab: inProject(worktreeId, commands.newBrowserTab),
     onNewSimulatorTab: commands.newSimulatorTab,
     onOpenEntry: commands.openEntry,
-    onNewFileTab: commands.newFileTab
+    onNewFileTab: inProject(worktreeId, commands.newFileTab)
   }
   return (
     <TabBarNewTabMenuContent
