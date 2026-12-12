@@ -32,6 +32,7 @@ import { ShortcutRecorderButton } from '../../settings/shortcuts/ShortcutRecorde
 import { useKeybindingActionEditor } from '../../settings/shortcuts/use-keybinding-action-editor'
 import type { KeybindingActionId, KeybindingInput } from '../../../../../shared/keybindings/types'
 import type { TabBarCreateRowItem } from './tab-bar-create-row-item'
+import { CustomizerFooterItems } from '../../../../../custom/tab-create-menu/CustomizerFooterItems' // CUSTOM-HOOK: tab-create-menu
 
 const HIDDEN_DIVIDER_ID = 'create-row:hidden'
 
@@ -158,6 +159,7 @@ export function TabBarCreateRowCustomizer({
           <DropdownMenuSubTrigger
             variant="header-chip"
             hideChevron
+            className="hidden" // CUSTOM-HOOK: tab-create-menu (actions sit in the list below)
             aria-label={t('tabBar.createRow.moreOptions', 'More options')}
           >
             <MoreVertical className="size-3.5" />
@@ -195,6 +197,7 @@ export function TabBarCreateRowCustomizer({
           {hidden.map((item) => renderRow(item, false))}
         </SortableContext>
       </DndContext>
+      <CustomizerFooterItems onReset={onReset} onOpenShortcutSettings={onOpenShortcutSettings} />
     </>
   )
 }
