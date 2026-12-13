@@ -53,6 +53,7 @@ import {
 } from './claude-account-card-sign-in'
 import { useClaudeResetSlots } from './claude-reset-slots'
 import { appStoreActions } from '@/store/actions'
+import { ClaudeChromeNote } from '../../../../../custom/claude-chrome/ClaudeChromeNote' // CUSTOM-HOOK: claude-chrome-follow
 
 const EMPTY_CLAUDE_ACCOUNTS = emptyClaudeAccountsState()
 
@@ -390,6 +391,11 @@ export function ClaudeSwitcherForOwner({
       open={open}
       onOpenChange={handleOpenChange}
     >
+      {
+        chatAction || hasActiveRuntimeEnvironment ? null : (
+          <ClaudeChromeNote />
+        ) /* CUSTOM-HOOK: claude-chrome-follow */
+      }
       {/* Why: until the host lists its accounts, the empty roster's only row would claim "System default". */}
       {rosterKnown ? (
         <AccountSwitchSection

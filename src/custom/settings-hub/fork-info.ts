@@ -1,4 +1,6 @@
 export type ForkBuildInfo = {
+  /** Fork build number: counts every build-local.sh run (record: ~/.local/state/orca-fork/builds/<n>.txt). */
+  build?: number
   branch?: string
   commit?: string
   /** Commits on upstream/main the build does not have, per the last fetch before building. */

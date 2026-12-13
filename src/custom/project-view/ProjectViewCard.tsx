@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 import type { VirtualItem } from '@tanstack/react-virtual'
-import { SquareTerminal, X } from 'lucide-react'
+import { ArrowUpRight, SquareTerminal, X } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store/index'
 import { useProjectRowSizeVars } from './project-row-size'
@@ -139,12 +139,8 @@ function Region({
           <WorktreeTerminals key={id} worktreeId={id} />
         ))}
         {hasPages ? (
-          <div
-            className={cn(
-              'flex flex-col gap-px',
-              hasTerminals && 'mt-1 border-t border-worktree-sidebar-border pt-1'
-            )}
-          >
+          <div className="flex flex-col gap-px">
+            {hasTerminals ? <PagesDivider /> : null}
             {ids.map((id) => (
               <WorktreePages key={id} worktreeId={id} />
             ))}
@@ -152,6 +148,20 @@ function Region({
         ) : null}
       </div>
     </div>
+  )
+}
+
+/** Terminals above, pages below: a dashed rule between them. */
+function PagesDivider(): React.JSX.Element {
+  return (
+    <div
+      className="mx-1.5 my-1.5 h-px"
+      role="separator"
+      style={{
+        backgroundImage:
+          'repeating-linear-gradient(to right, color-mix(in srgb, var(--foreground) 28%, transparent) 0 4px, transparent 4px 7px)'
+      }}
+    />
   )
 }
 
@@ -412,6 +422,7 @@ function PageRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.J
         >
           {getBrowserTabLabel(page, t)}
         </span>
+        <ArrowUpRight className="size-[13px] shrink-0 text-muted-foreground group-hover/pv-row:hidden" />
       </div>
     </RowShell>
   )

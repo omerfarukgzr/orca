@@ -19,6 +19,7 @@ import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
+import { ForkBuildChip } from '../../../../custom/fork-build/ForkBuildChip' // CUSTOM-HOOK: fork-build-chip
 
 const PetStatusSegment = lazyWithRetry(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -151,6 +152,8 @@ export function StatusBarSurface({
       <WorkspaceCleanupStatusChip />
       <StatusBarAttentionPill />
 
+      {/* CUSTOM-HOOK: fork-build-chip */}
+      <ForkBuildChip />
       <StatusBarVisibilityMenu controller={controller} />
     </div>
   )

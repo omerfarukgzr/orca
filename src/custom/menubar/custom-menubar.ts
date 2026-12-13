@@ -1,6 +1,5 @@
 import { Tray } from 'electron'
 import type { NativeSettingsProjection } from '../../main/core-desktop/native-settings-projection'
-import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { deferAppKitSceneMutation } from '../../main/window/desktop-integration/appkit-scene-mutation'
 import {
   openSettingsFromSystemMenu,
@@ -18,20 +17,9 @@ import {
   type MenubarSnapshot
 } from './menubar-snapshot'
 import { menuBarImage } from './tray-image'
-import { CUSTOM_FEATURES_SETTING, isCustomFeatureEnabled } from '../features'
+import { isCustomMenuBarEnabled, touchesMenuBarOwner } from './menubar-owner'
 
-/** Renderer toggle writes this key next to Orca's own `showMenuBarIcon` (off while ours is on). */
-export const CUSTOM_MENU_BAR_SETTING = 'customMenuBar'
-
-/** Never next to Orca's own icon: if that one is switched back on, ours steps aside. */
-export function isCustomMenuBarEnabled(settings: Readonly<GlobalSettings>): boolean {
-  const value: unknown = Reflect.get(settings, CUSTOM_MENU_BAR_SETTING)
-  return (
-    value === true &&
-    settings.showMenuBarIcon === false &&
-    isCustomFeatureEnabled('custom-menubar', settings)
-  )
-}
+export { CUSTOM_MENU_BAR_SETTING, isCustomMenuBarEnabled } from './menubar-owner'
 
 // One small read of the renderer's store; cheap enough to poll for the dot and the open panel.
 const POLL_MS = 2000
@@ -206,11 +194,7 @@ export function startCustomMenuBar(settings: NativeSettingsProjection): void {
     if ('terminalFontSize' in updates && tray) {
       panel.refresh(readState())
     }
-    if (
-      CUSTOM_MENU_BAR_SETTING in updates ||
-      'showMenuBarIcon' in updates ||
-      CUSTOM_FEATURES_SETTING in updates
-    ) {
+    if (touchesMenuBarOwner(updates)) {
       apply(isCustomMenuBarEnabled(current))
     }
   })

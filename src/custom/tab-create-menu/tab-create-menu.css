@@ -1,0 +1,4 @@
+/* Orca's ⋮ (reset order, all shortcuts) hides while the "tab-create-menu" switch shows them as plain rows. */
+.custom-feature-tab-create-menu .custom-tab-create-more {
+  display: none;
+}

@@ -5,6 +5,7 @@ import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-t
 import { captureNativeChatComposerFocusIntent } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { createNonSecureContextUuid } from '../../shared/identifiers/non-secure-context-uuid'
 import { isCustomFeatureEnabled } from '../features'
+import { customLog } from '../event-log/custom-log'
 
 /** Yeni Claude sekmesini verilen panelde (yoksa çalışma alanının etkin panelinde) açar. */
 export function launchClaudeTab(worktreeId: string, groupId?: string): void {
@@ -44,6 +45,11 @@ export function handleTabPlusCmdPointerDown(
   }
   event.preventDefault()
   event.stopPropagation()
+  customLog('cmd-click-plus', 'tab plus', {
+    worktreeId,
+    groupId,
+    opens: state.activeTabType === 'browser' ? 'browser' : 'claude'
+  })
   if (state.activeTabType === 'browser') {
     if (ensureClientCreationActionAllowed(worktreeId, 'managed-browser')) {
       openBrowser()

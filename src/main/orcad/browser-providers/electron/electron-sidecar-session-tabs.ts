@@ -76,6 +76,8 @@ export function sidecarTabMetaPatch(raw: Record<string, unknown>): ElectronSidec
 export const SIDECAR_CREATE_STRIPPED_KEYS = [
   'split',
   'splitFromTabId',
+  'callerTabId', // CUSTOM-HOOK: agent-tab-in-caller-group
+  'worktreeFromCwd',
   'targetGroupId',
   'afterTabId',
   'browserTabId',

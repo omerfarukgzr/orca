@@ -1,5 +1,6 @@
 import { makeClaudeNotice, type ClaudeNoticeInput } from './claude-notice'
 import { getCustomFeatureNumber, isCustomFeatureEnabled } from './features'
+import { customLog } from './event-log/custom-log'
 
 function clipAtWord(raw: string, maxLen: number): string {
   const firstLine = raw
@@ -35,12 +36,14 @@ export function formatCustomNotification<T extends { title: string; body: string
   const notice =
     request && isCustomFeatureEnabled('claude-notice') ? makeClaudeNotice(request) : null
   if (notice) {
+    customLog('claude-notice', 'notification', { title: notice.title })
     // Electron shows `subtitle` on macOS; the notice has its own limits, so short-notifications skips it.
     return { ...options, ...notice }
   }
   if (!isCustomFeatureEnabled('short-notifications')) {
     return options
   }
+  customLog('short-notifications', 'notification', { title: options.title.slice(0, 60) })
   return {
     ...options,
     title: clipAtWord(options.title, getCustomFeatureNumber('short-notifications', 'titleMax')),

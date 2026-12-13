@@ -23,15 +23,22 @@ import { getRepoHeaderCreateState } from '@/components/sidebar/worktree-list/row
 import { useRepoSshGate } from '@/lib/workspace/catalog/use-repo-ssh-gate'
 import { activateWorktreeFromSidebar } from '@/lib/workspace/activation/sidebar-worktree-activation'
 import { RepoHeaderCreateWorkspaceButton } from '@/components/sidebar/worktree-list/rows/repo-header-project-actions'
+import { isCustomFeatureEnabled } from '../features'
 import { isProjectViewEnabled } from './project-view-model'
 import { selectMainWorktree } from './ProjectHeaderShell'
+import {
+  isProjectPlusCmdClick,
+  openClaudeInWorktree
+} from '../cmd-click-plus/project-plus-cmd-click'
 
 /** Project header "+" (SectionHeader hook, in place of Orca's): the tab strip's new-tab menu for the project's main, Orca's worktree create last. */
 export function ProjectNewTabButton(
   props: React.ComponentProps<typeof RepoHeaderCreateWorkspaceButton>
 ): React.JSX.Element {
   const { repo, label, pinHost = false, hostLocalized = false, onCreateForRepo } = props
-  const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
+  const enabled = useAppStore(
+    (s) => isProjectViewEnabled(s.settings) && isCustomFeatureEnabled('project-new-tab', s.settings)
+  )
   const sshGate = useRepoSshGate(repo)
   const { disabled } = getRepoHeaderCreateState({ repo, label, sshGate })
   const mainId = useAppStore((s) => (enabled ? (selectMainWorktree(s, repo.id)?.id ?? null) : null))
@@ -94,7 +101,16 @@ function ProjectNewTabMenu({
               aria-label={tooltip}
               onClick={(event) => event.stopPropagation()}
               onKeyDown={stopRepoHeaderKeyboardToggle}
-              onPointerDown={handleRepoHeaderActionPointerDown}
+              onPointerDown={(event) => {
+                // ⌘+tık: menü açılmaz (Radix pointerdown'da açar), main'de yeni Claude sekmesi açılır.
+                if (isProjectPlusCmdClick(event)) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  openClaudeInWorktree(worktreeId)
+                  return
+                }
+                handleRepoHeaderActionPointerDown(event)
+              }}
               onPointerEnter={ensureGroup}
               onFocus={ensureGroup}
             >

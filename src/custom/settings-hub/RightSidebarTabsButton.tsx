@@ -5,6 +5,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useAppStore } from '@/store/index'
+import { isCustomFeatureEnabled } from '../features'
 import { TabBarCreateRowCustomizer } from '@/components/tab-bar/create-menu/TabBarCreateRowCustomizer'
 import type { TabBarCreateRowItem } from '@/components/tab-bar/create-menu/tab-bar-create-row-item'
 import type { ActivityBarItem } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
@@ -27,8 +28,17 @@ export function nextActivityBarHidden(
   return [...stored.filter((id) => !onPage.has(id)), ...hiddenIds]
 }
 
+/** Off ("right-sidebar-tabs" in Kişisel): no customizer, so the strip's context menu keeps Orca's own rows. */
+export function RightSidebarTabsButton(props: {
+  items: ActivityBarItem[]
+  isBotPage?: boolean
+}): React.JSX.Element | null {
+  const enabled = useAppStore((s) => isCustomFeatureEnabled('right-sidebar-tabs', s.settings))
+  return enabled ? <RightSidebarTabsCustomizer {...props} /> : null
+}
+
 /** The + menu's customizer for the sidebar's own tabs, anchored at the strip's right edge and opened from its context menu. */
-export function RightSidebarTabsButton({
+function RightSidebarTabsCustomizer({
   items,
   isBotPage = false
 }: {

@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
+import { isCustomFeatureEnabled } from '../features'
 import { isProjectViewEnabled } from './project-view-model'
 
 const SETTING = 'customProjectRowTextPx'
@@ -10,6 +11,9 @@ const MAX = 18
 const DEFAULT = 13
 
 function readSize(settings: unknown): number {
+  if (!isCustomFeatureEnabled('project-row-size', settings as object | null | undefined)) {
+    return DEFAULT
+  }
   const raw = settings == null ? undefined : Reflect.get(settings as object, SETTING)
   return typeof raw === 'number' && raw >= MIN && raw <= MAX ? raw : DEFAULT
 }
@@ -54,7 +58,7 @@ function save(size: number): void {
 /** "Satır boyu − 13 +" in the sidebar's options menu; only with the project view. */
 export function ProjectRowSizeOption(): React.JSX.Element | null {
   const settings = useAppStore((s) => s.settings)
-  if (!isProjectViewEnabled(settings)) {
+  if (!isProjectViewEnabled(settings) || !isCustomFeatureEnabled('project-row-size', settings)) {
     return null
   }
   const size = readSize(settings)

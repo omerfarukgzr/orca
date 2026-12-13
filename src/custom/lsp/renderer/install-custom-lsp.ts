@@ -11,6 +11,10 @@ import { navigateBack, navigateForward, recordJumpOrigin } from './lsp-navigatio
 import { showUsagesPopup } from './UsagesPopup'
 import { showUsagesPanel } from './UsagesPanel'
 import { installLspEditorActions } from './lsp-editor-actions'
+import { installLspWarmup } from './lsp-warmup'
+import { claimCustomLspLanguages } from './custom-lsp-owner'
+import { LSP_PREVIEW_SCHEME, targetUri } from './lsp-preview-models'
+import { logDefinitionClick } from './lsp-click-log'
 
 const LANGUAGES = ['go', 'typescript', 'javascript']
 const CLICK_WINDOW_MS = 1500
@@ -35,6 +39,9 @@ function bridge(): CustomLspBridge | null {
 export function modelFilePath(uri: Monaco.Uri): string | null {
   if (uri.scheme === 'file') {
     return uri.fsPath
+  }
+  if (uri.scheme === LSP_PREVIEW_SCHEME) {
+    return uri.path
   }
   if (uri.scheme === 'vscode-remote' && !uri.authority.endsWith('-unc')) {
     return uri.path
@@ -97,18 +104,6 @@ function toRange(monaco: typeof Monaco, location: CustomLspLocation): Monaco.IRa
     location.endLine + 1,
     location.endCharacter + 1
   )
-}
-
-function uriFor(
-  monaco: typeof Monaco,
-  filePath: string,
-  model: Monaco.editor.ITextModel
-): Monaco.Uri {
-  if (sameFile(filePath, model)) {
-    return model.uri
-  }
-  const open = monaco.editor.getModels().find((candidate) => sameFile(filePath, candidate))
-  return open?.uri ?? monaco.Uri.file(filePath)
 }
 
 function here(editor: Editor, position?: Monaco.IPosition | null): LspTarget | null {
@@ -205,6 +200,7 @@ function consumeClick(model: Monaco.editor.ITextModel, position: Monaco.IPositio
 }
 
 function installEditor(editor: Editor): void {
+  installLspWarmup(editor, LANGUAGES, modelFilePath)
   editor.onMouseDown((event) => {
     const mod = event.event.metaKey || event.event.ctrlKey
     const position = event.target.position
@@ -222,6 +218,7 @@ export function installCustomLsp(monaco: typeof Monaco): void {
   if (!status?.enabled) {
     return
   }
+  claimCustomLspLanguages(LANGUAGES.filter((language) => status.languages.includes(language)))
   if (status.languages.includes('typescript')) {
     // vtsls sees the whole project; Monaco's worker sees only open tabs and would add duplicate or partial results.
     // Mode configuration is read once when TS first loads, so this must run before any TS model exists.
@@ -280,6 +277,9 @@ export function installCustomLsp(monaco: typeof Monaco): void {
             location.endCharacter + 1 >= position.column
         )
         const clicked = locations.length > 0 ? consumeClick(model, position) : null
+        if (clicked) {
+          logDefinitionClick(locations, Boolean(self), sameFile(locations[0].filePath, model))
+        }
         if (clicked && self) {
           // ⌘-click on a declaration lists its usages instead of jumping to itself, as JetBrains does.
           void showUsages(clicked, 'popup', position)
@@ -290,7 +290,7 @@ export function installCustomLsp(monaco: typeof Monaco): void {
           recordJumpOrigin(origin)
         }
         return locations.map((location) => ({
-          uri: uriFor(monaco, location.filePath, model),
+          uri: targetUri(monaco, location, model, sameFile),
           range: toRange(monaco, location)
         }))
       }

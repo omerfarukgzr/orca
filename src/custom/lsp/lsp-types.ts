@@ -1,7 +1,8 @@
 export const CUSTOM_LSP_CHANNEL = 'orca-custom:lsp'
 export const CUSTOM_LSP_AVAILABLE_CHANNEL = 'orca-custom:lsp-available'
 
-export type CustomLspOp = 'definition' | 'references' | 'hover'
+/** warm: start the server and open the file, so the project is loaded before the first ⌘-click. */
+export type CustomLspOp = 'definition' | 'references' | 'hover' | 'warm'
 
 export type CustomLspRequest = {
   op: CustomLspOp
@@ -21,6 +22,8 @@ export type CustomLspLocation = {
   endLine: number
   endCharacter: number
   preview: string
+  /** Definitions only: source lines from startLine on, for Monaco's ⌘-hover preview of files not open in a tab. */
+  context?: string[]
 }
 
 export type CustomLspResponse =

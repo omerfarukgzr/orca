@@ -6,6 +6,7 @@ import { LspConnection } from './lsp-connection'
 import { goWorkChanged, privateGoWork, type GoWorkCopy } from './lsp-go-workspace'
 import { hoverText, isRecord, toLocations } from './lsp-results'
 import { findBinary, refreshSearchPath, searchPath, widenSearchPathSync } from './lsp-search-path'
+import { customLog } from '../../event-log/custom-log'
 
 type ServerSpec = {
   id: string
@@ -52,6 +53,8 @@ type Server = {
   ready: Promise<void>
   documents: Map<string, OpenDocument>
   activeProgress: Set<string | number>
+  /** True once the server has finished its first load or answered a request. */
+  settled: boolean
   lastUsed: number
   goWork: GoWorkCopy | null
 }
@@ -112,6 +115,7 @@ function startServer(spec: ServerSpec, binary: string, root: string): Server {
     connection,
     documents: new Map(),
     activeProgress: new Set(),
+    settled: false,
     lastUsed: Date.now(),
     goWork,
     ready: Promise.resolve()
@@ -128,6 +132,7 @@ function startServer(spec: ServerSpec, binary: string, root: string): Server {
       server.activeProgress.add(token)
     } else if (params.value.kind === 'end') {
       server.activeProgress.delete(token)
+      server.settled ||= server.activeProgress.size === 0
     }
   })
   const rootUri = pathToFileURL(root).toString()
@@ -224,11 +229,16 @@ export async function handleCustomLspRequest(
   server.lastUsed = Date.now()
   idleSweep ??= setInterval(sweepIdleServers, 5 * 60_000)
   const uri = syncDocument(server, request)
+  if (request.op === 'warm') {
+    return { ok: true }
+  }
   const params = {
     textDocument: { uri },
     position: { line: request.line, character: request.character }
   }
   const indexing = server.activeProgress.size > 0
+  // A cold load of a large workspace takes longer than a normal answer; gopls holds the request until it is done.
+  const timeoutMs = indexing || !server.settled ? 120_000 : 15_000
   try {
     if (request.op === 'hover') {
       return {
@@ -238,14 +248,25 @@ export async function handleCustomLspRequest(
     }
     const result =
       request.op === 'definition'
-        ? await server.connection.request('textDocument/definition', params)
-        : await server.connection.request('textDocument/references', {
-            ...params,
-            context: { includeDeclaration: false }
-          })
-    return { ok: true, locations: toLocations(result), indexing }
+        ? await server.connection.request('textDocument/definition', params, timeoutMs)
+        : await server.connection.request(
+            'textDocument/references',
+            { ...params, context: { includeDeclaration: false } },
+            timeoutMs
+          )
+    server.settled = true
+    const locations = toLocations(result, request.op === 'definition')
+    customLog('lsp', request.op, {
+      language: request.languageId,
+      count: locations.length,
+      otherFiles: locations.filter((location) => location.filePath !== request.filePath).length,
+      ms: Date.now() - server.lastUsed,
+      indexing
+    })
+    return { ok: true, locations, indexing }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
+    customLog('lsp', `${request.op} failed`, { language: request.languageId, message, indexing })
     return message === 'timeout' && indexing
       ? { ok: false, reason: 'indexing' }
       : { ok: false, reason: 'error', message }

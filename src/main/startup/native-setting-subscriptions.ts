@@ -4,6 +4,8 @@ import { writeHttp1CompatibilityMarker } from './network-compatibility/http1-com
 import { syncMacMenuBarIcon } from './main-window/main-window-actions'
 import { startCustomMenuBar } from '../../custom/menubar/custom-menubar' // CUSTOM-HOOK: custom-menubar
 import { setCustomSettingsSource } from '../../custom/features' // CUSTOM-HOOK: settings-hub
+import { followEventLogSettings } from '../../custom/event-log/main' // CUSTOM-HOOK: event-log
+import { isOrcaMenuBarIconShown, touchesMenuBarOwner } from '../../custom/menubar/menubar-owner' // CUSTOM-HOOK: custom-menubar
 
 /** Main's native effects of settings changes: the pre-ready HTTP/1 marker, extensions and menu-bar icon. */
 export function followNativeSettingChanges(
@@ -16,6 +18,7 @@ export function followNativeSettingChanges(
 ): void {
   setCustomSettingsSource(() => nativeSettings.getSettings()) // CUSTOM-HOOK: settings-hub
   startCustomMenuBar(nativeSettings) // CUSTOM-HOOK: custom-menubar
+  followEventLogSettings(nativeSettings) // CUSTOM-HOOK: event-log
   nativeSettings.onSettingsChanged((updates, settings) => {
     if ('electronHttp1CompatibilityMode' in updates) {
       writeHttp1CompatibilityMarker(
@@ -34,8 +37,11 @@ export function followNativeSettingChanges(
     }
     if ('showMenuBarIcon' in updates) {
       options.hangWatchdog?.setMenuBarIconSetting(settings.showMenuBarIcon !== false)
+    }
+    // CUSTOM-HOOK: custom-menubar — Orca's icon comes back while ours is set up but not running.
+    if (touchesMenuBarOwner(updates)) {
       // Store owns settings mutations; sync every menu-bar toggle through this listener.
-      syncMacMenuBarIcon(settings.showMenuBarIcon !== false)
+      syncMacMenuBarIcon(isOrcaMenuBarIconShown(settings))
     }
   })
 }

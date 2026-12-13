@@ -22,7 +22,9 @@ export async function createBrowserTabInRenderer(
   /** Opens a paired server's This-device tab beside this client-hosted page instead of locally. */
   clientHostedSourcePageId?: string,
   /** Layout owner: the tab the page joins, or the tab a new tab follows. */
-  place?: { browserTabId?: string; afterTabId?: string }
+  place?: { browserTabId?: string; afterTabId?: string },
+  /** CUSTOM-HOOK: agent-tab-in-caller-group — the CLI's terminal tab. */
+  caller?: { callerTabId?: string; worktreeFromCwd?: boolean }
 ): Promise<{ browserPageId: string }> {
   const windowId = host.getAuthoritativeWindowId()
   const desktop = getRuntimeDesktopSurface()
@@ -39,7 +41,9 @@ export async function createBrowserTabInRenderer(
     ...(clientHostedSourcePageId ? { clientHostedSourcePageId } : {}),
     ...(split ? { split: split.direction, splitFromTabId: split.fromTabId } : {}),
     ...(place?.browserTabId ? { browserTabId: place.browserTabId } : {}),
-    ...(place?.afterTabId ? { afterTabId: place.afterTabId } : {})
+    ...(place?.afterTabId ? { afterTabId: place.afterTabId } : {}),
+    ...(caller?.callerTabId ? { callerTabId: caller.callerTabId } : {}),
+    ...(caller?.callerTabId && caller.worktreeFromCwd ? { worktreeFromCwd: true } : {})
   }
   const reply = await desktop.requestRenderer<{
     requestId: string

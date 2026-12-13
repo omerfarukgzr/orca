@@ -1,175 +1,22 @@
-// Fork feature registry: one row here makes a card in Settings › Kişisel. Safe for main and renderer.
+// Fork feature switches: reading and writing `customFeatures`. The rows live in feature-catalog.ts.
+
+import { CUSTOM_FEATURES, type CustomFeature } from './feature-catalog'
 
 export const CUSTOM_FEATURES_SETTING = 'customFeatures'
 
-export type CustomFeatureNumber = {
-  key: string
-  label: string
-  default: number
-  min: number
-  max: number
-}
-
-export type CustomFeature = {
-  id: string
-  title: string
-  description: string
-  defaultEnabled: boolean
-  /** 'now': takes effect at once; 'restart': on next Orca launch. */
-  applies: 'now' | 'restart'
-  numbers?: readonly CustomFeatureNumber[]
-  /** mac-only features are hidden elsewhere. */
-  macOnly?: boolean
-}
-
-export const CUSTOM_FEATURES = [
-  {
-    id: 'short-notifications',
-    title: 'Kısa bildirimler',
-    description:
-      'Masaüstü bildiriminin başlığını ve metnini ilk satıra indirip kelime sınırında kısaltır.',
-    defaultEnabled: true,
-    applies: 'now',
-    numbers: [
-      { key: 'titleMax', label: 'Başlık sınırı (karakter)', default: 52, min: 10, max: 200 },
-      { key: 'bodyMax', label: 'Metin sınırı (karakter)', default: 90, min: 10, max: 500 }
-    ]
-  },
-  {
-    id: 'claude-notice',
-    title: 'Cave usulü Claude bildirimi',
-    description:
-      'Claude bitince ya da izin isteyince bildirim Cave’deki gibi gelir: başlıkta proje, altında “✅ Bitti” ya da “✋ İzin bekliyor” ve sekme adı, metinde cevabın sondaki 🔇 satırı.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'quiet-terminal-bell',
-    title: 'Terminal zili bildirim göstermesin',
-    description:
-      'Terminalde zil çalınca (“… içinde zil çaldı”) masaüstü bildirimi gelmez. Ayarlardaki Terminal zili seçeneği açık olsa da geçerlidir.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'claude-account-switch',
-    title: 'Claude hesap geçişi Orca’da',
-    description:
-      'Orca’da bir Claude hesabına basınca Claude Code’un tek girişi o hesaba geçer: açık oturumlar da yeni açılanlar da o hesapla çalışır. Boştaki hesapların girişini Orca yeniler, kullanımları görünür kalır. Orca tarayıcısındaki claude.ai oturumu ve Claude eklentisi de hesabı izler.',
-    defaultEnabled: true,
-    applies: 'now',
-    macOnly: true
-  },
-  {
-    id: 'weekly-usage-headline',
-    title: 'Kullanımda hep haftalık',
-    description:
-      'Alt bar, Kompakt görünüm ve hesap satırları tek sayı olarak hep haftalık kullanımı gösterir; 5 saatlik pencere yalnız ayrıntılarda görünür.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'disable-auto-updater',
-    title: 'Otomatik güncellemeyi kapat',
-    description: 'Orca’nın kendi sürümünü indirip forkun üstüne yazmasını engeller.',
-    defaultEnabled: true,
-    applies: 'restart'
-  },
-  {
-    id: 'custom-menubar',
-    title: 'Özel menü çubuğu',
-    description:
-      'Menü çubuğunda Orca simgesinin yerine bildirimleri, Sesli modu ve Zoom’u gösteren kendi panelimizi koyar.',
-    defaultEnabled: true,
-    applies: 'now',
-    macOnly: true
-  },
-  {
-    id: 'project-view',
-    title: 'Proje görünümü',
-    description:
-      'Sol barda worktree listesi yerine projeleri, terminallerini ve tarayıcı sayfalarını gösterir.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'bottom-panel',
-    title: 'Alt Git paneli',
-    description:
-      'Gizlenen eklenti panellerini alttan açar ve sağ paneldeki yerleşik sekmeleri gizlemeye izin verir.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'lsp',
-    title: 'Kod gezintisi (LSP)',
-    description:
-      'Editörde Go ve TypeScript için tanıma git, kullanımları bul ve üstüne gelince bilgi gösterir (gopls, vtsls).',
-    defaultEnabled: true,
-    applies: 'restart'
-  },
-  {
-    id: 'app-rail-shortcuts',
-    title: 'Ayar kısayolları',
-    description:
-      'Sol ince çubuğa Ayarlar bölümlerini kısayol olarak ekler; çubuğa sağ tıklayıp Özelleştir menüsünden seçilir.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'editor-links',
-    title: 'Editör linkleri Orca’da',
-    description:
-      'Editörde tıklanan http(s) linklerini terminaldeki linkler gibi Orca’nın yönlendirmesinden geçirip projenin tarayıcısında açar.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'jetbrains-file-colors',
-    title: 'JetBrains dosya renkleri',
-    description:
-      'Dosya ağacında, sekmelerde ve kaynak kontrolünde git durumunu harf rozeti olmadan yalnız JetBrains renkleriyle gösterir.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'cmd-t-by-focus',
-    title: '⌘T odağa göre',
-    description:
-      'Tarayıcı sekmesi öndeyken (sayfanın içine tıklanmışken de) ⌘T yeni tarayıcı sekmesi açar; terminalde yeni terminal açmaya devam eder.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'cmd-click-plus',
-    title: '⌘+tık artıda doğrudan açar',
-    description:
-      'Projenin artısına ⌘ ile basınca form açılmadan yeni çalışma alanı açılır ve içinde Claude başlar. Sekme çubuğundaki artıya ⌘ ile basınca menü açılmaz: tarayıcı öndeyse yeni tarayıcı, değilse yeni Claude sekmesi açılır.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'reopen-agent-tab',
-    title: '⌘⇧T ajanı geri getirir',
-    description:
-      'Claude, Gemini ya da Codex çalışan bir sekmeyi kapatıp ⌘⇧T ile geri açınca boş shell yerine aynı konuşma kaldığı yerden açılır.',
-    defaultEnabled: true,
-    applies: 'now'
-  },
-  {
-    id: 'file-icon-size',
-    title: 'Büyük dosya ikonları',
-    description:
-      'Simge teması seçiliyken dosya ağacındaki ikonları 12 piksel yerine verilen boyutta çizer. Yerleşik ikonlar değişmez.',
-    defaultEnabled: true,
-    applies: 'now',
-    numbers: [{ key: 'px', label: 'İkon boyutu (piksel)', default: 16, min: 12, max: 20 }]
-  }
-] as const satisfies readonly CustomFeature[]
+export {
+  CUSTOM_FEATURE_GROUPS,
+  CUSTOM_FEATURES,
+  type CustomFeature,
+  type CustomFeatureGroup,
+  type CustomFeatureNumber
+} from './feature-catalog'
 
 export type CustomFeatureId = (typeof CUSTOM_FEATURES)[number]['id']
 
 export type CustomFeatureState = {
+  /** "Hepsini kapat": every feature but the keepInSafeMode ones reads as off; each switch keeps its own value. */
+  allOff?: boolean
   enabled?: Partial<Record<string, boolean>>
   numbers?: Partial<Record<string, number>>
 }
@@ -200,8 +47,25 @@ export function isCustomFeatureEnabled(
   id: CustomFeatureId,
   settings: SettingsLike = settingsSource?.()
 ): boolean {
-  const value = readCustomFeatureState(settings).enabled?.[id]
+  const state = readCustomFeatureState(settings)
+  const feature = getCustomFeature(id)
+  if (state.allOff === true && !feature.keepInSafeMode) {
+    return false
+  }
+  if (feature.requires && !isCustomFeatureEnabled(feature.requires as CustomFeatureId, settings)) {
+    return false
+  }
+  return isOwnSwitchOn(id, state)
+}
+
+/** The feature's own switch, ignoring "Hepsini kapat" and the feature it requires. */
+export function isOwnSwitchOn(id: CustomFeatureId, state: CustomFeatureState): boolean {
+  const value = state.enabled?.[id]
   return typeof value === 'boolean' ? value : getCustomFeature(id).defaultEnabled
+}
+
+export function isCustomSafeMode(settings: SettingsLike = settingsSource?.()): boolean {
+  return readCustomFeatureState(settings).allOff === true
 }
 
 /** Main without a registered store (tests, tools) keeps upstream's updater. */
@@ -229,9 +93,13 @@ export function nextCustomFeatureState(
   settings: SettingsLike,
   change:
     | { enabled: { id: CustomFeatureId; value: boolean } }
+    | { allOff: boolean }
     | { number: { id: CustomFeatureId; key: string; value: number } }
 ): CustomFeatureState {
   const current = readCustomFeatureState(settings)
+  if ('allOff' in change) {
+    return { ...current, allOff: change.allOff }
+  }
   if ('enabled' in change) {
     return {
       ...current,

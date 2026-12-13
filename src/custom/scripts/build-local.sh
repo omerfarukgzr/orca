@@ -22,6 +22,28 @@ export ORCA_FORK_ARCH="${ORCA_FORK_ARCH:-arm64}"
 export pnpm_config_pm_on_fail=ignore
 # Upstream bazen worker boyut sınırını birkaç KB aşıyor; yalnız yerel derlemede %10 pay.
 export ORCA_LOCAL_BUDGET_SLACK="${ORCA_LOCAL_BUDGET_SLACK:-1.1}"
+# Fork build number: one more on every run, shown at the bottom right of Orca's status bar.
+# builds/<n>.txt keeps what went into that build, so "#14'te ne vardı" has an answer.
+STATE_DIR="$HOME/.local/state/orca-fork"
+mkdir -p "$STATE_DIR/builds"
+BUILD_NUMBER=$(( $(cat "$STATE_DIR/build-number" 2>/dev/null || echo 0) + 1 ))
+echo "$BUILD_NUMBER" > "$STATE_DIR/build-number"
+export ORCA_FORK_BUILD="$BUILD_NUMBER"
+# A failed build gives its number back, so the numbers count only packages that exist.
+trap 'echo $((BUILD_NUMBER - 1)) > "$STATE_DIR/build-number"; rm -f "$STATE_DIR/builds/$BUILD_NUMBER.txt"' ERR
+{
+  echo "derleme #$BUILD_NUMBER  $(date '+%Y-%m-%d %H:%M')"
+  echo "dal $(git rev-parse --abbrev-ref HEAD)  commit $(git rev-parse --short HEAD)"
+  echo
+  echo "== son commit'ler"
+  git log --oneline -10
+  echo
+  echo "== commit edilmemiş değişiklikler"
+  git status --short
+  echo
+  git diff HEAD --stat | tail -1
+} > "$STATE_DIR/builds/$BUILD_NUMBER.txt"
+echo "=== Fork derleme numarası: #$BUILD_NUMBER ($STATE_DIR/builds/$BUILD_NUMBER.txt) ==="
 export VITE_ORCA_FORK_INFO="$(bash src/custom/scripts/fork-info-env.sh)"
 echo "=== Fork bilgisi: $VITE_ORCA_FORK_INFO ==="
 export PATH="$HOME/.cargo/bin:$PATH"

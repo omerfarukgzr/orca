@@ -21,6 +21,19 @@ export function projectViewToggleUpdates(settings: object): Record<string, unkno
   }
 }
 
+/** "Hepsini kapat" stops the project view but keeps its switch: links go back to the user's choice while it is on. */
+export function projectViewLinkUpdates(
+  settings: object,
+  running: boolean
+): Record<string, unknown> {
+  return running
+    ? {
+        [SAVED_OPEN_LINKS_SETTING]: Reflect.get(settings, 'openLinksInApp') === true,
+        openLinksInApp: true
+      }
+    : { openLinksInApp: Reflect.get(settings, SAVED_OPEN_LINKS_SETTING) === true }
+}
+
 export function isProjectViewEnabled(settings: object | null | undefined): boolean {
   return (
     settings != null &&

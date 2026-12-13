@@ -25,6 +25,23 @@ import {
   writeOAuthAccount
 } from './claude-login-store'
 import { isCustomFeatureEnabled } from './features'
+import { customLog } from './event-log/custom-log'
+
+// The Chrome step needs Electron, but this file is also bundled into the plain-Node daemon: the
+// Electron main process plugs it in (main-process-ipc-bootstrap.ts), so no import reaches it from here.
+export type ClaudeChromeFollower = {
+  install: (active: () => string | null) => void
+  follow: () => void
+}
+let chromeFollower: ClaudeChromeFollower | null = null
+let activeForChrome: (() => string | null) | null = null
+
+export function setClaudeChromeFollower(follower: ClaudeChromeFollower): void {
+  chromeFollower = follower
+  if (activeForChrome) {
+    follower.install(activeForChrome)
+  }
+}
 
 // Orca switches Claude Code's one login itself: the picked account's token goes into the main login
 // (`Claude Code-credentials` + `~/.claude.json`), which every session reads, so open sessions and new
@@ -257,18 +274,28 @@ export function installClaudeAccountSwitch(
   if (process.platform !== 'darwin') {
     return
   }
+  activeForChrome = activeClaudeAccountUuid
+  chromeFollower?.install(activeClaudeAccountUuid)
   const selectForTarget: Select = claudeAccounts.selectAccountForTarget.bind(claudeAccounts)
   const selectHost = claudeAccounts.selectAccount.bind(claudeAccounts)
   const ours = (accountId: string | null, target?: ClaudeAccountSelectionTarget): boolean =>
     accountId !== null && (!target || target.runtime === 'host') && enabled()
+  const switchLogged = (accountId: string) => {
+    customLog('claude-account-switch', 'switch account', { accountId })
+    const switched = serialized(() =>
+      switchTo(claudeAccounts, rateLimits, selectForTarget, accountId)
+    )
+    // Chrome follows in the background; Claude Code's switch never waits for it.
+    void switched.then(
+      () => chromeFollower?.follow(),
+      () => {}
+    )
+    return switched
+  }
   claudeAccounts.selectAccountForTarget = (accountId, target) =>
-    ours(accountId, target)
-      ? serialized(() => switchTo(claudeAccounts, rateLimits, selectForTarget, accountId!))
-      : selectForTarget(accountId, target)
+    ours(accountId, target) ? switchLogged(accountId!) : selectForTarget(accountId, target)
   claudeAccounts.selectAccount = (accountId) =>
-    ours(accountId)
-      ? serialized(() => switchTo(claudeAccounts, rateLimits, selectForTarget, accountId!))
-      : selectHost(accountId)
+    ours(accountId) ? switchLogged(accountId!) : selectHost(accountId)
 
   const tick = (): void => {
     if (!enabled()) {

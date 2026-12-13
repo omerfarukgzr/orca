@@ -22,6 +22,9 @@ export const BrowserTabCreateParams = lazyZodSchema(() =>
     split: z.enum(BROWSER_TAB_SPLIT_DIRECTIONS).optional(),
     // The terminal tab the split is placed beside; absent or stale falls back to the active pane.
     splitFromTabId: OptionalString,
+    // CUSTOM-HOOK: agent-tab-in-caller-group — the terminal tab that ran the command (ORCA_TAB_ID).
+    callerTabId: OptionalString,
+    worktreeFromCwd: z.boolean().optional(),
     // Layout owner: the server tab the page joins, else the one a new tab follows. Older hosts drop both.
     browserTabId: OptionalString,
     afterTabId: OptionalString

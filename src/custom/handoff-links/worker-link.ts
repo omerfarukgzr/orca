@@ -2,6 +2,8 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { isCustomFeatureEnabled } from '../features'
+import { customLog } from '../event-log/custom-log'
 import { HANDOFF_LINKS_FILE } from './handoff-links-types'
 
 const file = (): string => join(homedir(), HANDOFF_LINKS_FILE)
@@ -34,15 +36,21 @@ export async function linkWorkerTabToCreator(
   creatorHandle: string | null | undefined,
   showTerminal: (handle: string) => Promise<{ tabId?: string }>
 ): Promise<void> {
-  if (!childTabId || !creatorHandle) {
+  if (!childTabId || !creatorHandle || !isCustomFeatureEnabled('handoff-links')) {
     return
   }
   try {
     const parent = (await showTerminal(creatorHandle)).tabId
     if (parent) {
+      customLog('handoff-links', 'worker tab linked', { child: childTabId, parent })
       recordHandoffLink(childTabId, parent)
     }
   } catch {
     // A chat creator or a gone terminal has no tab to hang under; orca-devret --bagla still can.
   }
+}
+
+/** The worker tab's title: the Task's own with the feature on, Orca's worker-<task> otherwise. */
+export function handoffTaskTitle(title: string | null | undefined): string | undefined {
+  return title && isCustomFeatureEnabled('handoff-links') ? title : undefined
 }

@@ -1,7 +1,10 @@
 import type { RuntimeTerminalCreate } from '../../../../../../../../shared/terminal/runtime/runtime-terminal-create-contract'
 import type { AgentLaunchPreferences } from '../../../../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { TuiAgent } from '../../../../../../../../shared/agent-launch/catalog/tui-agent'
-import { linkWorkerTabToCreator } from '../../../../../../../../custom/handoff-links/worker-link' // CUSTOM-HOOK: handoff-links
+import {
+  handoffTaskTitle,
+  linkWorkerTabToCreator
+} from '../../../../../../../../custom/handoff-links/worker-link' // CUSTOM-HOOK: handoff-links
 import { workerTabPerson } from '../../../../../../../bots/team-share/chat-tab-person'
 import type { AgentLaunchSurfaceFactory } from '../../../../../../../agent-launch/agent-launch-surface-factories'
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
@@ -76,7 +79,7 @@ export function workerSurfaceFactory(
         ...(startupPrompt ? { startupPrompt } : {}),
         ...(onStartupPromptCarry ? { onStartupPromptCarry } : {}),
         taskId: args.taskId,
-        title: args.db.getTask(args.taskId)?.task_title ?? undefined, // CUSTOM-HOOK: handoff-links
+        title: handoffTaskTitle(args.db.getTask(args.taskId)?.task_title), // CUSTOM-HOOK: handoff-links
         effects: args.effects,
         person: workerTabPerson(args.runtime.bots.list(), dispatch, worktreeId)
       })

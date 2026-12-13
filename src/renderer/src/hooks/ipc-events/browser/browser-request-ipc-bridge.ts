@@ -16,6 +16,7 @@ import {
 } from './browser-request-workspace-owner'
 import { createClientHostedTabBesideBrowserPage } from '@/lib/browser/palette/open-client-hosted-link-beside-page'
 import { handleBrowserTabCloseRequest } from './browser-tab-close-request'
+import { callerBrowserPlacement } from '../../../../../custom/agent-tab-group/caller-browser-group' // CUSTOM-HOOK: agent-tab-in-caller-group
 
 function pairedServerWorkspaceError(): string {
   return translate(
@@ -93,8 +94,18 @@ export function registerBrowserRequestIpcBridge(unsubs: (() => void)[]): void {
               store.settings?.floatingTerminalEnabled === true))
             ? data.fallbackWorktreeId
             : null
+        // CUSTOM-HOOK: agent-tab-in-caller-group — the terminal that ran the CLI decides, not the screen.
+        const callerPlacement = data.split
+          ? {}
+          : callerBrowserPlacement(
+              store,
+              data.callerTabId,
+              data.worktreeFromCwd ? undefined : data.worktreeId
+            )
         const worktreeId =
+          (data.worktreeFromCwd ? callerPlacement.worktreeId : undefined) ??
           data.worktreeId ??
+          callerPlacement.worktreeId ??
           (data.split ? splitCallerWorktreeId(store, data.splitFromTabId) : undefined) ??
           store.activeWorktreeId ??
           fallbackWorktreeId
@@ -172,6 +183,9 @@ export function registerBrowserRequestIpcBridge(unsubs: (() => void)[]): void {
             : {
                 targetGroupId:
                   browserPaneGroupId ??
+                  (worktreeId === callerPlacement.worktreeId
+                    ? callerPlacement.groupId
+                    : undefined) ??
                   (data.activate ? undefined : activeBrowserUnifiedTab?.groupId)
               }),
           // A split open asked to see the page beside the caller: show it there, keeping focus.

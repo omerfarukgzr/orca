@@ -8,6 +8,7 @@ import {
 import { getNavigationModelContext } from '@/lib/editor/navigation/monaco-navigation-context'
 import { resolveNativeChatHttpLinkRouting } from '@/components/native-chat/links/actions/native-chat-link-target-actions'
 import { isCustomFeatureEnabled } from '../features'
+import { customLog } from '../event-log/custom-log'
 
 function clickedEditorWorktreeId(monaco: typeof Monaco): string | null {
   const editor = monaco.editor.getEditors().find((e) => e.hasTextFocus() || e.hasWidgetFocus())
@@ -32,6 +33,7 @@ export function openEditorHttpLink(monaco: typeof Monaco, resource: Monaco.Uri):
   if (sourceOwner.kind === 'unknown') {
     return false
   }
+  customLog('editor-links', 'open link', { worktreeId, host: resource.authority })
   // Monaco's link gesture is already the direct (Cmd) click, as in the terminal.
   openRoutedHttpLink(url, {
     worktreeId,

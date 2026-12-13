@@ -3,6 +3,7 @@ import { useAppStore } from '@/store/index'
 import type { TabBarItem } from '@/components/tab-bar/model/tab-bar-item-model'
 import { useHandoffLinks } from '../handoff-links/use-handoff-links'
 import type { HandoffLinks } from '../handoff-links/handoff-links-types'
+import { isCustomFeatureEnabled } from '../features'
 import { isProjectViewEnabled } from '../project-view/project-view-model'
 
 /** Followed handoffs shown as a status dot right after a strip item, in strip order. */
@@ -76,7 +77,9 @@ export function useHandoffStripItems(
   activeTabId: string | null | undefined,
   activeTabType: string | undefined
 ): TabBarItem[] {
-  const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
+  const enabled = useAppStore(
+    (s) => isProjectViewEnabled(s.settings) && isCustomFeatureEnabled('handoff-strip', s.settings)
+  )
   const links = useHandoffLinks()
   return useMemo(() => {
     const terminalFront = activeTabType === 'terminal' || activeTabType === 'simulator'

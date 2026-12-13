@@ -1,12 +1,17 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 
-function absolutize(rest: string, root: string): string {
+/** `use` takes only directories, so any relative path counts ("use backend/"); a replace target is a
+ *  directory only when it starts with ./ or ../, otherwise it is a module path. */
+function absolutize(rest: string, root: string, anyRelative = false): string {
   const match = /^(\s*)(?:"([^"]*)"|(\S+))(.*)$/.exec(rest)
   const path = match?.[2] ?? match?.[3]
-  if (!match || !path?.startsWith('.')) {
+  const relative = anyRelative
+    ? !!path && !isAbsolute(path) && !path.startsWith('//')
+    : !!path?.startsWith('.')
+  if (!match || !path || !relative) {
     return rest
   }
   const quote = match[2] === undefined ? '' : '"'
@@ -30,7 +35,7 @@ export function absolutizeGoWork(text: string, root: string): string {
           block = null
           return line
         }
-        return block === 'use' ? absolutize(line, root) : rewriteReplace(line, root)
+        return block === 'use' ? absolutize(line, root, true) : rewriteReplace(line, root)
       }
       const opener = /^(use|replace)\s*\(\s*$/.exec(trimmed)
       if (opener) {
@@ -39,7 +44,7 @@ export function absolutizeGoWork(text: string, root: string): string {
       }
       const single = /^(\s*use\s)(.*)$/.exec(line)
       if (single) {
-        return single[1] + absolutize(single[2], root)
+        return single[1] + absolutize(single[2], root, true)
       }
       return /^\s*replace\s/.test(line) ? rewriteReplace(line, root) : line
     })

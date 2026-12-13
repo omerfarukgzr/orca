@@ -8,6 +8,7 @@ import { RuntimeRpcBinaryRouting } from './runtime-rpc-binary-routing'
 import { classifyRuntimeLongPoll, type RuntimeLongPollClass } from './runtime-rpc-long-poll'
 import { OWNER_RPC_CALLER_SCOPE, type RpcCallerScope } from '../callers/rpc-caller-scope'
 import { LOCAL_CLI_RPC_CALLER } from '../callers/rpc-caller-identity'
+import { logCliRequest } from '../../../../custom/event-log/cli-log'
 
 // Short calls that stop on disconnect without long-poll keepalives or admission slots.
 const DISCONNECT_FORWARDED_METHODS = new Set([
@@ -47,8 +48,9 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
       context?.startKeepalive()
     }
 
+    const startedAt = Date.now()
     try {
-      return await this.dispatcher.dispatch(request, {
+      const response = await this.dispatcher.dispatch(request, {
         signal:
           longPoll ||
           request.method.startsWith('linear.') ||
@@ -63,6 +65,9 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
             ? this.ownerPairingAdmin()
             : undefined
       })
+      // CUSTOM-HOOK: event-log — one `cli` line per local CLI request (method, caller, target, outcome).
+      logCliRequest(request.method, request.params, response, Date.now() - startedAt)
+      return response
     } finally {
       this.releaseLongPoll(longPoll)
     }

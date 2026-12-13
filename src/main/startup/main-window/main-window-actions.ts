@@ -29,6 +29,7 @@ import {
 } from '../../window/activation/focus-existing-window'
 import { isWindowShownAndVisible } from '../../window/visibility/main-window-visibility'
 import { mainProcessState as state } from '../main-process-state'
+import { isOrcaMenuBarIconShown } from '../../../custom/menubar/menubar-owner' // CUSTOM-HOOK: custom-menubar
 import { quitTeardownStartGate } from '../quit/quit-teardown-start-gate'
 import { getDashboardPopoutWindow } from '../../window/dashboard-popout-window'
 import { getWorkspaceSpaceWindow } from '../../window/workspace-space-window'
@@ -281,7 +282,7 @@ export function createSystemTrayDeferred(
     }
     trayCreated = true
     if (process.platform === 'darwin') {
-      syncMacMenuBarIcon(state.store.getSettings().showMenuBarIcon !== false, onCreated)
+      syncMacMenuBarIcon(isOrcaMenuBarIconShown(state.store.getSettings()), onCreated) // CUSTOM-HOOK: custom-menubar
       return
     }
     const options = getSystemTrayOptions()

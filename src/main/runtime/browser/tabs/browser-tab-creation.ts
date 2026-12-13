@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- CUSTOM-HOOK: agent-tab-in-caller-group adds one line to a file upstream keeps at the limit. */
 import { randomUUID } from 'node:crypto'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import {
@@ -84,7 +85,8 @@ export class RuntimeBrowserTabCreation {
   ) {}
 
   async browserTabCreate(
-    requested: BrowserTabCreateRequest,
+    // CUSTOM-HOOK: agent-tab-in-caller-group — callerTabId is the CLI's terminal tab.
+    requested: BrowserTabCreateRequest & { callerTabId?: string; worktreeFromCwd?: boolean },
     caller?: BrowserTabCreateCaller
   ): Promise<{ browserPageId: string }> {
     // A host with no window has no layout to split: its tab opens plain, here or on a paired desktop.
@@ -182,7 +184,8 @@ export class RuntimeBrowserTabCreation {
       // Switch point: a window's page joins, or follows, the tab a paired desktop named.
       ORCA_LAYOUT_OWNER_IS_MAIN
         ? { browserTabId: params.browserTabId, afterTabId: params.afterTabId }
-        : undefined
+        : undefined,
+      { callerTabId: params.callerTabId, worktreeFromCwd: params.worktreeFromCwd }
     )
 
     // Wait for operability, but retain the created id if mounting times out.

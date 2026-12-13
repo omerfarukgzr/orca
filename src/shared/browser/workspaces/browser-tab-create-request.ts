@@ -14,6 +14,10 @@ export type BrowserTabCreateRequest = {
   clientHostedSourcePageId?: string
   split?: BrowserTabSplitDirection
   splitFromTabId?: string
+  /** CUSTOM-HOOK: agent-tab-in-caller-group — the terminal tab whose group the page joins. */
+  callerTabId?: string
+  /** The CLI read `worktreeId` from its folder, not from --worktree: the caller's workspace wins. */
+  worktreeFromCwd?: boolean
   /** Layout owner: an existing tab the page joins; a new tab when the window has no such tab. */
   browserTabId?: string
   /** Layout owner: the tab-bar entry the new tab follows in its group. */

@@ -102,6 +102,10 @@ export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
         worktree,
         profileId,
         ...(split ? { split, ...(callerTabId ? { splitFromTabId: callerTabId } : {}) } : {}),
+        // CUSTOM-HOOK: agent-tab-in-caller-group — the host opens the tab in this terminal's group.
+        ...(callerTabId ? { callerTabId } : {}),
+        // A workspace read from the folder yields to the caller's terminal; --worktree does not.
+        ...(callerTabId && !flags.has('worktree') ? { worktreeFromCwd: true } : {}),
         ...(flags.has('headless') ? { placement: { kind: 'server' } } : {}),
         // A CLI has no screen, so a paired caller's default 'caller' audience would show it nowhere.
         ...(flags.has('focus') ? { activate: true, navigation: 'all' } : {})

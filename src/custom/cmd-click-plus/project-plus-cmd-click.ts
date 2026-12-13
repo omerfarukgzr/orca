@@ -7,6 +7,7 @@ import type { ProjectGroup } from '../../shared/project/groups/project-group-typ
 import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
 import { isCustomFeatureEnabled } from '../features'
+import { customLog } from '../event-log/custom-log'
 import { launchClaudeTab } from './tab-plus-cmd-click'
 
 /** ⌘ basılı sol tık ve özellik açık mı. */
@@ -28,6 +29,7 @@ export function createFolderWorkspaceWithClaude(projectGroup: ProjectGroup): boo
   }
   const state = useAppStore.getState()
   const settings = state.settings
+  customLog('cmd-click-plus', 'folder workspace with claude', { group: projectGroup.id })
   void submitFolderWorkspaceCreate({
     projectGroup,
     name: '',
@@ -59,9 +61,16 @@ export function openClaudeInRepoMainCheckout(repo: Repo): boolean {
     | undefined
   const main = byRepo?.[repo.id]?.find((worktree) => worktree.isMainWorktree)
   if (!main) {
+    customLog('cmd-click-plus', 'no main checkout, form opens', { repo: repo.id })
     return false
   }
-  activateAndRevealWorktree(main.id)
-  launchClaudeTab(main.id)
+  openClaudeInWorktree(main.id)
   return true
+}
+
+/** Çalışma alanını öne getirir ve içinde yeni Claude sekmesi açar. */
+export function openClaudeInWorktree(worktreeId: string): void {
+  customLog('cmd-click-plus', 'claude in worktree', { worktreeId })
+  activateAndRevealWorktree(worktreeId)
+  launchClaudeTab(worktreeId)
 }

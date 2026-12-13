@@ -55,6 +55,7 @@ import {
 } from './main-window/main-window-visual-lifecycle'
 import { installMainWindowWebviewSecurity } from './security/main-window-webview-security'
 import { rectHasVisibleAreaOnAnyDisplay } from './presentation/window-bounds-validation'
+import { restoreBoundsOnOneDisplay } from '../../custom/window-restore-bounds' // CUSTOM-HOOK: window-current-space
 import { installWindowsPathRegistryChangeListener } from '../pty/environment/windows-path-registry-change'
 import { recordAgentSessionRuntimeEnd } from '../runtime/agent-session/records/agent-session-runtime-end-record'
 import { installNativeUnloadCoordinator } from './renderer-relays/native-unload-coordinator'
@@ -94,13 +95,15 @@ export function createMainWindow(
 ): BrowserWindow {
   const rawSavedBounds = nativeSettings?.getUI().windowBounds
   // Reject tiny/off-screen saved bounds so the titlebar stays reachable after display changes.
-  const savedBounds =
+  // CUSTOM-HOOK: window-current-space — bounds straddling two displays are fitted to the one they mostly cover.
+  const savedBounds = restoreBoundsOnOneDisplay(
     rawSavedBounds &&
-    rawSavedBounds.width > MIN_WIDTH &&
-    rawSavedBounds.height > MIN_HEIGHT &&
-    rectHasVisibleAreaOnAnyDisplay(rawSavedBounds, MIN_WIDTH / 2, MIN_HEIGHT / 2)
+      rawSavedBounds.width > MIN_WIDTH &&
+      rawSavedBounds.height > MIN_HEIGHT &&
+      rectHasVisibleAreaOnAnyDisplay(rawSavedBounds, MIN_WIDTH / 2, MIN_HEIGHT / 2)
       ? rawSavedBounds
       : undefined
+  )
   if (rawSavedBounds && !savedBounds) {
     console.warn(
       '[window] Discarding persisted windowBounds and falling back to defaultBounds:',

@@ -2,8 +2,9 @@
  * Terminal underlines (DOM renderer, GPU acceleration off) drawn the way iTerm2 draws them: below the glyphs at the
  * bottom of the cell instead of on the baseline, where xterm.css's plain `text-decoration: underline` cuts through
  * descenders (p, q, g, y). OSC 8 hyperlinks keep xterm's dashed style (.xterm-underline-5), like iTerm2's.
+ * Applies only while the "terminal-look" switch (Kişisel) puts its class on the root.
  */
-.xterm .xterm-rows [class*='xterm-underline-'] {
+.custom-feature-terminal-look .xterm .xterm-rows [class*='xterm-underline-'] {
   text-underline-offset: 0.12em;
   text-decoration-thickness: 1px;
   text-decoration-skip-ink: none;

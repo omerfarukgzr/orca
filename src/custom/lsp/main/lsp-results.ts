@@ -33,9 +33,11 @@ function uriAndRange(item: unknown): { uri: string; range: LspRange } | null {
   return null
 }
 
-function lineCache(): (filePath: string, line: number) => string {
+const CONTEXT_LINES = 24
+
+function fileLines(): (filePath: string) => string[] {
   const files = new Map<string, string[]>()
-  return (filePath, line) => {
+  return (filePath) => {
     let lines = files.get(filePath)
     if (!lines) {
       try {
@@ -46,13 +48,14 @@ function lineCache(): (filePath: string, line: number) => string {
       }
       files.set(filePath, lines)
     }
-    return (lines[line] ?? '').trim().slice(0, 200)
+    return lines
   }
 }
 
-export function toLocations(result: unknown): CustomLspLocation[] {
+/** withContext: attach the lines Monaco's definition hover previews (definition answers only). */
+export function toLocations(result: unknown, withContext = false): CustomLspLocation[] {
   const list: unknown[] = Array.isArray(result) ? result : result ? [result] : []
-  const previewOf = lineCache()
+  const linesOf = fileLines()
   return list.flatMap((item) => {
     const found = uriAndRange(item)
     if (!found?.uri.startsWith('file:')) {
@@ -60,6 +63,7 @@ export function toLocations(result: unknown): CustomLspLocation[] {
     }
     const filePath = fileURLToPath(found.uri)
     const { start, end } = found.range
+    const lines = linesOf(filePath)
     return [
       {
         filePath,
@@ -67,7 +71,10 @@ export function toLocations(result: unknown): CustomLspLocation[] {
         startCharacter: start.character,
         endLine: end.line,
         endCharacter: end.character,
-        preview: previewOf(filePath, start.line)
+        preview: (lines[start.line] ?? '').trim().slice(0, 200),
+        ...(withContext && lines.length > start.line
+          ? { context: lines.slice(start.line, start.line + CONTEXT_LINES) }
+          : {})
       }
     ]
   })

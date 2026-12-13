@@ -7,6 +7,7 @@ import {
   showWindowWithoutStealingFocus
 } from '../activation/foreground-activation-policy'
 import { MIN_HEIGHT, MIN_WIDTH, syncWindowChrome } from './main-window-visual-lifecycle'
+import { showOnCurrentSpace } from '../../../custom/window-current-space' // CUSTOM-HOOK: window-current-space
 
 export type MainWindowStateLifecycle = {
   clearInitialRevealFallbackTimer: () => void
@@ -75,20 +76,28 @@ export function installMainWindowStateLifecycle(args: {
     if (isWindowlessLaunch()) {
       return
     }
-    if (revealInBackground) {
-      // Maximizing a hidden window shows it active; Windows activates on any maximize, so it stays restored there.
-      mainWindow.showInactive()
-      if (savedMaximized && process.platform !== 'win32') {
-        mainWindow.maximize()
-      }
-    } else {
-      if (savedMaximized) {
-        mainWindow.maximize()
-      }
-      showWindowWithoutStealingFocus(mainWindow)
-    }
+    const restoresFullScreen = savedFullScreen && !isBackgroundLaunch() && !revealInBackground
+    // CUSTOM-HOOK: window-current-space — opens on the Space the user is looking at.
+    showOnCurrentSpace(
+      mainWindow,
+      () => {
+        if (revealInBackground) {
+          // Maximizing a hidden window shows it active; Windows activates on any maximize, so it stays restored there.
+          mainWindow.showInactive()
+          if (savedMaximized && process.platform !== 'win32') {
+            mainWindow.maximize()
+          }
+        } else {
+          if (savedMaximized) {
+            mainWindow.maximize()
+          }
+          showWindowWithoutStealingFocus(mainWindow)
+        }
+      },
+      { fullScreen: restoresFullScreen }
+    )
     // Fullscreen needs a shown window; after maximize so leaving it returns there. Background launches must not take a Space.
-    if (savedFullScreen && !isBackgroundLaunch() && !revealInBackground) {
+    if (restoresFullScreen) {
       // macOS drops the request while the window can't take focus (display asleep or locked at an update relaunch).
       if (process.platform !== 'darwin' || mainWindow.isFocused()) {
         mainWindow.setFullScreen(true)

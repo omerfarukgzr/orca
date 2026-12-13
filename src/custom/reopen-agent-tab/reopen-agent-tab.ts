@@ -5,6 +5,7 @@ import { restoreRecentlyClosedTabPosition } from '@/store/slices/tabs/recently-c
 import type { SleepingAgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-resume'
 import type { ClosedTerminalTabSnapshot } from '@/store/terminals/tabs/recently-closed-terminal-tabs'
 import { isCustomFeatureEnabled } from '../features'
+import { customLog } from '../event-log/custom-log'
 import type { launchSleepingAgentSession } from '@/lib/agent-session/resume/sleeping-agent-session-launch'
 
 /** The agent a user-closed tab was running, so ⌘⇧T resumes its conversation instead of a bare shell.
@@ -78,6 +79,7 @@ export function reopenClosedAgentTab(
   if (!record || !launchResume) {
     return false
   }
+  customLog('reopen-agent-tab', 'resume closed agent tab', { worktreeId, agent: record.agent })
   return launchResume(
     { ...record, worktreeId },
     {

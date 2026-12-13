@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from 'react'
+import { useAppStore } from '@/store/index'
+import { isCustomFeatureEnabled } from '../features'
 import type { HandoffLinks } from './handoff-links-types'
+
+const NO_LINKS: HandoffLinks = {}
 
 let links: HandoffLinks = {}
 let started = false
@@ -30,5 +34,7 @@ function subscribe(listener: () => void): () => void {
 
 /** Child tab id → parent tab id, as orca-devret recorded them; follows the file live. */
 export function useHandoffLinks(): HandoffLinks {
-  return useSyncExternalStore(subscribe, () => links)
+  const enabled = useAppStore((s) => isCustomFeatureEnabled('handoff-links', s.settings))
+  const live = useSyncExternalStore(subscribe, () => links)
+  return enabled ? live : NO_LINKS
 }

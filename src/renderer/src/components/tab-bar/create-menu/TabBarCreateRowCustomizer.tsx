@@ -159,7 +159,7 @@ export function TabBarCreateRowCustomizer({
           <DropdownMenuSubTrigger
             variant="header-chip"
             hideChevron
-            className="hidden" // CUSTOM-HOOK: tab-create-menu (actions sit in the list below)
+            className="custom-tab-create-more" // CUSTOM-HOOK: tab-create-menu (hidden while the actions sit in the list below)
             aria-label={t('tabBar.createRow.moreOptions', 'More options')}
           >
             <MoreVertical className="size-3.5" />

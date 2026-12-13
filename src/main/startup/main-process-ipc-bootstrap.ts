@@ -1,6 +1,12 @@
 import { ipcMain } from 'electron'
 import { registerCustomLsp } from '../../custom/lsp/main/register-custom-lsp' // CUSTOM-HOOK: lsp
 import { registerHandoffLinks } from '../../custom/handoff-links/main' // CUSTOM-HOOK: handoff-links
+import { registerEventLog } from '../../custom/event-log/main' // CUSTOM-HOOK: event-log
+import { setClaudeChromeFollower } from '../../custom/claude-account-switch' // CUSTOM-HOOK: claude-chrome-follow
+import {
+  followClaudeChrome,
+  installClaudeChromeFollow
+} from '../../custom/claude-chrome/chrome-session-switch' // CUSTOM-HOOK: claude-chrome-follow
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
 import { logStartupMilestone } from './diagnostics/startup-diagnostics'
 import { mainProcessState as state } from './main-process-state'
@@ -18,6 +24,9 @@ import { subscribeAgentSessionUploadRemoval } from '../native-chat/agent-session
 export function registerMainProcessIpcHandlers(): void {
   registerCustomLsp() // CUSTOM-HOOK: lsp
   registerHandoffLinks() // CUSTOM-HOOK: handoff-links
+  registerEventLog() // CUSTOM-HOOK: event-log
+  // CUSTOM-HOOK: claude-chrome-follow
+  setClaudeChromeFollower({ install: installClaudeChromeFollow, follow: followClaudeChrome })
   ipcMain.handle('app:awaitFirstWindowStartupServices', async () => {
     await Promise.all([
       state.firstWindowStartupServicesReady,

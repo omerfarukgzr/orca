@@ -7,6 +7,7 @@ import type { RegisterExtraProvidersDeps } from './monaco-navigation-providers'
 import type { DefinitionSearchHost } from './symbol-definition-resolver'
 import { formatHoverMarkdownBlocks, resolveSymbolHoverPreview } from './symbol-hover-resolver'
 import { MAX_PARSE_BYTES } from './tree-sitter-runtime'
+import { customLspOwns } from '../../../../../custom/lsp/renderer/custom-lsp-owner' // CUSTOM-HOOK: lsp
 
 export function registerNavigationHover(
   monaco: typeof Monaco,
@@ -19,6 +20,9 @@ export function registerNavigationHover(
     async provideHover(model, position, token) {
       if (token.isCancellationRequested || model.getValueLength() > MAX_PARSE_BYTES) {
         return null
+      }
+      if (customLspOwns(model)) {
+        return null // CUSTOM-HOOK: lsp
       }
       const word = model.getWordAtPosition(position)
       if (!word?.word) {

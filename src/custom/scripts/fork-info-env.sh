@@ -9,5 +9,6 @@ fork="$(git rev-list --count upstream/main..HEAD 2>/dev/null || echo null)"
 dirty=false
 [ -n "$(git status --porcelain)" ] && dirty=true
 built="$(date '+%Y-%m-%d %H:%M')"
-printf '{"branch":"%s","commit":"%s","upstreamAhead":%s,"forkCommits":%s,"dirty":%s,"builtAt":"%s"}\n' \
-  "$branch" "$commit" "$ahead" "$fork" "$dirty" "$built"
+build="${ORCA_FORK_BUILD:-null}"
+printf '{"build":%s,"branch":"%s","commit":"%s","upstreamAhead":%s,"forkCommits":%s,"dirty":%s,"builtAt":"%s"}\n' \
+  "$build" "$branch" "$commit" "$ahead" "$fork" "$dirty" "$built"
