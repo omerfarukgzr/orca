@@ -2,6 +2,10 @@ import { useTranslation } from 'react-i18next'
 import React, { useState } from 'react'
 import { useRepoSshGate } from '@/lib/workspace/catalog/use-repo-ssh-gate'
 import { Ellipsis, Plus } from 'lucide-react'
+import {
+  isProjectPlusCmdClick,
+  openClaudeInRepoMainCheckout
+} from '../../../../../../custom/cmd-click-plus/project-plus-cmd-click' // CUSTOM-HOOK: cmd-click-plus
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { Button } from '@/components/ui/button'
@@ -163,6 +167,10 @@ export const RepoHeaderCreateWorkspaceButton = React.memo(function RepoHeaderCre
             onClick={(event) => {
               event.preventDefault()
               event.stopPropagation()
+              // CUSTOM-HOOK: cmd-click-plus (⌘+tık: main checkout'ta Claude)
+              if (isProjectPlusCmdClick(event) && openClaudeInRepoMainCheckout(repo)) {
+                return
+              }
               onCreateForRepo(repo, { pinHost, hostLocalized })
             }}
           >

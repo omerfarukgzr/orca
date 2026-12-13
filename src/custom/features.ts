@@ -141,6 +141,14 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
+    id: 'cmd-click-plus',
+    title: '⌘+tık artıda doğrudan açar',
+    description:
+      'Projenin artısına ⌘ ile basınca form açılmadan yeni çalışma alanı açılır ve içinde Claude başlar. Sekme çubuğundaki artıya ⌘ ile basınca menü açılmaz: tarayıcı öndeyse yeni tarayıcı, değilse yeni Claude sekmesi açılır.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'reopen-agent-tab',
     title: '⌘⇧T ajanı geri getirir',
     description:

@@ -1,5 +1,9 @@
 import React, { useState } from 'react'
 import { Ellipsis, Plus } from 'lucide-react'
+import {
+  isProjectPlusCmdClick,
+  createFolderWorkspaceWithClaude
+} from '../../../../../../custom/cmd-click-plus/project-plus-cmd-click' // CUSTOM-HOOK: cmd-click-plus
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { Button } from '@/components/ui/button'
@@ -124,6 +128,10 @@ export function ProjectGroupCreateWorkspaceButton({
             event.preventDefault()
             event.stopPropagation()
             if (disabled) {
+              return
+            }
+            // CUSTOM-HOOK: cmd-click-plus (⌘+tık: formsuz yeni çalışma alanı + Claude)
+            if (isProjectPlusCmdClick(event) && createFolderWorkspaceWithClaude(projectGroup)) {
               return
             }
             onCreate(projectGroup)

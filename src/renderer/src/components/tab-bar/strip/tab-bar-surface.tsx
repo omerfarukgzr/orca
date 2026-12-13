@@ -24,6 +24,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { BotGroup } from '../../../../../shared/bots/bot-group'
 import type { TabBarNewTabMenuContentProps } from '../create-menu/TabBarNewTabMenuContent'
 import { PinnedHomeTabSlot } from './PinnedHomeTabSlot'
+import { handleTabPlusCmdPointerDown } from '../../../../../custom/cmd-click-plus/tab-plus-cmd-click' // CUSTOM-HOOK: cmd-click-plus
 import {
   newTabButtonHideClassName,
   type RenderedTabStrip,
@@ -238,6 +239,14 @@ export function renderTabBarSurface(
             data-contextual-tour-target="tab-create-menu"
             onPointerEnter={LazyTabBarNewTabMenuContent.preload}
             onFocus={LazyTabBarNewTabMenuContent.preload}
+            onPointerDown={(event) =>
+              // CUSTOM-HOOK: cmd-click-plus (⌘+tık: tarayıcı öndeyse tarayıcı, değilse Claude)
+              handleTabPlusCmdPointerDown(event, {
+                worktreeId,
+                groupId: resolvedGroupId,
+                openBrowser: props.onNewBrowserTab
+              })
+            }
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
