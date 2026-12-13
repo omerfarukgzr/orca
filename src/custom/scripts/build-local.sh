@@ -26,9 +26,34 @@ export VITE_ORCA_FORK_INFO="$(bash src/custom/scripts/fork-info-env.sh)"
 echo "=== Fork bilgisi: $VITE_ORCA_FORK_INFO ==="
 export PATH="$HOME/.cargo/bin:$PATH"
 
+# Ana uygulama ve içindeki yardımcılar (terminal host, computer use) aynı sertifikayla
+# imzalanmalı. CSC_NAME boşken electron-builder ana uygulamaya "Apple Development",
+# yardımcılara "Apple Distribution" seçiyor; imzalar ayrışınca macOS Tam Disk Erişimi gibi
+# izinleri tutmuyor ve her klasörü ayrı soruyor. Sabit sertifika her yeni pakette aynı
+# designated requirement'ı verir, böylece izinler paketten pakete korunur.
+export CSC_NAME="${CSC_NAME:-omerfarukgezerr857@gmail.com (U5KCXQC6X3)}"
+if ! security find-identity -v -p codesigning | grep -qF "$CSC_NAME"; then
+  echo "HATA: imza sertifikası bulunamadı: $CSC_NAME"
+  exit 1
+fi
+echo "=== İmza sertifikası: $CSC_NAME ==="
+
 if ! command -v cargo >/dev/null 2>&1; then
   echo "HATA: build:mac için Rust (cargo) gerekiyor (orca-terminal-host). Kurulum: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
   exit 1
 fi
 
 pnpm run build:mac
+
+# Paket çıkınca imzaların gerçekten tek sertifikada birleştiğini doğrula.
+APP="dist/mac-${ORCA_FORK_ARCH}/Orca.app"
+leaf() { codesign -dvv "$1" 2>&1 | grep -m1 '^Authority=' || echo "imzasız"; }
+APP_LEAF="$(leaf "$APP")"
+echo "=== İmza kontrolü: $APP_LEAF ==="
+for helper in "$APP"/Contents/Helpers/*.app; do
+  [ -e "$helper" ] || continue
+  if [ "$(leaf "$helper")" != "$APP_LEAF" ]; then
+    echo "HATA: $(basename "$helper") başka sertifikayla imzalı: $(leaf "$helper")"
+    exit 1
+  fi
+done
