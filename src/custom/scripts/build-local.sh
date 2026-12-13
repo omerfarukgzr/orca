@@ -47,7 +47,11 @@ pnpm run build:mac
 
 # Paket çıkınca imzaların gerçekten tek sertifikada birleştiğini doğrula.
 APP="dist/mac-${ORCA_FORK_ARCH}/Orca.app"
-leaf() { codesign -dvv "$1" 2>&1 | grep -m1 '^Authority=' || echo "imzasız"; }
+leaf() {
+  local out
+  out="$(codesign -dvv "$1" 2>&1 || true)"
+  printf '%s\n' "$out" | sed -n 's/^Authority=//p' | head -1
+}
 APP_LEAF="$(leaf "$APP")"
 echo "=== İmza kontrolü: $APP_LEAF ==="
 for helper in "$APP"/Contents/Helpers/*.app; do
