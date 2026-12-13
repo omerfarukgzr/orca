@@ -60,6 +60,16 @@ export function ProjectHeaderTooltip({
   )
 }
 
+/** With the project view on, right-click on a project header opens its main worktree's menu, so
+ * Orca's own project-header menu (RepoHeaderMenuScope) stands aside for that repo. */
+export function orcaHeaderMenuRepo(repo: Repo | undefined | null): Repo | null {
+  const state = useAppStore.getState()
+  if (!repo || (isProjectViewEnabled(state.settings) && selectMainWorktree(state, repo.id))) {
+    return null
+  }
+  return repo
+}
+
 /** The header carries its main worktree's context menu and sleep dimming. */
 function ProjectHeaderShell({
   repo,

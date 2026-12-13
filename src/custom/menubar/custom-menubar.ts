@@ -7,6 +7,7 @@ import {
   showMainWindowFromTray
 } from '../../main/startup/main-window/main-window-actions'
 import { mainProcessState } from '../../main/startup/main-process-state'
+import { mainWindow } from '../../main/window/app-window-registry'
 import { createMenuBarPanel, type PanelState } from './panel-window'
 import type { PanelAction } from './panel-html'
 import { isVoiceModeOn, setVoiceMode } from './voice-mode'
@@ -65,7 +66,7 @@ function applyImage(): void {
 
 /** Runs `window.__orcaCustomMenubar.<call>` in the main window; null while it has no renderer. */
 async function callBridge(call: string): Promise<unknown> {
-  const win = mainProcessState.mainWindow
+  const win = mainWindow()
   if (!win || win.isDestroyed() || win.webContents.isLoading()) {
     return null
   }

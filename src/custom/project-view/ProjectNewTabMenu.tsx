@@ -22,7 +22,11 @@ import {
 import { getRepoHeaderCreateState } from '@/components/sidebar/worktree-list/rows/repo-header-create-state'
 import { useRepoSshGate } from '@/lib/workspace/catalog/use-repo-ssh-gate'
 import { activateWorktreeFromSidebar } from '@/lib/workspace/activation/sidebar-worktree-activation'
-import { RepoHeaderCreateWorkspaceButton } from '@/components/sidebar/worktree-list/rows/repo-header-project-actions'
+import {
+  RepoHeaderCreateWorkspaceButton,
+  RepoHeaderProjectActionsMenu,
+  type RepoHeaderRepoButtons
+} from '@/components/sidebar/worktree-list/rows/repo-header-project-actions'
 import { isCustomFeatureEnabled } from '../features'
 import { isProjectViewEnabled } from './project-view-model'
 import { selectMainWorktree } from './ProjectHeaderShell'
@@ -32,6 +36,32 @@ import {
 } from '../cmd-click-plus/project-plus-cmd-click'
 
 /** Project header "+" (SectionHeader hook, in place of Orca's): the tab strip's new-tab menu for the project's main, Orca's worktree create last. */
+/** Orca's RepoHeaderRepoButtons (⋯ menu + create) with the project view's + in place of create. */
+export function ProjectRepoButtons(
+  props: React.ComponentProps<typeof RepoHeaderRepoButtons>
+): React.JSX.Element {
+  const { repo, hostRepos, label, pinHost, hostLocalized, projectGroups, actions } = props
+  return (
+    <>
+      <RepoHeaderProjectActionsMenu
+        repo={repo}
+        hostRepos={hostRepos}
+        label={label}
+        projectGroups={projectGroups}
+        actions={actions}
+      />
+      <ProjectNewTabButton
+        key={`${repo.executionHostId ?? 'local'}:${repo.connectionId ?? ''}`}
+        repo={repo}
+        label={label}
+        pinHost={pinHost}
+        hostLocalized={hostLocalized}
+        onCreateForRepo={actions.onCreateForRepo}
+      />
+    </>
+  )
+}
+
 export function ProjectNewTabButton(
   props: React.ComponentProps<typeof RepoHeaderCreateWorkspaceButton>
 ): React.JSX.Element {

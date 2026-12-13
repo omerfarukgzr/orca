@@ -23,6 +23,7 @@ import { setBotToolSignInBrowser } from '../../bots/tool-oauth/bot-tool-sign-in-
 import { installProjectViewGuestKeys } from '../../../custom/project-view/main/project-view-guest-keys' // CUSTOM-HOOK: project-view
 import { projectViewUnavailableActions } from '../../../custom/project-view/main/project-view-keybindings' // CUSTOM-HOOK: project-view
 import { startOrcaBrowserClaudeFollow } from '../../../custom/orca-browser-claude-session' // CUSTOM-HOOK: claude-account-switch
+import { createDesktopStatusBarVisibilitySource } from '../../window/window-list/window-status-bar-visibility'
 
 export type DesktopAccountServiceDeps = {
   store: Store
@@ -47,6 +48,7 @@ export async function initializeMainProcessAccountServices(
     codexAccountLifecycle: { onHostSystemDefaultSelected: core.codexSessionMigration.requestRun },
     setClaudeStatusLineListener: (listener) =>
       agentHookServer.setClaudeStatusLineListener(listener),
+    statusBarVisibility: createDesktopStatusBarVisibilitySource(),
     readingsFilePath: join(getCanonicalUserDataPath(), 'orca-usage-readings.json')
   })
   core.rateLimits = services.rateLimits
