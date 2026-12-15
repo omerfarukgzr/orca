@@ -158,6 +158,16 @@ test('closing and going back stay in the project and the layer', async ({
       await strip(page, t1.entity).click()
       await expectFront(page, terminal(main, t1.id))
       await page.evaluate((id) => window.__store!.getState().setActiveWorktree(id), side)
+      // Orca opens an empty worktree's first terminal itself; arriving late it would cover s1.
+      await expect
+        .poll(() =>
+          page.evaluate(
+            (id) => window.__store!.getState().unifiedTabsByWorktree[id]?.length ?? 0,
+            side
+          )
+        )
+        .toBeGreaterThan(0)
+      await page.waitForTimeout(500)
       const s1 = await newTab(page, side)
       await expectFront(page, terminal(side, s1.id))
       await mouse(electronApp, 'back')
