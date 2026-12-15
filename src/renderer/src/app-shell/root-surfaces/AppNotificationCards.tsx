@@ -12,9 +12,9 @@ import { NotificationCardStack } from '../../components/notifications/Notificati
 import { StarNagCard } from '../../components/star-nag/StarNagCard'
 import { WorkspaceCleanupRunCard } from '../../components/workspace-cleanup/removal/run/WorkspaceCleanupRunCard'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { isWorkspaceSidebarVisible } from '../../components/app-rail/app-rail-layout'
 import { OverlayBoundary } from './app-root-surface-boundaries'
 import { useAppStore } from '../../store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 const AgentCliUpdateCard = lazy(() =>
   import('../../components/agent-cli-update/AgentCliUpdateCard').then((module) => ({
@@ -79,9 +79,7 @@ export function AppNotificationCards({
   const mainWindow = isMainWindow()
   // Keep the lazy card chunk unloaded until the main window has CLI update state.
   const cliCard = useAppStore((s) => (mainWindow ? agentCliCardGate(s) : null))
-  const suppressStandardCliToast = useAppStore(
-    (s) => s.statusBarVisible || isWorkspaceSidebarVisible(activeView, s.sidebarOpen, s.settings)
-  )
+  const suppressStandardCliToast = useAppStoreKey('statusBarVisible')
   const mountCliCard = cliCard !== null && (!suppressStandardCliToast || cliCard !== 'standard')
 
   return (

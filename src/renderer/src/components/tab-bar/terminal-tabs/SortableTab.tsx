@@ -10,7 +10,7 @@ import { TabRenameInput } from '../strip/TabRenameInput'
 import { TabHoverCard } from '../strip/TabHoverCard'
 import type { SortableTabProps } from './sortable-tab-props'
 
-import { useAppStore } from '../../../store/index'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { getDropIndicatorClasses, getTabRootStateClasses } from '../strip/drop-indicator'
 import { preventMiddleButtonDefault } from '../strip/middle-button-default-guard'
 import { useSortableTabRename } from './use-sortable-tab-rename'
@@ -84,12 +84,14 @@ export default function SortableTab({
   fork
 }: SortableTabProps): React.JSX.Element {
   const t = useTranslate()
-  const canClose = closable && !isPinned
+  // Middle-click never closes a pinned tab; its × and menu Close ask first.
+  const middleClickCloses = closable && !isPinned
   const naming = useNativeChatNamingFailure(namingFailure)
   // A chat's status and unread rows name it by its conversation's pane address.
   const statusTabId = nativeChat ? chatPaneAddressTabId(nativeChat.sessionId) : tab.id
   // Why: agent-completion unread exists even with terminal-attention off; collapse both sources to one primitive so unrelated tabs don't re-render.
-  const hasUnreadActivity = useAppStore(
+  const hasUnreadActivity = useAppStoreFields(
+    ['unreadTerminalTabs', 'unreadAgentCompletionPanes'],
     (s) =>
       unread ||
       terminalTabHasUnreadActivity({
@@ -234,7 +236,7 @@ export default function SortableTab({
         if (e.button === 1) {
           e.preventDefault()
           e.stopPropagation()
-          if (!canClose) {
+          if (!middleClickCloses) {
             return
           }
           onClose(tab.id)
@@ -302,10 +304,11 @@ export default function SortableTab({
       )}
       {!isEditing && <HandoffTabSlot tabId={tab.id} onActivate={onActivate} />}
       {/* CUSTOM-HOOK: handoff-strip */}
-      {!isEditing && canClose && (
+      {!isEditing && closable && (
         <SortableTabCloseButton
           tabTitle={fork?.markedTitle ?? tabTitle}
           isActive={isActive}
+          isPinned={isPinned}
           onClose={() => onClose(tab.id)}
         />
       )}

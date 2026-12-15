@@ -10,6 +10,7 @@ import {
   Smartphone
 } from 'lucide-react'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
 import { useSetupGuideProgressSnapshot } from '@/components/setup-guide/setup-guide-progress-snapshot'
@@ -67,8 +68,10 @@ export function AppRail({
   const railListState = useAppStore(selectRailListState)
   const { workspacesActive, activityActive, listShowsWorkspaces, activityInbox } =
     decodeRailListState(railListState)
-  const settingsActive = useAppStore((s) => s.activeView === 'settings')
-  const workspaceBoardAvailable = useAppStore((s) => isWorkspaceBoardAvailable(s.settings))
+  const settingsActive = useAppStoreKey('activeView', (activeView) => activeView === 'settings')
+  const workspaceBoardAvailable = useAppStoreKey('settings', (settings) =>
+    isWorkspaceBoardAvailable(settings)
+  )
   const autoHide = useAppStore(selectAppRailAutoHide)
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
@@ -386,21 +389,19 @@ export function AppRail({
               onClick={() => navigateFromRail(() => activateListRailItem(useAppStore, 'activity'))}
             />
           ) : null}
-          {settingsShortcuts.arrange(
+          {settingsShortcuts.arrange(railDestinations, (id) => (
             // CUSTOM-HOOK: app-rail-shortcuts
-            railDestinations.map((id) => (
-              <RailItem key={id} tooltip={destinationLabel(id)}>
-                <AppRailButton
-                  itemId={id}
-                  icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
-                  label={destinationLabel(id)}
-                  active={destinationActive(id)}
-                  tabStop={tabStopItem === id}
-                  onClick={() => activateRailDestination(id)}
-                />
-              </RailItem>
-            ))
-          )}
+            <RailItem key={id} tooltip={destinationLabel(id)}>
+              <AppRailButton
+                itemId={id}
+                icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
+                label={destinationLabel(id)}
+                active={destinationActive(id)}
+                tabStop={tabStopItem === id}
+                onClick={() => activateRailDestination(id)}
+              />
+            </RailItem>
+          ))}
           {partition.more ? (
             <AppRailMoreMenu
               tabStop={tabStopItem === 'more'}

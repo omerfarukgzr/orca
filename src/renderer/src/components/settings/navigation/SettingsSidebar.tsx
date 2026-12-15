@@ -10,7 +10,7 @@ import type { SettingsSetupGuideProgress } from '../setup-guide/settings-setup-g
 
 import { useTranslate } from '@/i18n/use-translate'
 import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { BotAvatar } from '../../bots/BotAvatar'
 import {
   rankSettingsSearchResults,
@@ -94,7 +94,7 @@ export function SettingsSidebar({
   onOpenSearchResult
 }: SettingsSidebarProps): React.JSX.Element {
   const t = useTranslate()
-  const searchQuery = useAppStore((state) => state.settingsSearchInputQuery)
+  const searchQuery = useAppStoreKey('settingsSearchInputQuery')
   const setSearchQuery = appStoreActions.setSettingsSearchQuery
   const navScrollRef = useRef<HTMLDivElement>(null)
   const listboxId = useId()

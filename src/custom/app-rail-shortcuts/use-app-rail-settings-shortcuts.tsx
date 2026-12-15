@@ -60,7 +60,10 @@ export type AppRailSettingsShortcuts = {
   /** Rail slots the pinned buttons take before the rail folds pages into More. */
   slots: number
   /** Orca's top-group page buttons (keyed by page id) merged with the pinned ones, in the saved drag order. */
-  arrange: (pages: React.ReactElement[]) => React.ReactNode
+  arrange: <T extends string>(
+    pageIds: readonly T[],
+    renderPage: (id: T) => React.ReactElement
+  ) => React.ReactNode
   customizeRows: AppRailCustomizeRow[]
   onRailContextMenu: (event: React.MouseEvent<HTMLElement>) => void
 }
@@ -96,7 +99,12 @@ export function useAppRailSettingsShortcuts(): AppRailSettingsShortcuts {
     [enabled]
   )
   if (!enabled) {
-    return { slots: 0, arrange: (pages) => pages, customizeRows: [], onRailContextMenu }
+    return {
+      slots: 0,
+      arrange: (ids, renderPage) => ids.map(renderPage),
+      customizeRows: [],
+      onRailContextMenu
+    }
   }
   const customizeRows: AppRailCustomizeRow[] = sections.map((section, index) => {
     const on = pinned.includes(section.id)
@@ -122,9 +130,9 @@ export function useAppRailSettingsShortcuts(): AppRailSettingsShortcuts {
     )
   }))
   const savedOrder = readRailOrder(settings)
-  const arrange = (pages: React.ReactElement[]): React.ReactNode => {
+  const arrange: AppRailSettingsShortcuts['arrange'] = (pageIds, renderPage) => {
     const items = [
-      ...pages.map((page) => ({ key: String(page.key), node: page })),
+      ...pageIds.map((id) => ({ key: String(id), node: renderPage(id) })),
       ...shortcutItems
     ]
     const byKey = new Map(items.map((item) => [item.key, item]))

@@ -35,10 +35,7 @@ import {
   isFolderWorkspaceCreateDisabled
 } from './FolderPathStatusIndicator'
 import { ProjectHeaderIndicators } from '../../../../../../custom/project-view/ProjectViewCard' // CUSTOM-HOOK: project-view
-import {
-  ProjectHeaderTooltip,
-  orcaHeaderMenuRepo
-} from '../../../../../../custom/project-view/ProjectHeaderShell' // CUSTOM-HOOK: project-view
+import * as HeaderShell from '../../../../../../custom/project-view/ProjectHeaderShell' // CUSTOM-HOOK: project-view
 import { FolderGroupWslBridgeOfflineIndicator } from './FolderGroupWslBridgeOfflineIndicator'
 import {
   folderBackedProjectGroupOf,
@@ -117,9 +114,10 @@ export function renderWorktreeSectionHeaderRow(
     headerDrag.canReorderRepoHeaders &&
     projectIdForHeader &&
     repoHeaderBucketKey &&
-    (rootProjectHeaderCount !== undefined
-      ? rootProjectHeaderCount > 1
-      : (headerDrag.sidebarRepoHeaderIdsByBucket.get(repoHeaderBucketKey)?.length ?? 0) > 1)
+    (window.api?.ownership?.dropTarget ||
+      (rootProjectHeaderCount !== undefined
+        ? rootProjectHeaderCount > 1
+        : (headerDrag.sidebarRepoHeaderIdsByBucket.get(repoHeaderBucketKey)?.length ?? 0) > 1))
   )
   const isDraggableProjectGroupHeader = Boolean(
     headerDrag.canReorderProjectGroupHeaders &&
@@ -199,9 +197,9 @@ export function renderWorktreeSectionHeaderRow(
       )}
       {...getStickyHeaderRowProps(isActiveStickyHeader, vItem.start, args.stickyPush)}
     >
-      <ProjectHeaderTooltip repo={row.repo} label={label} context={hostContext}>
+      <HeaderShell.ProjectHeaderTooltip repo={row.repo} label={label} context={hostContext}>
         <RepoHeaderMenuScope
-          repo={orcaHeaderMenuRepo(ctx.groupBy === 'repo' ? row.repo : null)} // CUSTOM-HOOK: project-view
+          repo={HeaderShell.orcaHeaderMenuRepo(ctx.groupBy === 'repo' ? row.repo : null)} // CUSTOM-HOOK: project-view
           hostRepos={row.hostRepos}
           label={label}
           projectGroups={ctx.projectGroups}
@@ -410,7 +408,7 @@ export function renderWorktreeSectionHeaderRow(
             )}
           </div>
         </RepoHeaderMenuScope>
-      </ProjectHeaderTooltip>
+      </HeaderShell.ProjectHeaderTooltip>
     </div>
   )
 }
