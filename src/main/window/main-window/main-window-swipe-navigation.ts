@@ -7,6 +7,7 @@ import {
   trackAppHistorySwipeAvailability,
   trackHistorySwipe
 } from '../../browser/guest-lifecycle/input/history-swipe-tracking'
+import { projectViewTakesSwipe } from '../../../custom/project-view/main/project-view-swipe' // CUSTOM-HOOK: project-view
 
 // Returns the hovered local guest's id, 'skip' over a remote frame or an unattached guest, else null.
 const HOVERED_PAGE_PROBE = `(() => {
@@ -36,7 +37,7 @@ export function installMainWindowSwipeNavigation(mainWindow: BrowserWindow): voi
     cleanupSwipe()
     cleanupAvailability()
   })
-  mainWindow.on('swipe', (_event, swipe: string) => {
+  mainWindow.on('swipe', async (_event, swipe: string) => {
     if (swipe !== 'left' && swipe !== 'right') {
       return
     }
@@ -45,6 +46,10 @@ export function installMainWindowSwipeNavigation(mainWindow: BrowserWindow): voi
     }
     // Electron emits 'left' for NSEvent deltaX == 1.0 (Back in WebKit/Safari) and 'right' for -1.0.
     const direction = swipe === 'left' ? 'back' : 'forward'
+    // CUSTOM-HOOK: project-view — the mouse's back/forward arrive as this swipe.
+    if ((await projectViewTakesSwipe(mainWindow, direction)) || host.isDestroyed()) {
+      return
+    }
     host.executeJavaScript(HOVERED_PAGE_PROBE).then(
       (hovered: unknown) => {
         if (hovered === null) {

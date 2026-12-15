@@ -9,6 +9,7 @@ import { revalidateTerminalCloseSleep } from '@/components/terminal/tab-lifecycl
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { useCapsuleCloseNote } from '../../../../../../custom/handoff-strip/handoff-group' // CUSTOM-HOOK: handoff-strip
 
 // Why: module scope, since React Compiler cannot compile try/finally without catch in a component.
 async function sleepInsteadOfClose(args: {
@@ -77,6 +78,7 @@ export default function RunningTerminalCloseDialogSurface(): React.JSX.Element {
   const updateSettings = appStoreActions.updateSettings
   // Process probes can overlap the synchronous pinned queue; wait instead of stacking modal focus traps.
   const pinnedRequest = useAppStore((state) => state.pinnedTabCloseConfirm)
+  const capsuleNote = useCapsuleCloseNote(request?.terminalTabId) // CUSTOM-HOOK: handoff-strip
   const blockedByPinned = pinnedRequest !== null
   const recheckOffer = useRunningTerminalCloseConfirmStore(
     (state) => state.recheckRunningTerminalCloseSleepOffer
@@ -106,6 +108,7 @@ export default function RunningTerminalCloseDialogSurface(): React.JSX.Element {
       // Pass the queued subject so checkbox reset runs even while the dialog stays open.
       {...(request ? { subjectKey: request.terminalTabId } : {})}
       workspaceName={workspaceName}
+      note={capsuleNote} // CUSTOM-HOOK: handoff-strip
       sleepPending={request !== null && pendingSleepRequest === request.requestId}
       reserveSleepSpace={Boolean(request?.sleepOfferCheck)}
       // Validate before canceling; the tab stays listed so sleep can capture its resume record.

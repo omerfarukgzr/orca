@@ -6,12 +6,13 @@ export async function closeBrowserTabInRenderer(
   windowId: number,
   tabId: string | null,
   worktreeId: string | undefined,
-  options?: { allowClientHosted?: boolean }
-): Promise<void> {
+  options?: { allowClientHosted?: boolean; /** CUSTOM-HOOK: agent-pages */ callerTabId?: string }
+): Promise<{ kept: boolean }> {
   const reply = await getRuntimeDesktopSurface().requestRenderer<{
     requestId: string
     error?: string
     code?: 'browser_tab_not_found'
+    kept?: true
   }>(windowId, {
     channel: 'browser:requestTabClose',
     replyChannel: 'browser:tabCloseReply',
@@ -19,7 +20,8 @@ export async function closeBrowserTabInRenderer(
     payload: {
       tabId,
       worktreeId,
-      ...(options?.allowClientHosted ? { allowClientHosted: true } : {})
+      ...(options?.allowClientHosted ? { allowClientHosted: true } : {}),
+      ...(options?.callerTabId ? { callerTabId: options.callerTabId } : {})
     },
     timeoutMs: 10_000,
     timeoutMessage: 'Tab close timed out'
@@ -29,4 +31,5 @@ export async function closeBrowserTabInRenderer(
       ? new BrowserError('browser_tab_not_found', reply.error)
       : new Error(reply.error)
   }
+  return { kept: reply.kept === true }
 }

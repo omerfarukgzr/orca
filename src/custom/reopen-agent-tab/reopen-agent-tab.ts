@@ -68,12 +68,17 @@ export function registerAgentTabResumeLauncher(launcher: ResumeLauncher): void {
   launchResume = launcher
 }
 
+export function getAgentTabResumeLauncher(): ResumeLauncher | null {
+  return launchResume
+}
+
 /** Reopens a closed agent tab through Orca's own sleeping-agent resume, at the tab's old place and name.
  *  False leaves upstream's plain-shell reopen to run. */
 export function reopenClosedAgentTab(
   get: () => AppState,
   worktreeId: string,
-  snapshot: ClosedTerminalTabSnapshot
+  snapshot: ClosedTerminalTabSnapshot,
+  onReopened?: (tabId: string) => void
 ): boolean {
   const record = snapshot.agentResume
   if (!record || !launchResume) {
@@ -91,6 +96,7 @@ export function reopenClosedAgentTab(
           get().setTabColor(tabId, snapshot.color)
         }
         restoreRecentlyClosedTabPosition(get, worktreeId, tabId, snapshot.position)
+        onReopened?.(tabId)
       }
     }
   )

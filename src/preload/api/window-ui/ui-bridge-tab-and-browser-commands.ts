@@ -45,6 +45,7 @@ export const uiTabAndBrowserCommandsApi = {
       tabId: string | null
       worktreeId?: string
       allowClientHosted?: boolean
+      callerTabId?: string
     }) => void
   ): (() => void) => {
     const listener = (
@@ -54,6 +55,7 @@ export const uiTabAndBrowserCommandsApi = {
         tabId: string | null
         worktreeId?: string
         allowClientHosted?: boolean
+        callerTabId?: string
       }
     ) => callback(data)
     ipcRenderer.on('browser:requestTabClose', listener)
@@ -62,6 +64,7 @@ export const uiTabAndBrowserCommandsApi = {
   replyTabClose: (reply: {
     requestId: string
     error?: string
+    kept?: true // CUSTOM-HOOK: agent-pages
     code?: 'browser_tab_not_found'
   }): void => {
     ipcRenderer.send('browser:tabCloseReply', reply)

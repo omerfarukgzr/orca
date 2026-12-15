@@ -33,6 +33,10 @@ import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-a
 
 import { useNativeChatNamingFailure } from '../session-actions/use-native-chat-naming-failure'
 import { ForkMarkedName } from '../../native-chat/fork/ForkMarkedName'
+import {
+  HandoffTabSlot,
+  useHandoffTabRole
+} from '../../../../../custom/handoff-strip/HandoffSegment' // CUSTOM-HOOK: handoff-strip
 
 import {
   LazyNativeChatNamingErrorBlock,
@@ -186,6 +190,7 @@ export default function SortableTab({
   })
   const handleMenuOpenChange = useTabContextMenuOpening(setMenuOpen, retirePendingActivation)
   const slotProps = useTabStripSlotProps(tab.id, isActive)
+  const handoffRole = useHandoffTabRole(tab.id) // CUSTOM-HOOK: handoff-strip
   const tabTitle = tab.customTitle ?? tab.title
   const titleNode = fork ? <ForkMarkedName name={displayTitle} iconMark /> : displayTitle
   const tabRoot = (
@@ -199,6 +204,7 @@ export default function SortableTab({
       data-active={isActive ? 'true' : 'false'}
       data-agent-activity-status={activityStatus}
       data-bot-home={isBotHome ? '' : undefined}
+      data-handoff-role={handoffRole} // CUSTOM-HOOK: handoff-strip
       // The drag handle's describedby owns the description, so the names join the tab's name.
       aria-label={identityDetail ? `${tabTitle}, ${identityDetail}` : undefined}
       {...attributes}
@@ -294,6 +300,8 @@ export default function SortableTab({
           <Minimize2 className="w-3 h-3" />
         </button>
       )}
+      {!isEditing && <HandoffTabSlot tabId={tab.id} onActivate={onActivate} />}
+      {/* CUSTOM-HOOK: handoff-strip */}
       {!isEditing && canClose && (
         <SortableTabCloseButton
           tabTitle={fork?.markedTitle ?? tabTitle}

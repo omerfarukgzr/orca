@@ -181,6 +181,15 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
+    id: 'agent-pages',
+    group: 'Sekmeler ve kısayollar',
+    title: 'Ajanın açtığı sayfalar açık kalır',
+    description:
+      'Ajanın açtığı sayfanın sağında ok yerine ajanın simgesi durur. Ajan işi bitince sayfa kapanmaz, sen kapatırsın; ajan sonraki kontrolünü işi biten sayfada yapar.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'reopen-agent-tab',
     group: 'Sekmeler ve kısayollar',
     title: '⌘⇧T ajanı geri getirir',
@@ -232,9 +241,9 @@ export const CUSTOM_FEATURES = [
     id: 'handoff-strip',
     group: 'Proje görünümü',
     requires: 'project-view',
-    title: 'Devirler sekme çubuğunda nokta',
+    title: 'Devirler sekme çubuğunda kapsül',
     description:
-      'Sekme çubuğunda devredilen sekmeler ayrı sekme olarak değil, açan sekmenin yanında küçük noktalar olarak durur.',
+      'Devredilen sekmeler ayrı sekme olarak değil, açan sekmenin içinde sağ bölmede durum simgesi ve sayıyla durur; tıklayınca liste açılır, açık devir açan sekmeyle tek kapsül olur.',
     defaultEnabled: true,
     applies: 'now'
   },

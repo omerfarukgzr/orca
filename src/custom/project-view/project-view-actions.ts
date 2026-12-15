@@ -3,8 +3,7 @@ import { activateWorktreeFromSidebar } from '@/lib/workspace/activation/sidebar-
 import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
-import type { AppState } from '@/store/types'
-import { isProjectViewEnabled, resolveSwapTarget, sameLayerSuccessor } from './project-view-model'
+import { isProjectViewEnabled, resolveSwapTarget } from './project-view-model'
 
 export const PROJECT_VIEW_SWAP_EVENT = 'orca-custom:project-view-swap'
 
@@ -87,62 +86,4 @@ export function installProjectViewHotkey(): void {
   const slot: SwapSlot = { run }
   Reflect.set(window, SLOT_KEY, slot)
   window.addEventListener(PROJECT_VIEW_SWAP_EVENT, () => slot.run())
-}
-
-/** The tab a close just took from the front of the active workspace, with its group as it was. */
-function closedFrontTab(state: AppState, prev: AppState) {
-  const worktreeId = state.activeWorktreeId
-  if (!worktreeId || worktreeId !== prev.activeWorktreeId) {
-    return null
-  }
-  const before = prev.unifiedTabsByWorktree[worktreeId]
-  const after = state.unifiedTabsByWorktree[worktreeId]
-  if (!before || !after || before === after || after.length >= before.length) {
-    return null
-  }
-  const group = (prev.groupsByWorktree[worktreeId] ?? []).find(
-    (g) => g.id === prev.activeGroupIdByWorktree[worktreeId]
-  )
-  const closed = before.find((tab) => tab.id === group?.activeTabId)
-  if (!closed || after.some((tab) => tab.id === closed.id)) {
-    return null
-  }
-  if ((closed.contentType === 'browser') !== (prev.activeTabType === 'browser')) {
-    return null
-  }
-  return { worktreeId, closed, group, after }
-}
-
-/** ⌘W and every other close keep the closed tab's layer in front while it still has tabs. */
-function keepLayerOnClose(state: AppState, prev: AppState): void {
-  if (!isProjectViewEnabled(state.settings)) {
-    return
-  }
-  const hit = closedFrontTab(state, prev)
-  if (!hit) {
-    return
-  }
-  const target = sameLayerSuccessor({ closed: hit.closed, group: hit.group, tabsAfter: hit.after })
-  if (!target) {
-    return
-  }
-  const wantBrowser = hit.closed.contentType === 'browser'
-  // Orca's close settles its own pick first; correct it only if that pick left the layer.
-  queueMicrotask(() => {
-    const now = useAppStore.getState()
-    if (
-      now.activeWorktreeId === hit.worktreeId &&
-      (now.activeTabType === 'browser') !== wantBrowser
-    ) {
-      showTab(hit.worktreeId, target)
-    }
-  })
-}
-
-const LAYER_KEEPER_KEY = '__orcaCustomProjectViewLayerKeeper'
-
-export function installProjectViewLayerKeeper(): void {
-  const previous = Reflect.get(globalThis, LAYER_KEEPER_KEY) as (() => void) | undefined
-  previous?.()
-  Reflect.set(globalThis, LAYER_KEEPER_KEY, useAppStore.subscribe(keepLayerOnClose))
 }

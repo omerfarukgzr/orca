@@ -8,6 +8,10 @@ import {
 } from '../../slices/tabs/recently-closed-tab-position'
 import type { SleepingAgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { reopenClosedAgentTab } from '../../../../../custom/reopen-agent-tab/reopen-agent-tab' // CUSTOM-HOOK: reopen-agent-tab
+import {
+  reopenCapsuleMembers,
+  type ClosedHandoffMember
+} from '../../../../../custom/handoff-strip/handoff-group-reopen' // CUSTOM-HOOK: handoff-strip
 
 /** Reopen user-closed terminals as fresh shells at original cwd, never old PTYs, scrollback or agent sessions (Ghostty semantics). */
 export type ClosedTerminalTabSnapshot = {
@@ -17,6 +21,7 @@ export type ClosedTerminalTabSnapshot = {
   color?: string
   position?: RecentlyClosedTabPosition
   agentResume?: SleepingAgentSessionRecord // CUSTOM-HOOK: reopen-agent-tab
+  handoffMembers?: ClosedHandoffMember[] // CUSTOM-HOOK: handoff-strip
 }
 
 const MAX_RECENT_CLOSED_TERMINAL_TABS = 10
@@ -86,7 +91,13 @@ export const createRecentlyClosedTerminalTabsSlice: StateCreator<
       return false
     }
     // CUSTOM-HOOK: reopen-agent-tab
-    if (snapshot.agentResume && reopenClosedAgentTab(get, worktreeId, snapshot)) {
+    const reopened = snapshot // CUSTOM-HOOK: handoff-strip
+    if (
+      snapshot.agentResume &&
+      reopenClosedAgentTab(get, worktreeId, snapshot, (tabId) =>
+        reopenCapsuleMembers(get, set, worktreeId, reopened, tabId)
+      )
+    ) {
       return true
     }
 
@@ -106,6 +117,7 @@ export const createRecentlyClosedTerminalTabsSlice: StateCreator<
     }
     get().setActiveTabType('terminal', worktreeId)
     restoreRecentlyClosedTabPosition(get, worktreeId, tab.id, snapshot.position)
+    reopenCapsuleMembers(get, set, worktreeId, snapshot, tab.id) // CUSTOM-HOOK: handoff-strip
     return true
   }
 })

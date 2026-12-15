@@ -16,6 +16,10 @@ import {
 import { createClientHostedTabBesideBrowserPage } from '@/lib/browser/palette/open-client-hosted-link-beside-page'
 import { handleBrowserTabCloseRequest } from './browser-tab-close-request'
 import { callerBrowserPlacement } from '../../../../../custom/agent-tab-group/caller-browser-group' // CUSTOM-HOOK: agent-tab-in-caller-group
+import {
+  recordAgentPage,
+  takeFinishedAgentPage
+} from '../../../../../custom/agent-pages/agent-pages-store' // CUSTOM-HOOK: agent-pages
 
 function pairedServerWorkspaceError(): string {
   return translate(
@@ -131,6 +135,16 @@ export function registerBrowserRequestIpcBridge(unsubs: (() => void)[]): void {
           })
           return
         }
+        // CUSTOM-HOOK: agent-pages — the agent goes on in the page it finished with; main navigates it.
+        const finishedPageId = takeFinishedAgentPage(store, data, worktreeId)
+        if (finishedPageId) {
+          acquireBrowserAutomationBootstrapLease(worktreeId, finishedPageId)
+          window.api.ui.replyTabCreate({
+            requestId: data.requestId,
+            browserPageId: finishedPageId
+          })
+          return
+        }
         // A paired desktop's page joins the tab it named (main sends one only with the switch on).
         if (data.browserTabId) {
           const joinedTab = (store.browserTabsByWorktree[worktreeId] ?? []).find(
@@ -194,6 +208,7 @@ export function registerBrowserRequestIpcBridge(unsubs: (() => void)[]): void {
           browserRuntimeEnvironmentId: null,
           activate: data.activate === true
         })
+        recordAgentPage(useAppStore.getState(), data, workspace.id) // CUSTOM-HOOK: agent-pages
         // Why: registerGuest fires with the page ID, not the workspace ID; return it so waitForTabRegistration can correlate.
         const pages = useAppStore.getState().browserPagesByWorkspace[workspace.id] ?? []
         // A layout-owner build draws the page once main's frame lands: answer the id it was opened under.

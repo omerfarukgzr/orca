@@ -42,6 +42,7 @@ export class RuntimeBrowserTabClose {
     index?: number
     page?: string
     worktree?: string
+    callerTabId?: string
   }): Promise<{ closed: boolean }> {
     const resolvedPage = params.page
       ? ((await resolveBrowserPageReference(this.host, params.page, params.worktree)) ??
@@ -164,7 +165,16 @@ export class RuntimeBrowserTabClose {
     }
 
     const windowId = authoritativeWindowId ?? this.host.getAuthoritativeWindowId()
-    await closeBrowserTabInRenderer(windowId, tabId, worktreeId)
+    const { kept } = await closeBrowserTabInRenderer(windowId, tabId, worktreeId, {
+      callerTabId: params.callerTabId
+    })
+    if (kept) {
+      // CUSTOM-HOOK: agent-pages — the page stays, without the screen size the agent gave it.
+      if (tabId) {
+        await bridge.resetViewport(worktreeId, tabId).catch(() => {})
+      }
+      return { closed: true }
+    }
     if (tabId) {
       closeBrowserMemoryPage(tabId)
     }

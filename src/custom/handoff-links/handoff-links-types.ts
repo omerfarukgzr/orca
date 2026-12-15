@@ -2,6 +2,7 @@
 
 export const HANDOFF_LINKS_READ_CHANNEL = 'custom:handoff-links:read'
 export const HANDOFF_LINKS_CHANGED_CHANNEL = 'custom:handoff-links:changed'
+export const HANDOFF_LINKS_WRITE_CHANNEL = 'custom:handoff-links:write'
 
 /** orca-devret writes this file: child tab id → the tab that opened and follows it. */
 export const HANDOFF_LINKS_FILE = '.config/orca-devir/baglar.json'
@@ -12,6 +13,8 @@ export type HandoffLinks = Record<string, string>
 export type HandoffLinksBridge = {
   read: () => Promise<HandoffLinks>
   onChange: (listener: (links: HandoffLinks) => void) => () => void
+  /** Records child → parent links, e.g. for handoffs reopened under their reopened opener. */
+  write: (links: HandoffLinks) => Promise<void>
 }
 
 /** Accepts `{child: {ebeveyn: parent}}` (orca-devret's shape) and drops anything else. */

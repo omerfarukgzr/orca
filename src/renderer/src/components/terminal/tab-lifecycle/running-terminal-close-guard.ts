@@ -7,6 +7,7 @@ import { canSleepInsteadOfClosingTab } from './terminal-close-sleep-eligibility'
 import { probePtyRunningWork } from './pty-running-work-probe'
 import { collectTabPtyIds, RUNNING_CLOSE_PROBE_TIMEOUT_MS } from './terminal-close-ptys'
 import { revalidateTerminalCloseSleep } from './terminal-close-sleep'
+import { busyCapsulePtyIds } from '../../../../../custom/handoff-strip/handoff-group' // CUSTOM-HOOK: handoff-strip
 
 export type RunningTerminalCloseGuardOptions = {
   force?: boolean
@@ -68,7 +69,9 @@ export function guardRunningTerminalClose(params: {
   const { terminalTabId, worktreeId, consentedPtyId } = params
   const state = useAppStore.getState()
   const settings = state.settings
-  const ptyIds = collectTabPtyIds(state, terminalTabId).filter((id) => id !== consentedPtyId)
+  const ptyIds = collectTabPtyIds(state, terminalTabId)
+    .concat(busyCapsulePtyIds(state, terminalTabId)) // CUSTOM-HOOK: handoff-strip
+    .filter((id) => id !== consentedPtyId)
   // Opt-out and no-PTY closes stay synchronous.
   if (ptyIds.length === 0 || settings?.skipCloseTerminalWithRunningProcessConfirm === true) {
     params.onClose()

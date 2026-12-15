@@ -38,6 +38,7 @@ import {
   validatePrecomputedTerminalCloseState,
   type PrecomputedTerminalCloseState
 } from './terminal-close-target'
+import { closeCapsuleWithOpener } from '../../../../../custom/handoff-strip/handoff-group' // CUSTOM-HOOK: handoff-strip
 
 type CloseTerminalTabOptions = {
   force?: boolean
@@ -239,6 +240,10 @@ export function closeTerminalTab(tabId: string, options: CloseTerminalTabOptions
   })
   if (exitedNotice) {
     retireTerminalNoticeLifetime(exitedNotice)
+  }
+  // CUSTOM-HOOK: handoff-strip — an opener's handoffs close with it and come back with its ⌘⇧T.
+  if (storeReason === 'user' && options?.captureRecentlyClosed !== false) {
+    closeCapsuleWithOpener(terminalTabId, owningWorktreeId)
   }
   if (
     !options?.preserveWorktreeSelection &&

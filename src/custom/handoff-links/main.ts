@@ -6,9 +6,11 @@ import {
   HANDOFF_LINKS_CHANGED_CHANNEL,
   HANDOFF_LINKS_FILE,
   HANDOFF_LINKS_READ_CHANNEL,
+  HANDOFF_LINKS_WRITE_CHANNEL,
   parseHandoffLinks,
   type HandoffLinks
 } from './handoff-links-types'
+import { recordHandoffLink } from './worker-link'
 
 const file = (): string => join(homedir(), HANDOFF_LINKS_FILE)
 
@@ -30,6 +32,16 @@ export function registerHandoffLinks(): void {
   }
   registered = true
   ipcMain.handle(HANDOFF_LINKS_READ_CHANNEL, () => readLinks())
+  ipcMain.handle(HANDOFF_LINKS_WRITE_CHANNEL, (_event, links: unknown) => {
+    if (!links || typeof links !== 'object') {
+      return
+    }
+    for (const [child, parent] of Object.entries(links as Record<string, unknown>)) {
+      if (typeof parent === 'string') {
+        recordHandoffLink(child, parent)
+      }
+    }
+  })
   // A stat poll, not fs.watch: the file is replaced by rename and may not exist yet.
   watchFile(file(), { interval: 1500, persistent: false }, () => {
     const links = readLinks()

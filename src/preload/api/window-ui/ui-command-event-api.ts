@@ -157,11 +157,13 @@ export type UiCommandEventApi = {
       tabId: string | null
       worktreeId?: string
       allowClientHosted?: boolean
+      callerTabId?: string
     }) => void
   ) => () => void
   replyTabClose: (reply: {
     requestId: string
     error?: string
+    kept?: true // CUSTOM-HOOK: agent-pages
     code?: 'browser_tab_not_found'
   }) => void
   onBrowserPageTabShortcut: (callback: (input: BrowserPageTabShortcut) => void) => () => void

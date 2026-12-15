@@ -1,4 +1,5 @@
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
+import { pickCloseSuccessor } from '../../../../../custom/project-view/close-successor' // CUSTOM-HOOK: project-view
 
 /** Pick the nearest neighbor in visual order (right first, then left). */
 export function pickNeighbor(tabOrder: string[], closingTabId: string): string | null {
@@ -72,6 +73,10 @@ export function pickNextActiveTab(
   if (tabs) {
     const realIds = new Set(tabs.map((tab) => tab.id))
     tabOrder = tabOrder.filter((id) => realIds.has(id))
+  }
+  const layered = pickCloseSuccessor(tabOrder, closingTabId) // CUSTOM-HOOK: project-view
+  if (layered) {
+    return layered // CUSTOM-HOOK: project-view
   }
   const sanitized = sanitizeRecentTabIds(recentTabIds, tabOrder)
   for (let i = sanitized.length - 1; i >= 0; i--) {

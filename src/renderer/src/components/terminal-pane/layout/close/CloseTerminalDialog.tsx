@@ -25,6 +25,7 @@ export default function CloseTerminalDialog({
   onSleepInstead,
   sleepPending = false,
   reserveSleepSpace = false,
+  note, // CUSTOM-HOOK: handoff-strip
   onCancel,
   onConfirm
 }: {
@@ -38,6 +39,8 @@ export default function CloseTerminalDialog({
   reserveSleepSpace?: boolean
   /** Changing queued subject clears the previous tab’s opt-out without reopening the dialog. */
   subjectKey?: string
+  /** CUSTOM-HOOK: handoff-strip — what else the close takes with it (an opener's handoffs). */
+  note?: string | null
   onCancel: () => void
   onConfirm: (dontAskAgain: boolean) => void
 }): React.JSX.Element {
@@ -85,6 +88,7 @@ export default function CloseTerminalDialog({
           reserveSleepSpace={reserveSleepSpace}
           copyKind={copyKind}
           workspaceName={workspaceName}
+          note={note} // CUSTOM-HOOK: handoff-strip
           onSleepInstead={
             onSleepInstead
               ? () => {
@@ -114,6 +118,7 @@ function CloseTerminalDialogBody({
   reserveSleepSpace,
   copyKind,
   workspaceName,
+  note, // CUSTOM-HOOK: handoff-strip
   onSleepInstead,
   sleepPending,
   checkboxId,
@@ -126,6 +131,7 @@ function CloseTerminalDialogBody({
   reserveSleepSpace: boolean
   copyKind: CloseTerminalDialogCopyKind
   workspaceName?: string
+  note?: string | null // CUSTOM-HOOK: handoff-strip
   onSleepInstead?: () => void
   sleepPending: boolean
   checkboxId: string
@@ -200,6 +206,8 @@ function CloseTerminalDialogBody({
             )}
           </DialogDescription>
         ) : null}
+        {note ? <DialogDescription>{note}</DialogDescription> : null}
+        {/* CUSTOM-HOOK: handoff-strip */}
       </DialogHeader>
       {hasSleepLayout ? optOut : null}
       <DialogFooter

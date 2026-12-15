@@ -15,3 +15,29 @@
       color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, var(--worktree-sidebar-border))
     );
 }
+
+/* An orchestration worker (a handoff started with worker-start) gets Orca's nested-card lineage chrome; the project
+   view already draws its own ├/└ branch, so drop the chrome the way Orca's compact list does (main.css,
+   [data-compact-agent-list='true']). */
+[data-pv-card] .compact-agent-row.worktree-agent-lineage-parent-row,
+[data-pv-card] .compact-agent-row.worktree-agent-lineage-child-row {
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-pv-card] .compact-agent-row.worktree-agent-lineage-child-row::before {
+  content: none;
+}
+
+[data-pv-card] .compact-agent-row.worktree-agent-lineage-parent-row.worktree-agent-row-hover:hover,
+[data-pv-card] .compact-agent-row.worktree-agent-lineage-child-row.worktree-agent-row-hover:hover {
+  background: var(--worktree-sidebar-accent);
+}
+
+[data-pv-card] .compact-agent-row.worktree-agent-row-hover[data-focused-agent-pane='true'] {
+  background: color-mix(in srgb, var(--sidebar-foreground) 12%, var(--sidebar-accent));
+}
+
+.dark [data-pv-card] .compact-agent-row.worktree-agent-row-hover[data-focused-agent-pane='true'] {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}

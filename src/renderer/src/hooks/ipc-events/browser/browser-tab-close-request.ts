@@ -13,12 +13,15 @@ import {
   ownWorkspaceEntries,
   ownWorkspaceValues
 } from '@/lib/workspace/ownership/own-workspace-entries'
+import { keepAgentPage } from '../../../../../custom/agent-pages/agent-pages-store' // CUSTOM-HOOK: agent-pages
 
 export type BrowserTabCloseRequest = {
   requestId: string
   tabId: string | null
   worktreeId?: string
   allowClientHosted?: boolean
+  /** CUSTOM-HOOK: agent-pages — the terminal tab whose `orca tab close` this is. */
+  callerTabId?: string
 }
 
 function pairedServerWorkspaceError(): string {
@@ -71,6 +74,14 @@ export function handleBrowserTabCloseRequest(data: BrowserTabCloseRequest): void
         requestId: data.requestId,
         error: pairedServerWorkspaceError()
       })
+      return
+    }
+    // CUSTOM-HOOK: agent-pages — an agent's own page stays open for the user.
+    if (
+      (!data.worktreeId || data.worktreeId === closeWorktreeId) &&
+      keepAgentPage(store, data.callerTabId, tabToClose)
+    ) {
+      window.api.ui.replyTabClose({ requestId: data.requestId, kept: true })
       return
     }
     // Resolve page IDs to workspace IDs for closeBrowserTab; page-close closes the workspace only for its last page.

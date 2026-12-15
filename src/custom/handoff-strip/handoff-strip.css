@@ -1,19 +1,76 @@
-/* Handoff dots sit tight against their opener: no tab divider between them (the opener's ::after needs a slot next to
-   it), and the run of dots ends with the divider the next unselected, unhovered tab would have had. */
-[data-shell-card] [data-tab-group-strip-id] [data-handoff-dots] {
-  position: relative;
-  margin-inline-start: calc(-0.5 * var(--tab-strip-gap));
+/* Handoff capsule: an opener tab carries its followed handoffs in a right-hand segment. While one handoff is open,
+   the capsule reads as the active tab and that handoff is marked in its list. */
+
+[data-handoff-divider] {
+  width: 1px;
+  height: 14px;
+  margin-inline: 6px 2px;
+  flex-shrink: 0;
+  background-color: var(--tab-strip-divider);
 }
 
-[data-shell-card]
-  [data-tab-group-strip-id]
-  [data-handoff-dots]:has(+ [data-tab-strip-slot]:not([data-active-tab-dock], :hover))::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  right: calc(-0.5 * var(--tab-strip-gap) - 0.5px);
-  width: 1px;
-  pointer-events: none;
-  background-color: var(--tab-strip-divider);
+[data-handoff-segment] {
+  flex-shrink: 0;
+  margin-inline-end: 4px;
+}
+
+[data-handoff-segment] button {
+  color: inherit;
+}
+
+[data-handoff-segment] button:hover {
+  background-color: var(--color-pill-hover-bg);
+}
+
+[data-handoff-segment='open'] [data-handoff-item] {
+  color: var(--color-muted-foreground);
+}
+
+[data-handoff-count] {
+  color: var(--color-muted-foreground);
+}
+
+/* A handoff waiting for an answer turns only the segment amber; the opener stays calm. */
+[data-handoff-segment='closed']:has([data-handoff-attention]) > [data-handoff-toggle],
+[data-handoff-segment='open'] [data-handoff-item]:has([data-handoff-attention]) {
+  background-color: color-mix(in srgb, var(--annotation-highlight) 18%, transparent);
+}
+
+/* Another tab is active: the capsule keeps a thin outline, its handoffs dimmed but readable. */
+[data-handoff-role='opener'][data-active='false'] {
+  border-color: var(--tab-strip-divider);
+}
+
+[data-handoff-role='opener'][data-active='false']:not(:hover) [data-handoff-segment] {
+  opacity: 0.75;
+}
+
+/* The capsule needs more room than a plain tab. */
+[data-tab-strip-slot]:has([data-handoff-segment]) > * {
+  max-width: 380px;
+}
+
+[data-tab-strip-slot]:has([data-handoff-segment='open']) > * {
+  max-width: none;
+}
+
+/* One of its handoffs is open: the capsule reads as the active tab, the open handoff marked in its list. */
+[data-handoff-role='holder'] {
+  background-color: var(--tab-active);
+  color: var(--foreground);
+}
+
+/* The capsule is the active tab here, so its close button shows the way an active tab's does. */
+[data-handoff-role='holder'] [data-tab-close-button] {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+[data-unfocused-split-group] [data-handoff-role='holder'] {
+  background-color: var(--color-pill-active-bg-unfocused-group);
+}
+
+[data-handoff-segment='open'] [data-handoff-item][data-handoff-current] {
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
+  color: var(--foreground);
 }

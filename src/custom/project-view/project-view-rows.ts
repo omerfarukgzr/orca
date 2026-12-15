@@ -1,8 +1,11 @@
+import { installAgentWorktreeVisibility } from './agent-worktree-visibility'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store/index'
 import type { WorktreeGroupBy } from '../../shared/sidebar-list/row-types'
-import { installProjectViewHotkey, installProjectViewLayerKeeper } from './project-view-actions'
+import { installProjectViewLayerKeeper } from './layer-keeper'
+import { installProjectViewHotkey } from './project-view-actions'
 import { foldProjectRows, isProjectViewEnabled, layerTabItems } from './project-view-model'
+import { installProjectViewVisits } from './visit-navigation'
 
 const projectCards = new WeakMap<object, string>()
 let cardedRepoIds: ReadonlySet<string> = new Set()
@@ -59,3 +62,5 @@ export const projectView = { useGroupBy: useProjectViewGroupBy, useRows: useProj
 
 installProjectViewHotkey()
 installProjectViewLayerKeeper()
+installProjectViewVisits()
+installAgentWorktreeVisibility()

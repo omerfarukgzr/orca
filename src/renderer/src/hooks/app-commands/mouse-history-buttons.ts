@@ -5,6 +5,7 @@ import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { useAppStore } from '@/store/index'
+import { stepProjectViewHistory } from '../../../../custom/project-view/visit-navigation' // CUSTOM-HOOK: project-view
 
 export type MouseHistoryDirection = 'back' | 'forward'
 
@@ -111,6 +112,10 @@ export function useMouseHistoryButtons(): void {
           !canNavigateWorktreeHistory(store) ||
           isModalBackdropShown()
         ) {
+          return
+        }
+        // CUSTOM-HOOK: project-view — a page steps its own history, a terminal the tabs seen before it.
+        if (stepProjectViewHistory(direction)) {
           return
         }
         if (direction === 'back') {

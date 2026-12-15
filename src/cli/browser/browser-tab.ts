@@ -119,6 +119,8 @@ export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<{ closed: boolean }>('browser.tabClose', {
       index,
+      // CUSTOM-HOOK: agent-pages — the host keeps an agent's own page open for the user.
+      ...(process.env.ORCA_TAB_ID ? { callerTabId: process.env.ORCA_TAB_ID } : {}),
       ...target
     })
     const closed = result.result.closed !== false
