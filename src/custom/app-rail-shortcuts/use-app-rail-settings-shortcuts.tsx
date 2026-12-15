@@ -1,11 +1,11 @@
-import React, { useCallback } from 'react'
+import React, { Suspense, useCallback, useState } from 'react'
+import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useAppStore } from '@/store/index'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import {
   isSettingsNavigationTarget,
   type SettingsNavSection
 } from '@/components/settings/navigation/settings-navigation-types'
-import { useSettingsNavigationMetadata } from '@/components/settings/navigation/useSettingsNavigationMetadata'
 import type { AppRailCustomizeRow } from '@/components/app-rail/AppRailCustomizeMenu'
 import { APP_RAIL_ITEM_ATTRIBUTE } from '@/components/app-rail/AppRailButton'
 import { isCustomFeatureEnabled } from '../features'
@@ -21,6 +21,8 @@ import {
 } from './rail-shortcuts-model'
 import { SettingsShortcutButton } from './SettingsShortcutButton'
 import { SortableRailGroup } from './SortableRailGroup'
+
+const RailSettingsSections = lazy(() => import('./RailSettingsSections'))
 
 /** A section the rail can open directly: every Settings list entry but projects and bot pages. */
 function isShortcutSection(section: SettingsNavSection): boolean {
@@ -72,7 +74,9 @@ export type AppRailSettingsShortcuts = {
 export function useAppRailSettingsShortcuts(): AppRailSettingsShortcuts {
   const settings = useAppStore((s) => s.settings)
   const enabled = isCustomFeatureEnabled('app-rail-shortcuts', settings)
-  const sections = useSettingsNavigationMetadata(undefined, enabled).filter(isShortcutSection)
+  // Empty until the lazy list arrives, just after first paint.
+  const [loaded, setLoaded] = useState<SettingsNavSection[]>([])
+  const sections = loaded.filter(isShortcutSection)
   const pinned = enabled ? readRailShortcuts(settings) : []
   const byId = new Map(sections.map((section) => [section.id, section]))
   const shown = pinned.flatMap((id) => byId.get(id) ?? [])
@@ -141,10 +145,15 @@ export function useAppRailSettingsShortcuts(): AppRailSettingsShortcuts {
       savedOrder
     )
     return (
-      <SortableRailGroup
-        items={keys.flatMap((key) => byKey.get(key) ?? [])}
-        onMove={(from, to) => saveOrder(movedRailOrder(keys, savedOrder, from, to))}
-      />
+      <>
+        <Suspense fallback={null}>
+          <RailSettingsSections onSections={setLoaded} />
+        </Suspense>
+        <SortableRailGroup
+          items={keys.flatMap((key) => byKey.get(key) ?? [])}
+          onMove={(from, to) => saveOrder(movedRailOrder(keys, savedOrder, from, to))}
+        />
+      </>
     )
   }
   return { slots: shown.length, arrange, customizeRows, onRailContextMenu }
