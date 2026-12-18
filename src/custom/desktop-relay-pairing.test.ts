@@ -60,8 +60,10 @@ function switchTo(on: boolean | undefined): void {
   )
 }
 
-it('stays off in a shipped build until the Kişisel switch is turned on', () => {
+it('is on by default in a shipped build and the Kişisel switch turns it off', () => {
   switchTo(undefined)
+  expect(runtimeRelayPairingTestSwitchOn()).toBe(true)
+  switchTo(false)
   expect(runtimeRelayPairingTestSwitchOn()).toBe(false)
   expect(remoteRuntimeOneLinkAllowed('env-relay', relay)).toBe(false)
 })
