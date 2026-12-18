@@ -34,7 +34,7 @@ const RELAY_PROVIDER_INSTALL_WAIT_MS = 15_000
 
 export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
   protected override ownerPairingAdmin(): PairingAdminRpcContext {
-    return createOwnerPairingAdminContext({
+    const owner = createOwnerPairingAdminContext({
       server: this,
       listDevices: () => this.listPairingDevices(),
       revokeDevice: (deviceId) => this.revokePairingDevice(deviceId),
@@ -42,6 +42,17 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcBotShareOffers {
         this.deviceRegistry?.setOriginClientInstance(deviceId, id),
       onOfferCreated: (notification) => this.emitDesktopPairingNotification(notification)
     })
+    // CUSTOM-HOOK: desktop-relay-pairing: `orca pair` adds the Relay invite the Settings button adds,
+    // so a paired desktop can be re-paired by command; withTestRelayInvite is a no-op while the switch is off.
+    return {
+      ...owner,
+      create: async (params, createdByDeviceId, createdByClientInstanceId) => {
+        const offer = await owner.create(params, createdByDeviceId, createdByClientInstanceId)
+        return offer.available && offer.scope === 'runtime'
+          ? await this.withTestRelayInvite(offer)
+          : offer
+      }
+    }
   }
 
   protected override delegatedPhoneServerOffers(
