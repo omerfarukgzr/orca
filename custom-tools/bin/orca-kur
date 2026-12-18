@@ -1,0 +1,65 @@
+#!/bin/bash
+# Fork'u GitHub'dan (origin/custom) çekip bu Mac'in işlemcisine göre derler ve /Applications/Orca.app'e kurar.
+#
+#   orca-kur           yalnız bu Mac
+#   orca-kur --ikisi   önce öbür Mac'te (mac-sync uzak komutu, arkada) sonra bu Mac'te
+#
+# Kurulum Orca'yı kapatıp açar; Orca'nın içindeki terminal de kapanacağı için kurma adımı
+# arkada ayrı süreçte koşar. Günlük: ~/.local/state/orca-fork/kur.log
+set -euo pipefail
+
+REPO="$HOME/Developer/kisisel/orca"
+STATE="$HOME/.local/state/orca-fork"
+LOG="$STATE/kur.log"
+mkdir -p "$STATE"
+
+if [ "${1:-}" = "--ikisi" ]; then
+  case "$(scutil --get LocalHostName 2>/dev/null)" in
+    *MacBook*) OBUR=imac ;;
+    *) OBUR=macbook ;;
+  esac
+  echo "== $OBUR: arkada başlatılıyor"
+  mac-sync run "$OBUR" --sure 30 "nohup bash '$REPO/custom-tools/bin/orca-kur' > '$LOG' 2>&1 < /dev/null & echo başladı"
+  echo "   ($OBUR günlüğü: $LOG — 'mac-sync run $OBUR tail $LOG')"
+fi
+
+# launchd'den (mac-sync) gelen kabukta nvm yüklü değil: pnpm'i içeren en yeni Node'u PATH'e koy.
+if ! command -v pnpm >/dev/null 2>&1; then
+  for d in $(ls -d "$HOME"/.nvm/versions/node/v* 2>/dev/null | sort -V -r); do
+    if [ -x "$d/bin/pnpm" ]; then export PATH="$d/bin:$PATH"; break; fi
+  done
+fi
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+cd "$REPO"
+echo "== GitHub'dan çekiliyor"
+git pull --ff-only origin custom
+echo "== Derleniyor ($(git rev-parse --short HEAD), $(uname -m))"
+bash src/custom/scripts/build-local.sh
+
+if [ "$(uname -m)" = "arm64" ]; then SRC="$REPO/dist/mac-arm64/Orca.app"; else SRC="$REPO/dist/mac/Orca.app"; fi
+
+kur() {
+  local APP=/Applications/Orca.app NEW=/Applications/.Orca-yeni.app OLD="$STATE/Orca-onceki.app"
+  ac() { env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/open "$APP"; }
+  rm -rf "$NEW"
+  ditto "$SRC" "$NEW" && codesign --verify --deep --strict "$NEW" || { echo "SONUC kopya bozuk, Orca'ya dokunulmadı"; return 1; }
+  local PID; PID=$(pgrep -f '^/Applications/Orca.app/Contents/MacOS/Orca$' || true)
+  if [ -n "$PID" ]; then
+    osascript -e 'tell application "/Applications/Orca.app" to quit' || true
+    for _ in $(seq 60); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
+    if kill -0 "$PID" 2>/dev/null; then echo "SONUC Orca 60 sn'de kapanmadı, kurulmadı"; rm -rf "$NEW"; return 2; fi
+    sleep 2
+  fi
+  rm -rf "$OLD"
+  mv "$APP" "$OLD" && mv "$NEW" "$APP" || { [ -e "$APP" ] || mv "$OLD" "$APP"; ac; echo "SONUC değişim olmadı, eski açıldı"; return 3; }
+  ac; sleep 15
+  echo "SONUC tamam, yeni pid $(pgrep -f '^/Applications/Orca.app/Contents/MacOS/Orca$' || echo yok)"
+}
+
+echo "== Kuruluyor (Orca kapanıp açılacak, sonuç $LOG içinde)"
+export -f kur
+export SRC STATE
+nohup bash -c kur >> "$LOG" 2>&1 < /dev/null &
+disown || true
+echo "   kurulum arkada başladı"

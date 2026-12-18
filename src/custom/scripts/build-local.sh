@@ -18,7 +18,9 @@ fi
 
 echo "=== Hedef sürüm tabanı: $BASE_VERSION ==="
 export ORCA_FORK_BASE_VERSION="$BASE_VERSION"
-export ORCA_FORK_ARCH="${ORCA_FORK_ARCH:-arm64}"
+# Default to this Mac's own CPU: the iMac is Intel (x64), the MacBook Apple Silicon (arm64).
+if [ "$(uname -m)" = "arm64" ]; then DEFAULT_ARCH=arm64; else DEFAULT_ARCH=x64; fi
+export ORCA_FORK_ARCH="${ORCA_FORK_ARCH:-$DEFAULT_ARCH}"
 export pnpm_config_pm_on_fail=ignore
 # Upstream bazen worker boyut sınırını birkaç KB aşıyor; yalnız yerel derlemede %10 pay.
 export ORCA_LOCAL_BUDGET_SLACK="${ORCA_LOCAL_BUDGET_SLACK:-1.1}"
@@ -68,7 +70,8 @@ fi
 pnpm run build:mac
 
 # Paket çıkınca imzaların gerçekten tek sertifikada birleştiğini doğrula.
-APP="dist/mac-${ORCA_FORK_ARCH}/Orca.app"
+# electron-builder writes x64 to dist/mac and every other arch to dist/mac-<arch>.
+if [ "$ORCA_FORK_ARCH" = "x64" ]; then APP="dist/mac/Orca.app"; else APP="dist/mac-${ORCA_FORK_ARCH}/Orca.app"; fi
 leaf() {
   local out
   out="$(codesign -dvv "$1" 2>&1 || true)"
