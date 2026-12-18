@@ -13,6 +13,13 @@ STATE="$HOME/.local/state/orca-fork"
 LOG="$STATE/kur.log"
 mkdir -p "$STATE"
 
+# Önce GitHub'dan çek, sonra çekilen orca-kur'la baştan başla: koşan betik değişince eskisi yarım kalmasın.
+if [ -z "${ORCA_KUR_CEKILDI:-}" ]; then
+  echo "== GitHub'dan çekiliyor"
+  git -C "$REPO" pull --ff-only origin custom
+  ORCA_KUR_CEKILDI=1 exec bash "$REPO/custom-tools/bin/orca-kur" "$@"
+fi
+
 if [ "${1:-}" = "--ikisi" ]; then
   case "$(scutil --get LocalHostName 2>/dev/null)" in
     *MacBook*) OBUR=imac ;;
@@ -34,8 +41,6 @@ fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 cd "$REPO"
-echo "== GitHub'dan çekiliyor"
-git pull --ff-only origin custom
 echo "== Derleniyor ($(git rev-parse --short HEAD), $(uname -m))"
 bash src/custom/scripts/build-local.sh
 
