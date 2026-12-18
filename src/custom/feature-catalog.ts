@@ -1,5 +1,6 @@
 // Fork feature catalog: one row here makes a card in Settings › Kişisel. Safe for main and renderer.
 import type { CustomFeature } from './feature-catalog-types'
+import { REMOTE_FEATURES } from './feature-catalog-remote'
 
 export {
   CUSTOM_FEATURE_GROUPS,
@@ -284,6 +285,7 @@ export const CUSTOM_FEATURES = [
     defaultEnabled: true,
     applies: 'now'
   },
+  ...REMOTE_FEATURES,
   {
     id: 'event-log',
     group: 'Görünüm ve sistem',

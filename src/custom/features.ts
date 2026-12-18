@@ -73,6 +73,11 @@ export function isForkUpdaterDisabled(): boolean {
   return settingsSource !== null && isCustomFeatureEnabled('disable-auto-updater')
 }
 
+/** Main without a registered store (tests, tools) keeps upstream's test-only Relay pairing gate. */
+export function isDesktopRelayPairingOn(): boolean {
+  return settingsSource !== null && isCustomFeatureEnabled('desktop-relay-pairing')
+}
+
 export function getCustomFeatureNumber(
   id: CustomFeatureId,
   key: string,

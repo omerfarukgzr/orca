@@ -10,6 +10,7 @@ import type { RemoteRuntimeSharedControlConnection } from '../../../../shared/re
 import type { PairedRuntimeConnection } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { RUNTIME_BINARY_CHANNELS_CAPABILITY } from '../../../../shared/remote-runtime/protocol/runtime-binary-channel'
 import { isWslOrcadEnvironmentId } from '../../../wsl/orcad/wsl-orcad-environment-id'
+import { isDesktopRelayPairingOn } from '../../../../custom/features' // CUSTOM-HOOK: desktop-relay-pairing
 
 /**
  * Whether a host gets one link for everything; the one place this is decided. Support's local off
@@ -30,7 +31,12 @@ export function remoteRuntimeOneLinkAllowed(
     return true
   }
   if (isRuntimeRelayEndpoint(connection.endpoint)) {
-    return isActiveCloudFlagOn(ORCA_CLOUD_RELAY_ONE_LINK_FLAG) || remoteRuntimeOneLinkTestSwitchOn()
+    return (
+      isActiveCloudFlagOn(ORCA_CLOUD_RELAY_ONE_LINK_FLAG) ||
+      remoteRuntimeOneLinkTestSwitchOn() ||
+      // CUSTOM-HOOK: desktop-relay-pairing (a Relay-paired host has no other way there)
+      isDesktopRelayPairingOn()
+    )
   }
   return remoteRuntimeOneLinkTestSwitchOn() && !isWslOrcadEnvironmentId(environmentId)
 }

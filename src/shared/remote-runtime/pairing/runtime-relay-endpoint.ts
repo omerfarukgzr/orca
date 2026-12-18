@@ -4,6 +4,7 @@ import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import { PAIRING_RELAY_OFFER_FIELDS, type PairingRelay } from './mobile-relay-pairing-offer'
 import { encodePairingOffer, parsePairingCode } from './pairing'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { isDesktopRelayPairingOn } from '../../../custom/features' // CUSTOM-HOOK: desktop-relay-pairing
 
 /**
  * Test-only Relay reach for a paired runtime (dev builds, `ORCA_TEST_RUNTIME_RELAY_PAIRING`): the
@@ -15,7 +16,8 @@ const RUNTIME_RELAY_PAIRING_TEST_SWITCH = 'ORCA_TEST_RUNTIME_RELAY_PAIRING'
 
 /** Both sides: a host mints runtime offers with a Relay invite, a client pairs over it. */
 export function runtimeRelayPairingTestSwitchOn(): boolean {
-  return unshippedTestSwitchOn(RUNTIME_RELAY_PAIRING_TEST_SWITCH)
+  // CUSTOM-HOOK: desktop-relay-pairing (Kişisel switch opens it in the packaged fork too)
+  return unshippedTestSwitchOn(RUNTIME_RELAY_PAIRING_TEST_SWITCH) || isDesktopRelayPairingOn()
 }
 
 /** Token auth carries capabilities on direct sockets; over Relay only for the test pairing, so a
