@@ -67,7 +67,18 @@ if ! command -v cargo >/dev/null 2>&1; then
   exit 1
 fi
 
-pnpm run build:mac
+if [ "$ORCA_FORK_ARCH" = "x64" ]; then
+  # Intel Macs have no tsrs, so upstream's typecheck falls back to bun, which reports every
+  # src/custom file as TS6307 (no tsconfig lists src/custom; tsrs tolerates that). The same
+  # commit is typechecked on the Apple Silicon Mac, so the Intel build runs build:mac without it.
+  echo "=== Intel: tip kontrolü atlanıyor (Apple Silicon derlemesinde yapılıyor) ==="
+  pnpm run build:desktop:assets
+  pnpm run build:native
+  pnpm run ensure:electron-runtime
+  node config/scripts/desktop-distribution/macos/build-mac-local.mjs
+else
+  pnpm run build:mac
+fi
 
 # Paket çıkınca imzaların gerçekten tek sertifikada birleştiğini doğrula.
 # electron-builder writes x64 to dist/mac and every other arch to dist/mac-<arch>.
