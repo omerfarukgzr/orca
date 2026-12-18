@@ -23,9 +23,11 @@ if [ "${1:-}" = "--ikisi" ]; then
   echo "   ($OBUR günlüğü: $LOG — 'mac-sync run $OBUR tail $LOG')"
 fi
 
-# launchd'den (mac-sync) gelen kabukta nvm yüklü değil: pnpm'i içeren en yeni Node'u PATH'e koy.
+# launchd'den (mac-sync) gelen kabukta nvm yüklü değil: nvm'nin varsayılan Node'unu PATH'e koy.
+# En yeni sürüm değil varsayılan: native modüllerin başlıkları onun için önbellekte, yenisi indirme ister.
 if ! command -v pnpm >/dev/null 2>&1; then
-  for d in $(ls -d "$HOME"/.nvm/versions/node/v* 2>/dev/null | sort -V -r); do
+  DEF="$(cat "$HOME/.nvm/alias/default" 2>/dev/null || true)"
+  for d in "$HOME/.nvm/versions/node/v${DEF#v}" $(ls -d "$HOME"/.nvm/versions/node/v* 2>/dev/null | sort -V -r); do
     if [ -x "$d/bin/pnpm" ]; then export PATH="$d/bin:$PATH"; break; fi
   done
 fi
