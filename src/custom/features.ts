@@ -1,6 +1,7 @@
 // Fork feature switches: reading and writing `customFeatures`. The rows live in feature-catalog.ts.
 
 import { CUSTOM_FEATURES, type CustomFeature } from './feature-catalog'
+import { setDesktopRelayPairingGate } from '../shared/remote-runtime/pairing/desktop-relay-pairing-gate'
 
 export const CUSTOM_FEATURES_SETTING = 'customFeatures'
 
@@ -28,6 +29,7 @@ let settingsSource: (() => SettingsLike) | null = null
 /** Main registers its store once; the renderer passes settings explicitly. */
 export function setCustomSettingsSource(source: () => SettingsLike): void {
   settingsSource = source
+  setDesktopRelayPairingGate(isDesktopRelayPairingOn)
 }
 
 export function readCustomFeatureState(settings: SettingsLike): CustomFeatureState {
