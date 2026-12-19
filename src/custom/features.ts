@@ -27,7 +27,7 @@ type SettingsLike = object | null | undefined
 let settingsSource: (() => SettingsLike) | null = null
 
 /** Main registers its store once; the renderer passes settings explicitly. */
-export function setCustomSettingsSource(source: () => SettingsLike): void {
+export function setCustomSettingsSource(source: (() => SettingsLike) | null): void {
   settingsSource = source
   setDesktopRelayPairingGate(isDesktopRelayPairingOn)
 }

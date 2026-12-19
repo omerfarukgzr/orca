@@ -21,6 +21,10 @@ import { RemoteRuntimeClientError } from '../../../../shared/remote-runtime/remo
 import type { SharedHostLinkEntry } from '../../../../shared/remote-runtime/relay/client/shared-host-relay-link'
 import { NODE_RELAY_CLIENT_PLATFORM } from '../../../../shared/remote-runtime/relay/client/node/node-relay-client-platform'
 import { pairedRuntimeConnectionIdentity } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
+import {
+  keepRelayResume,
+  keptRelayResume
+} from '../../../../custom/relay-resume/relay-resume-store' // CUSTOM-HOOK: desktop-relay-pairing
 
 // Test-only Relay pairings keep their resume credential for this app run; a restart pairs again.
 const entries = new Map<string, SharedHostLinkEntry>()
@@ -56,8 +60,16 @@ export function relayControlChannelOpener(
     (connection.credential.kind === 'device-key'
       ? { entry: () => undefined, save: () => {} }
       : {
-          entry: () => entries.get(key) ?? runtimeRelayLinkEntry(connection) ?? undefined,
-          save: (entry) => void entries.set(key, entry)
+          // CUSTOM-HOOK: desktop-relay-pairing (the resume credential outlives a restart, as on the phone)
+          entry: () =>
+            entries.get(key) ??
+            keptRelayResume(key) ??
+            runtimeRelayLinkEntry(connection) ??
+            undefined,
+          save: (entry) => {
+            entries.set(key, entry)
+            keepRelayResume(key, entry) // CUSTOM-HOOK: desktop-relay-pairing
+          }
         })
   return (clientCapabilities) => {
     const relay = relayRuntimeChannelOpener(connection, {

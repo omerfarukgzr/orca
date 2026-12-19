@@ -5,6 +5,7 @@ import { syncMacMenuBarIcon } from './main-window/main-window-actions'
 import { startCustomMenuBar } from '../../custom/menubar/custom-menubar' // CUSTOM-HOOK: custom-menubar
 import { setCustomSettingsSource } from '../../custom/features' // CUSTOM-HOOK: settings-hub
 import { followEventLogSettings } from '../../custom/event-log/main' // CUSTOM-HOOK: event-log
+import { startRelayResumeStore } from '../../custom/relay-resume/main' // CUSTOM-HOOK: desktop-relay-pairing
 import { isOrcaMenuBarIconShown, touchesMenuBarOwner } from '../../custom/menubar/menubar-owner' // CUSTOM-HOOK: custom-menubar
 
 /** Main's native effects of settings changes: the pre-ready HTTP/1 marker, extensions and menu-bar icon. */
@@ -19,6 +20,7 @@ export function followNativeSettingChanges(
   setCustomSettingsSource(() => nativeSettings.getSettings()) // CUSTOM-HOOK: settings-hub
   startCustomMenuBar(nativeSettings) // CUSTOM-HOOK: custom-menubar
   followEventLogSettings(nativeSettings) // CUSTOM-HOOK: event-log
+  startRelayResumeStore() // CUSTOM-HOOK: desktop-relay-pairing
   nativeSettings.onSettingsChanged((updates, settings) => {
     if ('electronHttp1CompatibilityMode' in updates) {
       writeHttp1CompatibilityMarker(

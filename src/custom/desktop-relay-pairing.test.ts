@@ -46,7 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs()
-  setCustomSettingsSource(() => undefined)
+  setCustomSettingsSource(null)
   if (previous) {
     setAppEnvironment(previous)
   }
