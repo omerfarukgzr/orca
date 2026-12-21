@@ -2,7 +2,7 @@
 import type { ClaudeChromeBridgeState } from './chrome-note-types'
 
 /** The bridge Orca ships (bridge-extension/manifest.json's version; a test keeps them equal). */
-export const BRIDGE_VERSION = '2.0'
+export const BRIDGE_VERSION = '2.1'
 
 /** Is dotted version `a` older than `b`? A missing or odd version counts as older. */
 export function versionBelow(a: string | null | undefined, b: string): boolean {

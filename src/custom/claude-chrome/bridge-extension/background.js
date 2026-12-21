@@ -6,6 +6,9 @@ import { handleSession, isSessionCommand } from './session.js'
 
 const PORT = 5200
 const ALARM = 'orca-baglan'
+// A probe or a socket that never answers must not stop the next alarm from trying again.
+const PROBE_TIMEOUT_MS = 5000
+const OPEN_TIMEOUT_MS = 10000
 let socket = null
 let probing = false
 
@@ -22,7 +25,8 @@ async function listening() {
     await fetch(`http://127.0.0.1:${PORT}/api/ping`, {
       method: 'HEAD',
       mode: 'no-cors',
-      cache: 'no-store'
+      cache: 'no-store',
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS)
     })
     return true
   } catch {
@@ -35,8 +39,12 @@ export async function connect() {
     return
   }
   probing = true
-  const up = await listening()
-  probing = false
+  let up = false
+  try {
+    up = await listening()
+  } finally {
+    probing = false
+  }
   if (!up || socket) {
     return
   }
@@ -47,7 +55,14 @@ export async function connect() {
     return
   }
   socket = ws
+  // A socket stuck connecting would block every later try (readyState CONNECTING counts as live).
+  ws.opener = setTimeout(() => {
+    if (ws.readyState !== WebSocket.OPEN) {
+      drop(ws)
+    }
+  }, OPEN_TIMEOUT_MS)
   ws.onopen = () => {
+    clearTimeout(ws.opener)
     send(ws, { type: 'hello', ext: 2, version: chrome.runtime.getManifest().version })
     ws.pinger = setInterval(() => {
       if (ws.readyState === WebSocket.OPEN) {
@@ -68,33 +83,39 @@ export async function connect() {
     send(ws, { type: 'claude_session', rid: m.rid, ...(await handleSession(m)) })
   }
   ws.onerror = () => {} // Orca closed is normal
-  ws.onclose = () => {
-    clearInterval(ws.pinger)
-    if (socket === ws) {
-      socket = null
-    }
+  ws.onclose = () => drop(ws)
+}
+
+function drop(ws) {
+  clearTimeout(ws.opener)
+  clearInterval(ws.pinger)
+  if (socket === ws) {
+    socket = null
+  }
+  try {
+    ws.close()
+  } catch {
+    // already closed
   }
 }
 
+// Every way the worker starts dials Orca and makes sure the 30 s alarm exists. The listeners are added
+// synchronously at the top level, so Chrome finds them on every start, including the one an alarm wakes.
 function ensureAlarm() {
-  chrome.alarms.create(ALARM, { periodInMinutes: 0.5 })
+  return chrome.alarms
+    .get(ALARM)
+    .then((a) => a || chrome.alarms.create(ALARM, { periodInMinutes: 0.5 }))
+    .catch(() => {})
+}
+function wake() {
+  void ensureAlarm()
+  void connect()
 }
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === ALARM) {
-    connect()
+    void connect()
   }
 })
-chrome.runtime.onStartup.addListener(() => {
-  ensureAlarm()
-  connect()
-})
-chrome.runtime.onInstalled.addListener(() => {
-  ensureAlarm()
-  connect()
-})
-chrome.alarms.get(ALARM).then((a) => {
-  if (!a) {
-    ensureAlarm()
-  }
-})
-connect()
+chrome.runtime.onStartup.addListener(wake)
+chrome.runtime.onInstalled.addListener(wake)
+wake()
