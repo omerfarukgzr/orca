@@ -1,4 +1,37 @@
 // Pure decisions of the Chrome follow (Cave's BrowserSession, D-chrome-9): no Electron, no I/O.
+import type { ClaudeChromeBridgeState } from './chrome-note-types'
+
+/** The bridge Orca ships (bridge-extension/manifest.json's version; a test keeps them equal). */
+export const BRIDGE_VERSION = '2.0'
+
+/** Is dotted version `a` older than `b`? A missing or odd version counts as older. */
+export function versionBelow(a: string | null | undefined, b: string): boolean {
+  if (!a || !/^\d+(\.\d+)*$/.test(a)) {
+    return true
+  }
+  const x = a.split('.').map(Number)
+  const y = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0)
+    if (d !== 0) {
+      return d < 0
+    }
+  }
+  return false
+}
+
+/** What the settings row says: `version` is the connected bridge's hello (null: none connected or
+ *  no hello yet), `seen` whether a bridge ever connected to this Orca. */
+export function bridgeState(
+  connected: boolean,
+  version: string | null,
+  seen: boolean
+): ClaudeChromeBridgeState {
+  if (connected) {
+    return version !== null && versionBelow(version, BRIDGE_VERSION) ? 'outdated' : 'connected'
+  }
+  return seen ? 'offline' : 'missing'
+}
 
 export type KnownAccount = { id: string; email: string }
 export type BrowserAccount = { id?: string | null; email?: string | null } | null | undefined
@@ -15,13 +48,32 @@ export function planSwitch(
   browserAccount: string | null,
   target: string
 ): SwitchPlan {
-  if (browserAccount === target) {
+  // An account without a session (claude.ai answering from a stale cookie) is no login to keep.
+  if (hasSession && browserAccount === target) {
     return { kind: 'keep' }
   }
   if (hasSession && browserAccount === null) {
     return { kind: 'refuse' }
   }
   return { kind: 'swap', saveAs: hasSession ? browserAccount : null }
+}
+
+/** claude.ai or a name under it: `.claude.ai`, `api.claude.ai`; never `evilclaude.ai` or `claude.ai.evil.com`. */
+export function isClaudeCookieDomain(domain: unknown): boolean {
+  if (typeof domain !== 'string') {
+    return false
+  }
+  const d = domain.trim().toLowerCase().replace(/^\./, '')
+  return d === 'claude.ai' || d.endsWith('.claude.ai')
+}
+
+/** The cookies Orca may keep or write back: objects of claude.ai's domain only. */
+export function claudeCookiesOnly(cookies: unknown): unknown[] {
+  return Array.isArray(cookies)
+    ? cookies.filter(
+        (c) => typeof c === 'object' && c !== null && isClaudeCookieDomain(Reflect.get(c, 'domain'))
+      )
+    : []
 }
 
 /** Which known account the browser's claude.ai login is: by id, then by e-mail. */
@@ -69,7 +121,8 @@ export function consentVerdict(
   return want && shown.every((e) => e === want) ? 'authorize' : 'wrongAccount'
 }
 
-/** The Cave extension's id: its `/ext` socket is accepted only from this origin, on loopback. */
+/** The bridge extension's id (Cave's key, kept so an installed copy goes on working): its `/ext`
+ *  socket is accepted only from this origin, on loopback. */
 export const CAVE_EXTENSION_ORIGIN = 'chrome-extension://ebecefabekpnfjlmcnehlkhinggojfpo'
 
 export function allowsExtension(
@@ -109,6 +162,7 @@ export type ChromeStep =
   | 'no_extension'
   | 'unknown_browser_account'
   | 'save_failed'
+  | 'store_locked'
   | 'write_failed'
   | 'sign_in_timeout'
   | 'consent_open'
@@ -120,13 +174,15 @@ export function chromeFailureText(step: ChromeStep, email: string): string {
   const why = ((): string => {
     switch (step) {
       case 'port_busy':
-        return 'Cave eklentisinin adresi (5200) başka bir programda. Cave açıksa kapat, sonra hesabı yeniden seç.'
+        return 'Chrome köprüsünün adresi (5200) başka bir programda. Cave açıksa kapat, sonra hesabı yeniden seç.'
       case 'no_extension':
-        return 'Chrome’daki Cave eklentisi bağlanmadı. Chrome’u aç; eklenti bağlanınca geçiş kendiliğinden sürer.'
+        return 'Orca Chrome köprüsü bağlı değil. Chrome kapalıysa aç; köprü kurulu değilse Chrome’a ekle. Bağlanınca geçiş kendiliğinden sürer.'
       case 'unknown_browser_account':
         return 'Chrome’daki claude.ai hesabı Orca’da kayıtlı değil, kaybolmasın diye değiştirilmedi. O hesabı Orca’ya ekle.'
       case 'save_failed':
         return 'Chrome’daki claude.ai oturumu saklanamadı. Orca’yı yeniden aç, geçiş kendiliğinden sürer.'
+      case 'store_locked':
+        return 'Orca’nın sakladığı girişler şu an açılamıyor (Keychain izni). Chrome’a dokunulmadı; Keychain’e izin verip hesabı yeniden seç.'
       case 'write_failed':
         return 'Chrome’daki claude.ai oturumu değiştirilemedi. Chrome açıkken hesabı yeniden seç.'
       case 'sign_in_timeout':
@@ -144,12 +200,15 @@ export function chromeFailureText(step: ChromeStep, email: string): string {
         return `Claude eklentisi otomatik geçmedi: açılan sayfada Log out de, sonra ${email} ile giriş yap.`
     }
   })()
-  return `Chrome geçmedi: ${why}`
+  return `Chrome takip etmedi: ${why}`
 }
 
 export function chromeWaitingText(email: string): string {
   return `Chrome’da claude.ai’ye ${email} ile giriş yap, gerisini Orca yapar.`
 }
+
+/** The failure the bridge's install step fixes: the note offers it. */
+export const needsBridge = (step: ChromeStep): boolean => step === 'no_extension'
 
 /** Failures a later try can fix keep the switch pending; the extension's next hello takes it up. */
 export function keepsPending(step: ChromeStep): boolean {

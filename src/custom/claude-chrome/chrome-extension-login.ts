@@ -31,7 +31,28 @@ export const OPTIONS_PREFIX = `chrome-extension://${CLAUDE_EXTENSION}/options.ht
 export const AUTHORIZE_PREFIX = 'https://claude.ai/oauth/authorize'
 const LOG = 'claude-account-switch'
 
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+/** Chrome as Orca drives it: AppleScript and the bridge. Tests hand in a fake one. */
+export type ChromeDriver = {
+  tabIds: (prefix: string) => Promise<Scripted<number[]>>
+  runJs: (tab: number, js: string) => Promise<Scripted<string>>
+  buttons: (tab: number) => Promise<Scripted<string[]>>
+  click: (tab: number, label: string) => Promise<void>
+  closeTab: (tab: number) => Promise<void>
+  openOptions: () => Promise<unknown>
+  sleep: (ms: number) => Promise<void>
+  now: () => number
+}
+
+const realChrome: ChromeDriver = {
+  tabIds: chromeTabIds,
+  runJs: chromeRunJs,
+  buttons: chromeButtons,
+  click: chromeClick,
+  closeTab: chromeCloseTab,
+  openOptions: () => askExtension({ cmd: 'claude_extension_open', active: false }),
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  now: () => Date.now()
+}
 
 /** Stops early with Chrome's refusal: no permission or no JavaScript from Apple Events. */
 class Refused extends Error {
@@ -50,32 +71,32 @@ function unwrap<T>(r: Scripted<T>, fallback: T): T {
   return fallback
 }
 
-async function poll<T>(seconds: number, check: () => Promise<T | null>): Promise<T | null> {
-  const deadline = Date.now() + seconds * 1000
-  while (Date.now() < deadline) {
-    const value = await check()
-    if (value !== null) {
-      return value
-    }
-    await sleep(400)
-  }
-  return null
-}
-
-const tabs = async (prefix: string): Promise<number[]> => unwrap(await chromeTabIds(prefix), [])
-const loginState = async (tab: number): Promise<ExtensionLogin | null> =>
-  parseExtensionLogin(unwrap(await chromeRunJs(tab, LOGIN_STATE_JS), ''))
-const buttons = async (tab: number): Promise<string[]> => unwrap(await chromeButtons(tab), [])
-
 /** Null when Claude in Chrome ended up signed in, else the step it stopped at (logged, never the page text). */
 export async function pressChromeLoginButtons(
   email: string,
-  superseded: () => boolean
+  superseded: () => boolean,
+  chrome: ChromeDriver = realChrome
 ): Promise<string | null> {
+  const sleep = chrome.sleep
+  const poll = async <T>(seconds: number, check: () => Promise<T | null>): Promise<T | null> => {
+    const deadline = chrome.now() + seconds * 1000
+    while (chrome.now() < deadline) {
+      const value = await check()
+      if (value !== null) {
+        return value
+      }
+      await sleep(400)
+    }
+    return null
+  }
+  const tabs = async (prefix: string): Promise<number[]> => unwrap(await chrome.tabIds(prefix), [])
+  const loginState = async (tab: number): Promise<ExtensionLogin | null> =>
+    parseExtensionLogin(unwrap(await chrome.runJs(tab, LOGIN_STATE_JS), ''))
+  const buttons = async (tab: number): Promise<string[]> => unwrap(await chrome.buttons(tab), [])
   let page: number | null = null
   try {
     const before = await tabs(OPTIONS_PREFIX)
-    await askExtension({ cmd: 'claude_extension_open', active: false })
+    await chrome.openOptions()
     page = await poll(
       12,
       async () => (await tabs(OPTIONS_PREFIX)).find((id) => !before.includes(id)) ?? null
@@ -93,7 +114,7 @@ export async function pressChromeLoginButtons(
         if ((await loginState(options)) === 'out') {
           return true
         }
-        await chromeRunJs(options, LOG_OUT_STEP_JS)
+        await chrome.runJs(options, LOG_OUT_STEP_JS)
         return null
       })
       if (!out) {
@@ -103,8 +124,13 @@ export async function pressChromeLoginButtons(
     if (superseded()) {
       return 'superseded'
     }
-    await chromeRunJs(options, LOG_IN_JS)
-    const consent = await poll(12, async () => (await tabs(AUTHORIZE_PREFIX)).at(-1) ?? null)
+    // A consent page left open by an older switch (or in another profile) is never the one to press.
+    const staleConsent = await tabs(AUTHORIZE_PREFIX)
+    await chrome.runJs(options, LOG_IN_JS)
+    const consent = await poll(
+      12,
+      async () => (await tabs(AUTHORIZE_PREFIX)).find((id) => !staleConsent.includes(id)) ?? null
+    )
     if (consent === null) {
       return 'consent_tab'
     }
@@ -117,12 +143,12 @@ export async function pressChromeLoginButtons(
       if (!(await tabs(AUTHORIZE_PREFIX)).includes(consent)) {
         return true
       }
-      const text = unwrap(await chromeRunJs(consent, 'document.body.innerText'), '')
+      const text = unwrap(await chrome.runJs(consent, 'document.body.innerText'), '')
       const shown = await buttons(consent)
       last = { buttons: shown, verdict: consentVerdict(text, shown, email) }
       const label = authorizeLabel(shown)
       if (last.verdict === 'authorize' && label) {
-        await chromeClick(consent, label)
+        await chrome.click(consent, label)
         await sleep(2000)
       }
       return null
@@ -137,7 +163,7 @@ export async function pressChromeLoginButtons(
     }
     // A closed consent tab does not prove a sign-in: a stale one closes too and leaves the extension signed out.
     await sleep(2000)
-    await chromeRunJs(options, 'location.reload(); "ok"')
+    await chrome.runJs(options, 'location.reload(); "ok"')
     await sleep(1000)
     return (await poll(12, async () => ((await loginState(options)) === 'in' ? true : null)))
       ? null
@@ -149,7 +175,7 @@ export async function pressChromeLoginButtons(
     throw error
   } finally {
     if (page !== null) {
-      void chromeCloseTab(page)
+      void chrome.closeTab(page)
     }
   }
 }

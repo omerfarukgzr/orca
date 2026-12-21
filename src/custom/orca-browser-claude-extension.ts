@@ -7,12 +7,12 @@ import {
   parseExtensionLogin,
   type ExtensionLogin
 } from './claude-extension-page'
+import { authorizeLabel, consentVerdict } from './claude-chrome/chrome-switch-plan'
 
 // Claude in Chrome keeps its own login; Orca presses its buttons the way Cave does in Chrome (ChromeSessionSwitcher).
 const EXTENSION_ID = 'fcoeoabgfenejglbffodgkkbkcdhcgfn'
 const OPTIONS_PREFIX = `chrome-extension://${EXTENSION_ID}/options.html`
 const AUTHORIZE_PREFIX = 'https://claude.ai/oauth/authorize'
-const AUTHORIZE_LABELS = ['Authorize', 'Yetkilendir']
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -43,15 +43,13 @@ async function buttons(contents: Electron.WebContents): Promise<string[]> {
 const loginState = async (contents: Electron.WebContents): Promise<ExtensionLogin | null> =>
   parseExtensionLogin(await contents.executeJavaScript(LOGIN_STATE_JS).catch(() => ''))
 
-function consentTab(
+function consentTabs(
   sess: Electron.Session,
   listBrowserExtensionTabs: typeof TabModel.listBrowserExtensionTabs
-): Electron.WebContents | null {
-  return (
-    listBrowserExtensionTabs(sess)
-      .map((t) => t.contents)
-      .find((c) => !c.isDestroyed() && c.getURL().startsWith(AUTHORIZE_PREFIX)) ?? null
-  )
+): Electron.WebContents[] {
+  return listBrowserExtensionTabs(sess)
+    .map((t) => t.contents)
+    .filter((c) => !c.isDestroyed() && c.getURL().startsWith(AUTHORIZE_PREFIX))
 }
 
 /** Cave's pressLoginButtons: options page → Log out → Log in → authorize the target's consent page.
@@ -100,8 +98,13 @@ export async function bindClaudeExtension(
     if (superseded()) {
       return 'superseded'
     }
+    // A consent page an older switch left open is never the one to press.
+    const stale = new Set(consentTabs(sess, listBrowserExtensionTabs))
     await page.executeJavaScript(LOG_IN_JS).catch(() => {})
-    const consent = await poll(12, async () => consentTab(sess, listBrowserExtensionTabs))
+    const consent = await poll(
+      12,
+      async () => consentTabs(sess, listBrowserExtensionTabs).find((c) => !stale.has(c)) ?? null
+    )
     if (!consent) {
       return 'consent_tab'
     }
@@ -116,9 +119,9 @@ export async function bindClaudeExtension(
         await consent.executeJavaScript('document.body.innerText').catch(() => '')
       )
       const shown = await buttons(consent)
-      const authorize = AUTHORIZE_LABELS.find((l) => shown.includes(l))
-      // Only the account Claude Code just switched to may be authorized (Cave's BrowserSession.consent).
-      if (authorize && text.toLowerCase().includes(email.toLowerCase())) {
+      const authorize = authorizeLabel(shown)
+      // Only the account Claude Code just switched to may be authorized, by whole address, alone on the page.
+      if (authorize && consentVerdict(text, shown, email) === 'authorize') {
         await consent.executeJavaScript(clickJs(authorize)).catch(() => {})
         await sleep(2000)
       }

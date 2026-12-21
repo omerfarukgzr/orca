@@ -5,10 +5,10 @@ import { customLog } from '../event-log/custom-log'
 import { isChromePeer } from './chrome-peer-check'
 import { allowsExtension } from './chrome-switch-plan'
 
-// The Cave Chrome extension still runs in Chrome and dials `ws://127.0.0.1:5200/ext` every 30 s
-// (Cave's ExtensionLink, D-remote-8). Orca answers on that address with the claude.ai session commands
-// only. A loopback peer with the extension's Origin, owned by a Google-signed process, is accepted;
-// while a connection is alive (the extension pings every 20 s) a second one is refused.
+// Orca's Chrome bridge (bridge-extension/, or the Cave extension it replaces, same id) dials
+// `ws://127.0.0.1:5200/ext` every 30 s. Orca answers on that address with the claude.ai session
+// commands only. A loopback peer with the extension's Origin, owned by a Google-signed process, is
+// accepted; while a connection is alive (the extension pings every 20 s) a second one is refused.
 // Replies carry cookies: they are never logged.
 
 export const EXT_PORT = 5200
@@ -23,8 +23,37 @@ let listening: Promise<ListenState> | null = null
 let current: WebSocket | null = null
 let lastSeen = 0
 const ALIVE_MS = 45_000
-const waiting = new Map<string, (reply: ExtReply | null) => void>()
+const waiting = new Map<string, { ws: WebSocket; done: (reply: ExtReply | null) => void }>()
 const helloListeners = new Set<() => void>()
+const changeListeners = new Set<() => void>()
+/** The connected bridge's version, from its hello; null before the hello or with none connected. */
+let helloVersion: string | null = null
+let lastListenState: ListenState | null = null
+
+export const connectedBridgeVersion = (): string | null =>
+  isExtensionConnected() ? helloVersion : null
+
+/** Runs when the bridge connects, says hello or goes away. */
+export function onBridgeChange(listener: () => void): () => void {
+  changeListeners.add(listener)
+  return () => changeListeners.delete(listener)
+}
+
+const changed = (): void => {
+  for (const listener of changeListeners) {
+    listener()
+  }
+}
+
+/** Commands sent over `ws` get no answer now: they end at once instead of at their timeout. */
+function dropWaiting(ws: WebSocket | null): void {
+  for (const [rid, entry] of waiting) {
+    if (ws === null || entry.ws === ws) {
+      waiting.delete(rid)
+      entry.done(null)
+    }
+  }
+}
 
 export const isExtensionConnected = (): boolean => current?.readyState === 1
 const hasLiveConnection = (): boolean => isExtensionConnected() && Date.now() - lastSeen < ALIVE_MS
@@ -40,8 +69,11 @@ function attach(ws: WebSocket): void {
   const old = current
   current = ws
   lastSeen = Date.now()
+  helloVersion = null
   old?.close()
+  dropWaiting(old)
   customLog(LOG, 'chrome ext connected')
+  changed()
   ws.on('message', (data, isBinary) => {
     if (current !== ws || isBinary) {
       return
@@ -63,13 +95,13 @@ function attach(ws: WebSocket): void {
     }
     const m = message as ExtReply
     if (m.type === 'claude_session' && typeof m.rid === 'string') {
-      const done = waiting.get(m.rid)
+      const entry = waiting.get(m.rid)
       waiting.delete(m.rid)
-      done?.(m)
+      entry?.done(m)
     } else if (m.type === 'hello') {
-      customLog(LOG, 'chrome ext hello', {
-        version: typeof m.version === 'string' ? m.version : null
-      })
+      helloVersion = typeof m.version === 'string' ? m.version : null
+      customLog(LOG, 'chrome ext hello', { version: helloVersion })
+      changed()
       for (const listener of helloListeners) {
         listener()
       }
@@ -77,9 +109,12 @@ function attach(ws: WebSocket): void {
     // Tab reports and the live view's messages are Cave's; Orca ignores them.
   })
   ws.on('close', () => {
+    dropWaiting(ws)
     if (current === ws) {
       current = null
+      helloVersion = null
       customLog(LOG, 'chrome ext disconnected')
+      changed()
     }
   })
   ws.on('error', () => {})
@@ -116,11 +151,16 @@ function open(): Promise<ListenState> {
   return new Promise((resolve) => {
     http.once('error', (error: NodeJS.ErrnoException) => {
       const state: ListenState = error.code === 'EADDRINUSE' ? 'port_busy' : 'error'
-      customLog(LOG, 'chrome ext listen failed', { state, code: error.code ?? null })
+      // Tried again every few seconds while the port is taken: said once, not each time.
+      if (state !== lastListenState) {
+        customLog(LOG, 'chrome ext listen failed', { state, code: error.code ?? null })
+      }
+      lastListenState = state
       resolve(state)
     })
     http.listen(EXT_PORT, HOST, () => {
       server = http
+      lastListenState = 'listening'
       http.on('error', () => {})
       customLog(LOG, 'chrome ext listening', { port: EXT_PORT })
       resolve('listening')
@@ -135,13 +175,13 @@ export function closeExtensionLink(): void {
   listening = null
   current?.close()
   current = null
-  for (const [rid, done] of waiting) {
-    waiting.delete(rid)
-    done(null)
-  }
+  helloVersion = null
+  lastListenState = null
+  dropWaiting(null)
   http?.close()
   http?.closeAllConnections()
   customLog(LOG, 'chrome ext closed')
+  changed()
 }
 
 /** Listens once; a busy port is tried again on the next call. */
@@ -177,10 +217,13 @@ export function askExtension(message: ExtReply, timeoutMs = 8_000): Promise<ExtR
       waiting.delete(rid)
       resolve(null)
     }, timeoutMs)
-    waiting.set(rid, (reply) => {
+    const done = (reply: ExtReply | null): void => {
       clearTimeout(timer)
+      waiting.delete(rid)
       resolve(reply)
-    })
-    ws.send(JSON.stringify({ ...message, rid }))
+    }
+    waiting.set(rid, { ws, done })
+    // A socket closing as the command goes out ends it at once.
+    ws.send(JSON.stringify({ ...message, rid }), (error) => error && done(null))
   })
 }

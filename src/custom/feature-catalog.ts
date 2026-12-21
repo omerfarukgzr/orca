@@ -57,7 +57,7 @@ export const CUSTOM_FEATURES = [
     requires: 'claude-account-switch',
     title: 'Chrome da hesabı izlesin',
     description:
-      'Hesap geçişinden sonra gerçek Chrome’daki claude.ai oturumu Cave eklentisiyle değişir, Claude in Chrome eklentisi yeni hesapla yeniden giriş yapar. Geçmezse hesap menüsünde nedeni yazar.',
+      'Hesap geçişinden sonra gerçek Chrome’daki claude.ai oturumu Orca Chrome köprüsüyle değişir (Ayarlar › Hesaplar › Claude’dan bir kez Chrome’a eklenir), Claude in Chrome eklentisi yeni hesapla yeniden giriş yapar. Geçmezse hesap menüsünde nedeni yazar.',
     defaultEnabled: true,
     applies: 'now',
     macOnly: true

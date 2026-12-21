@@ -6,6 +6,8 @@ src/**/*.d.ts
 /electron.vite.config.js
 /electron.vite.config.d.ts
 !src/main/types/hosted-git-info.d.ts
+# CUSTOM-HOOK: claude-chrome-follow — the Chrome bridge extension is hand-written JS.
+!src/custom/claude-chrome/bridge-extension/*.js
 !src/preload/api-types.d.ts
 !src/preload/index.d.ts
 !src/renderer/src/env.d.ts

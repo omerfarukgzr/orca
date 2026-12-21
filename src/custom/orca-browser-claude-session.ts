@@ -1,26 +1,32 @@
 import { app, BrowserWindow, session, type Cookie } from 'electron'
 import { ORCA_BROWSER_PARTITION } from '../shared/browser/browser-session-partition'
-import { guardedSafeStorage } from '../main/host/safe-storage-availability'
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { getLoadedBrowserHub, whenBrowserHubLoaded } from '../main/browser/hub/browser-hub-loader'
 import { UNBOUND } from './claude-extension-page'
 import { activeClaudeAccountUuid } from './claude-account-switch'
-import { getClaudeProfileRouter } from '../main/claude-accounts/profiles/routing/claude-profile-installed-router'
+import { createCookieFiles } from './claude-chrome/chrome-cookie-files'
+import {
+  browserCookieDir,
+  chromeCookieDir,
+  knownClaudeAccounts,
+  safeStorageCipher
+} from './claude-chrome/chrome-cookie-store'
+import { claudeCookiesOnly, resolveAccount } from './claude-chrome/chrome-switch-plan'
 import { isCustomFeatureEnabled } from './features'
 
 // Orca's browser follows Claude Code's account the way Cave makes Chrome follow it (Cave D-chrome-9):
 // claude.ai cookies are kept per account and swapped in, then Claude in Chrome is logged in again.
+// The cookie files are Chrome's format (chrome-cookie-files.ts): each side reads the other's copy too.
 const PROFILE_ID = 'default'
 const WATCH_MS = 2_000
 const STARTUP_DELAY_MS = 20_000
+const SIGN_IN_TIMEOUT_MS = 300_000
+const SIGN_IN_POLL_MS = 3_000
 const LOG = '[custom:browser-claude]'
 
-type Known = { id: string; email: string }
 type BrowserAccount = { rejected: true } | { id: string | null; email: string | null } | null
-
-let generation = 0
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -39,62 +45,19 @@ async function browserModules() {
 }
 type BrowserModules = Awaited<ReturnType<typeof browserModules>>
 
-function storeDir(): string {
-  const dir = join(app.getPath('userData'), 'custom-claude-browser')
-  mkdirSync(dir, { recursive: true })
-  return dir
-}
+const cookieFiles = createCookieFiles({
+  dir: browserCookieDir,
+  fallbackDir: chromeCookieDir,
+  cipher: safeStorageCipher
+})
 
-/** Orca's saved Claude accounts, by the id Claude Code names them with (`oauthAccount.accountUuid`). */
-function knownAccounts(): Known[] {
-  return (getClaudeProfileRouter()?.accountHomes() ?? []).flatMap((home) => {
-    try {
-      const state = JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8')) as {
-        oauthAccount?: Record<string, unknown>
-      }
-      const o = state.oauthAccount
-      return typeof o?.accountUuid === 'string' && typeof o.emailAddress === 'string'
-        ? [{ id: o.accountUuid, email: o.emailAddress }]
-        : []
-    } catch {
-      return []
-    }
-  })
-}
+const accountOf = (account: BrowserAccount, known: { id: string; email: string }[]) =>
+  account && !('rejected' in account) ? resolveAccount(account, known) : null
 
-/** Which known account the browser's login is: by id, then by e-mail (Cave's BrowserSession.resolve). */
-function resolveAccount(account: BrowserAccount, known: Known[]): string | null {
-  if (!account || 'rejected' in account) {
-    return null
-  }
-  if (account.id && known.some((k) => k.id === account.id)) {
-    return account.id
-  }
-  const email = account.email?.toLowerCase()
-  return (email && known.find((k) => k.email.toLowerCase() === email)?.id) || null
-}
-
-async function saveCookies(id: string, cookies: Cookie[]): Promise<void> {
-  const data = await guardedSafeStorage.encryptStringAsync(JSON.stringify(cookies))
-  writeFileSync(join(storeDir(), `${id}.cookies`), data, { mode: 0o600 })
-}
-
-async function loadCookies(id: string): Promise<Cookie[] | null> {
-  const path = join(storeDir(), `${id}.cookies`)
-  if (!existsSync(path)) {
-    return null
-  }
-  try {
-    const { result } = await guardedSafeStorage.decryptStringAsync(readFileSync(path))
-    return JSON.parse(result) as Cookie[]
-  } catch {
-    return null
-  }
-}
-
-const boundPath = (): string => join(storeDir(), 'bound')
-const readBound = (): string | null =>
-  existsSync(boundPath()) ? readFileSync(boundPath(), 'utf8').trim() || null : null
+const readBound = (): string | null => cookieFiles.readMarker('bound')
+const writeBound = (id: string): void => cookieFiles.writeMarker('bound', id)
+const sessionKeyOf = (cookies: Cookie[]): string | null =>
+  cookies.find((c) => c.name === 'sessionKey')?.value ?? null
 
 /** claude.ai's own answer about the login, asked from a hidden claude.ai page so the request is a browser's. */
 async function readBrowserAccount(sess: Electron.Session): Promise<BrowserAccount> {
@@ -123,10 +86,10 @@ async function writeCookies(
   cookies: Cookie[],
   { listBrowserExtensionTabs }: BrowserModules
 ): Promise<number> {
-  const old = await sess.cookies.get({ domain: 'claude.ai' })
+  const old = claudeCookiesOnly(await sess.cookies.get({ domain: 'claude.ai' })) as Cookie[]
   await Promise.all(old.map((c) => sess.cookies.remove(cookieUrl(c), c.name).catch(() => {})))
   let failed = 0
-  for (const c of cookies) {
+  for (const c of claudeCookiesOnly(cookies) as Cookie[]) {
     await sess.cookies
       .set({
         url: cookieUrl(c),
@@ -149,8 +112,34 @@ async function writeCookies(
   return failed
 }
 
+/** A first sign-in on the Orca browser: waits for the user to sign in to the target, then keeps it. */
+async function waitForSignIn(
+  sess: Electron.Session,
+  target: string,
+  known: { id: string; email: string }[],
+  superseded: () => boolean
+): Promise<boolean> {
+  const deadline = Date.now() + SIGN_IN_TIMEOUT_MS
+  let lastKey: string | null = null
+  while (Date.now() < deadline && !superseded()) {
+    await sleep(SIGN_IN_POLL_MS)
+    const cookies = await sess.cookies.get({ domain: 'claude.ai' })
+    const key = sessionKeyOf(cookies)
+    // Asked again only once the login changed: each ask is a hidden claude.ai page.
+    if (key && key !== lastKey && !superseded()) {
+      lastKey = key
+      if (accountOf(await readBrowserAccount(sess), known) === target) {
+        const after = await sess.cookies.get({ domain: 'claude.ai' })
+        return sessionKeyOf(after) === key && (await cookieFiles.save(target, after))
+      }
+    }
+  }
+  return false
+}
+
 /** False when the browser is not up yet, so the watcher tries again. */
-async function follow(target: string): Promise<boolean> {
+async function follow(target: string, run: number, current: () => number): Promise<boolean> {
+  const superseded = (): boolean => run !== current()
   const modules = await browserModules()
   const { getBrowserExtensionSessionForProfile, bindClaudeExtension } = modules
   // Without extensions the profile is never attached; its cookies still live in the default partition.
@@ -158,62 +147,77 @@ async function follow(target: string): Promise<boolean> {
     ? (getBrowserExtensionSessionForProfile(PROFILE_ID) ??
       session.fromPartition(ORCA_BROWSER_PARTITION))
     : null
-  const known = knownAccounts()
+  const known = knownClaudeAccounts()
   const email = known.find((k) => k.id === target)?.email
   if (!sess || !email) {
     console.log(`${LOG} skipped: ${sess ? 'account not in Orca' : 'browser session not ready'}`)
     return sess !== null
   }
-  const run = ++generation
-  const cookies = await sess.cookies.get({ domain: 'claude.ai' })
+  const before = await sess.cookies.get({ domain: 'claude.ai' })
   const account = await readBrowserAccount(sess)
+  // The account was asked after the cookies were read: a sign-in in between makes them another login's.
+  const cookies = await sess.cookies.get({ domain: 'claude.ai' })
+  const steady = sessionKeyOf(before) === sessionKeyOf(cookies)
   const rejected = account !== null && 'rejected' in account
-  const hasSession = !rejected && cookies.some((c) => c.name === 'sessionKey')
-  const browser = resolveAccount(account, known)
-  if (browser !== target) {
+  const hasSession = !rejected && sessionKeyOf(cookies) !== null
+  const browser = accountOf(account, known)
+  if (superseded()) {
+    return true
+  }
+  if (!hasSession || browser !== target) {
     if (hasSession && browser === null) {
       // A login no known account owns: saving it under a guess could lose it (Cave's .refuse).
       console.log(`${LOG} unknown_browser_account; left as is`)
       return true
     }
-    if (hasSession && browser) {
-      await saveCookies(browser, cookies)
-    }
-    // Until the extension follows, it is on another account: a run cut short must not read as a first launch.
-    writeFileSync(boundPath(), UNBOUND)
-    const saved = await loadCookies(target)
-    const failed = await writeCookies(sess, saved ?? [], modules)
-    console.log(`${LOG} ${saved ? 'swapped' : 'first_login'} failed=${failed}`)
-    if (!saved) {
-      // No session kept for this account yet: claude.ai shows its login once, after that every switch is silent.
+    // Read first: a locked safeStorage leaves the browser as it is.
+    const saved = await cookieFiles.load(target)
+    if (saved.kind === 'locked') {
+      console.log(`${LOG} store_locked; left as is`)
       return true
     }
-    const now = await readBrowserAccount(sess)
-    if (resolveAccount(now, known) !== target) {
+    if (hasSession && browser) {
+      if (!steady || !(await cookieFiles.save(browser, cookies))) {
+        console.log(`${LOG} could not keep the current login; left as is`)
+        return true
+      }
+    }
+    if (superseded()) {
+      return true
+    }
+    // Until the extension follows, it is on another account: a run cut short must not read as a first launch.
+    writeBound(UNBOUND)
+    const restore = saved.kind === 'ok' ? (saved.cookies as Cookie[]) : []
+    const failed = await writeCookies(sess, restore, modules)
+    console.log(`${LOG} ${restore.length > 0 ? 'swapped' : 'first_login'} failed=${failed}`)
+    if (restore.length === 0) {
+      // No session kept for this account yet: claude.ai shows its login once; it is kept as soon as it is made.
+      if (!(await waitForSignIn(sess, target, known, superseded))) {
+        console.log(`${LOG} first sign-in not made or not kept`)
+        return true
+      }
+    } else if (accountOf(await readBrowserAccount(sess), known) !== target) {
       console.log(`${LOG} saved session for target is no longer valid`)
       return true
     }
+  } else if (steady) {
+    // Already on the target (signed in by hand): its copy is kept up to date.
+    await cookieFiles.save(target, cookies)
   }
-  if (run !== generation || readBound() === target) {
+  if (superseded() || readBound() === target) {
     return true
   }
-  if (browser === target && readBound() === null) {
+  if (browser === target && hasSession && readBound() === null) {
     // First launch with this feature: the extension is left as the user set it up, never logged out unasked.
-    writeFileSync(boundPath(), target)
+    writeBound(target)
     return true
   }
-  const stuck = await bindClaudeExtension(sess, email, () => run !== generation).catch(
-    () => 'error'
-  )
-  if (run !== generation) {
+  const stuck = await bindClaudeExtension(sess, email, superseded).catch(() => 'error')
+  if (superseded()) {
     return true
   }
   console.log(`${LOG} ${stuck === null ? 'extension_bound' : `extension_manual step=${stuck}`}`)
-  if (stuck === null) {
-    writeFileSync(boundPath(), target)
-  } else {
-    writeFileSync(boundPath(), UNBOUND)
-  }
+  writeBound(stuck === null ? target : UNBOUND)
   return true
 }
 
@@ -226,12 +230,25 @@ export function startOrcaBrowserClaudeFollow(): void {
   let last: string | null = null
   let lastMtime = 0
   let busy: Promise<void> = Promise.resolve()
+  // Counted when a switch is seen, not when its run starts: an older run waiting in `busy` or still
+  // running stops at its next step.
+  let generation = 0
   const check = (): void => {
     // A browser nobody opened yet has nothing to follow; the hub's load runs this once more.
-    if (!isCustomFeatureEnabled('claude-account-switch') || !getLoadedBrowserHub()) {
+    // With CLAUDE_CONFIG_DIR, `~/.claude.json` is not the login Claude Code runs on.
+    if (
+      process.env.CLAUDE_CONFIG_DIR ||
+      !isCustomFeatureEnabled('claude-account-switch') ||
+      !getLoadedBrowserHub()
+    ) {
       return
     }
-    const mtime = existsSync(claudeJson) ? statSync(claudeJson).mtimeMs : 0
+    let mtime = 0
+    try {
+      mtime = existsSync(claudeJson) ? statSync(claudeJson).mtimeMs : 0
+    } catch {
+      return
+    }
     if (mtime === lastMtime && last !== null) {
       return
     }
@@ -241,9 +258,10 @@ export function startOrcaBrowserClaudeFollow(): void {
       return
     }
     last = active
+    const run = ++generation
     busy = busy
       .then(async () => {
-        if (!(await follow(active))) {
+        if (run === generation && !(await follow(active, run, () => generation))) {
           last = null
         }
       })

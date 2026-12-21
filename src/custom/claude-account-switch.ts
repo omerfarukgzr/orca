@@ -3,7 +3,6 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ClaudeAccountService } from '../main/claude-accounts/service'
 import type { ClaudeAccountSelectionTarget } from '../main/claude-accounts/selection/runtime-selection'
-import { getClaudeProfileRouter } from '../main/claude-accounts/profiles/routing/claude-profile-installed-router'
 import type { RateLimitService } from '../main/rate-limits/service/rate-limit-service'
 import type { ClaudeRateLimitAccountsState } from '../shared/agent-accounts/managed-account-types'
 import {
@@ -13,19 +12,22 @@ import {
   isFresh,
   isRecord,
   LoginRejectedError,
-  type LoginStore,
   mainStore,
   type OAuthCreds,
-  profileStore,
   readBlob,
   readOAuthAccount,
   refreshCreds,
-  sameTokens,
   writeCreds,
   writeOAuthAccount
 } from './claude-login-store'
 import { isCustomFeatureEnabled } from './features'
 import { customLog } from './event-log/custom-log'
+import {
+  hostAccounts,
+  renewIdleLogins,
+  saveActiveLogin,
+  type HostAccount
+} from './claude-host-logins'
 
 // The Chrome step needs Electron, but this file is also bundled into the plain-Node daemon: the
 // Electron main process plugs it in (main-process-ipc-bootstrap.ts), so no import reaches it from here.
@@ -52,8 +54,6 @@ const LOG = '[custom:claude-accounts]'
 const HOST: ClaudeAccountSelectionTarget = { runtime: 'host', wslDistro: null }
 // Claude Code renews at 5 minutes left; switching to a login closer than this renews it first.
 const SWITCH_FRESH_MARGIN_MS = 10 * 60_000
-// Idle copies are renewed only once lapsed (or nearly), so a session still on that profile renews first.
-const IDLE_RENEW_MARGIN_MS = 60_000
 const REFRESH_INTERVAL_MS = 3 * 60_000
 const STARTUP_DELAY_MS = 15_000
 // Claude Code caches its Keychain read for 30 s: a session may write the old account back just after.
@@ -63,8 +63,6 @@ type Select = (
   accountId: string | null,
   target?: ClaudeAccountSelectionTarget
 ) => Promise<ClaudeRateLimitAccountsState>
-
-type HostAccount = { id: string; email: string; store: LoginStore }
 
 let queue: Promise<unknown> = Promise.resolve()
 /** Switches and renewals take turns: both read and rotate the same Keychain items. */
@@ -103,41 +101,25 @@ export function activeClaudeAccountUuid(): string | null {
   }
 }
 
-async function hostAccounts(claudeAccounts: ClaudeAccountService): Promise<HostAccount[]> {
-  const router = getClaudeProfileRouter()
-  if (!router) {
-    return []
-  }
-  const out: HostAccount[] = []
-  for (const account of claudeAccounts.listAccounts().accounts) {
-    if (account.managedAuthRuntime === 'wsl' || !account.email) {
-      continue
-    }
-    out.push({
-      id: account.id,
-      email: account.email.trim().toLowerCase(),
-      store: await profileStore(router.accountHome(account.id))
-    })
-  }
-  return out
-}
+/** The last switch, until its check has run. */
+type SwitchCheck = { seq: number; target: HostAccount; written: OAuthCreds }
+let pendingCheck: SwitchCheck | null = null
+let checkTimer: ReturnType<typeof setTimeout> | null = null
+let switchSeq = 0
 
-/** Copies the main login's current token into its account's own item (Claude Code renews only the
- *  main one; the account's copy must follow or its refresh token dies with the next rotation). */
-async function saveActiveLogin(accounts: HostAccount[]): Promise<HostAccount | null> {
-  const main = mainStore()
-  const email = emailOf(readOAuthAccount(main))
-  const creds = credsOf(await readBlob(main))
-  const owner = email ? (accounts.find((a) => a.email === email) ?? null) : null
-  if (!owner || !creds) {
-    return owner
+/** Runs the last switch's check now (a newer switch must not start on an unchecked login). False when
+ *  the main login's owner could not be told (offline): then nobody's copy may take it. */
+async function settlePendingCheck(claudeAccounts: ClaudeAccountService): Promise<boolean> {
+  const check = pendingCheck
+  if (checkTimer) {
+    clearTimeout(checkTimer)
+    checkTimer = null
   }
-  if (!sameTokens(credsOf(await readBlob(owner.store)), creds)) {
-    if (!(await writeCreds(owner.store, creds))) {
-      throw new Error('Etkin hesabın girişi Keychain’e saklanamadı.')
-    }
+  if (!check) {
+    return true
   }
-  return owner
+  pendingCheck = null
+  return verifySwitch(claudeAccounts, check)
 }
 
 async function switchTo(
@@ -151,6 +133,7 @@ async function switchTo(
   if (!target) {
     throw new Error('Bu hesap Orca’da bulunamadı.')
   }
+  const previousChecked = await settlePendingCheck(claudeAccounts)
   const main = mainStore()
   const targetOAuth = readOAuthAccount(target.store)
   let creds = credsOf(await readBlob(target.store))
@@ -160,8 +143,8 @@ async function switchTo(
   const activeEmail = emailOf(readOAuthAccount(main))
   const activeCreds = credsOf(await readBlob(main))
   // Overwriting a login Orca has no copy of would lose it from this Mac.
-  if (activeCreds && activeEmail !== target.email) {
-    const owner = await saveActiveLogin(accounts)
+  if (activeCreds && activeEmail !== target.email && previousChecked) {
+    const owner = await saveActiveLogin(accounts, pendingCheck !== null)
     if (!owner) {
       throw new Error(
         `Şu anki Claude girişi (${activeEmail ?? 'bilinmeyen hesap'}) Orca’da kayıtlı değil; önce o hesabı Orca’ya ekleyin.`
@@ -187,82 +170,70 @@ async function switchTo(
     throw new Error('Claude girişi Keychain’e yazılamadı.')
   }
   if (!writeOAuthAccount(main, targetOAuth)) {
-    console.warn(`${LOG} could not write ~/.claude.json; will retry on verify`)
+    // The Keychain on one account and `.claude.json` on another would file the next token under the
+    // wrong account: the switch is undone instead.
+    if (activeCreds) {
+      await writeCreds(main, activeCreds)
+    }
+    throw new Error('~/.claude.json yazılamadı; hesap değiştirilmedi.')
   }
   console.log(`${LOG} switched Claude Code to account ${accountId}`)
   if (claudeAccounts.listAccounts().activeAccountId !== null) {
     await select(null, HOST)
   }
-  setTimeout(
-    () => void serialized(() => verifySwitch(claudeAccounts, target, creds)),
-    VERIFY_DELAY_MS
-  ).unref?.()
+  const check: SwitchCheck = { seq: ++switchSeq, target, written: creds }
+  pendingCheck = check
+  checkTimer = setTimeout(() => {
+    checkTimer = null
+    void serialized(async () => {
+      if (pendingCheck?.seq === check.seq) {
+        pendingCheck = null
+        await verifySwitch(claudeAccounts, check)
+      }
+    })
+  }, VERIFY_DELAY_MS)
+  checkTimer.unref?.()
   void rateLimits.refreshForClaudeAccountChange(undefined, HOST).catch(() => {})
   void rateLimits.fetchInactiveClaudeAccountsOnOpen(false, true).catch(() => {})
   return claudeAccounts.listAccounts()
 }
 
-/** A session's cached read may have put the old account's renewed token back over the switch. */
+/** A session's cached read may have put the old account's renewed token back over the switch. Only
+ *  the latest switch is checked, and `.claude.json` is set only once the Keychain is known to be the
+ *  target's. True when the main login is the target's. */
 async function verifySwitch(
   claudeAccounts: ClaudeAccountService,
-  target: HostAccount,
-  written: OAuthCreds
-): Promise<void> {
+  { seq, target, written }: SwitchCheck
+): Promise<boolean> {
+  if (seq !== switchSeq) {
+    return false
+  }
   const main = mainStore()
   const live = credsOf(await readBlob(main))
-  if (live && live.refreshToken !== written.refreshToken) {
-    const owner = await fetchOwnerEmail(live)
-    if (owner && owner !== target.email) {
-      const accounts = await hostAccounts(claudeAccounts)
-      const ownerAccount = accounts.find((a) => a.email === owner)
-      if (ownerAccount) {
-        await writeCreds(ownerAccount.store, live)
-      }
-      await writeCreds(main, credsOf(await readBlob(target.store)) ?? written)
-      console.log(`${LOG} a session wrote ${owner} back after the switch; switched again`)
+  if (!live) {
+    return false
+  }
+  let owner =
+    live.refreshToken === written.refreshToken ? target.email : await fetchOwnerEmail(live)
+  if (owner && owner !== target.email) {
+    const accounts = await hostAccounts(claudeAccounts)
+    const ownerAccount = accounts.find((a) => a.email === owner)
+    if (ownerAccount) {
+      await writeCreds(ownerAccount.store, live)
     }
+    await writeCreds(main, credsOf(await readBlob(target.store)) ?? written)
+    console.log(`${LOG} a session wrote ${owner} back after the switch; switched again`)
+    owner = target.email
+  }
+  if (owner !== target.email) {
+    console.warn(`${LOG} could not tell whose login the main one is; left as is`)
+    return false
   }
   const oauth = readOAuthAccount(target.store)
   if (oauth && emailOf(readOAuthAccount(main)) !== target.email) {
     writeOAuthAccount(main, oauth)
   }
-}
-
-/** Keeps every account's own copy usable: the active one follows the main login, idle ones are
- *  renewed by Orca (nobody else runs them). Returns whether any copy changed. */
-async function renewIdleLogins(claudeAccounts: ClaudeAccountService): Promise<boolean> {
-  const accounts = await hostAccounts(claudeAccounts)
-  const active = await saveActiveLogin(accounts).catch(() => null)
-  const activeRefresh = credsOf(await readBlob(mainStore()))?.refreshToken
-  let changed = false
-  for (const account of accounts) {
-    if (account === active) {
-      continue
-    }
-    const creds = credsOf(await readBlob(account.store))
-    // Never renew a copy of the main login: rotating it would sign out every session.
-    if (!creds || creds.refreshToken === activeRefresh || isFresh(creds, IDLE_RENEW_MARGIN_MS)) {
-      continue
-    }
-    if (
-      typeof creds.refreshTokenExpiresAt === 'number' &&
-      creds.refreshTokenExpiresAt <= Date.now()
-    ) {
-      continue
-    }
-    try {
-      const next = await refreshCreds(creds)
-      // A session on this profile may have renewed it meanwhile; theirs wins.
-      if (sameTokens(credsOf(await readBlob(account.store)), creds)) {
-        await writeCreds(account.store, next)
-        changed = true
-        console.log(`${LOG} renewed idle login of ${account.id}`)
-      }
-    } catch (error) {
-      console.warn(`${LOG} could not renew ${account.id}:`, (error as Error).message)
-    }
-  }
-  return changed
+  return true
 }
 
 let timer: ReturnType<typeof setInterval> | null = null
@@ -301,7 +272,7 @@ export function installClaudeAccountSwitch(
     if (!enabled()) {
       return
     }
-    void serialized(() => renewIdleLogins(claudeAccounts))
+    void serialized(() => renewIdleLogins(claudeAccounts, pendingCheck !== null))
       .then((changed) => {
         if (changed) {
           void rateLimits.fetchInactiveClaudeAccountsOnOpen(false, true).catch(() => {})

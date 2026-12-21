@@ -1044,6 +1044,11 @@ module.exports = {
         from: 'native/menu-bar-macos/.build/release/Orca Menu Bar.app',
         to: 'Orca Menu Bar.app'
       },
+      // CUSTOM-HOOK: claude-chrome-follow — Orca's Chrome bridge, shown by "Chrome'a ekle" (bridge-extension-path.ts).
+      {
+        from: 'src/custom/claude-chrome/bridge-extension',
+        to: 'orca-chrome-bridge'
+      },
       featureWallResources
     ],
     // macOS 26 UNUserNotificationCenter aborts helpers launched from Resources; execute from Contents/MacOS (#7929).

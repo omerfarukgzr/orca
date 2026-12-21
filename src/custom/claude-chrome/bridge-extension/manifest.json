@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Orca Chrome köprüsü",
+  "description": "Orca'da Claude hesabı değişince Chrome'daki claude.ai oturumunu da o hesaba geçirir. Yalnız claude.ai çerezlerine dokunur.",
+  "version": "2.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAut9PhdoTYUzkzmJVaMllgaxJBp9wAYeHkQleffMjkpwEpK9xpKMJdB/FsQQu1sKYCpFmDq6GLLBtx2AlkdcBBwz08sT8/QAycFFDPJWvM5nRS4GlcxndH07dHslRaTEsQZ5zGdr2L4laChDqet4y8VL+SIMDqxMhviC3nS4m4qPsm+mOUStq3uj5+6YVn75LRYTqjFmmegS/bLhvSJrpkfYBG4AXbLWd5oDMW1xFRVg9ZX+B+f4STxxZPkWdBNpmZh8MhoC3XEvn8oVwEVq6Li+8GZCe3hdrOKs5ySCVRodUVeRjAGFUszxMeP62k4ZZNd6K7+cjEkcDXYHcq1swbwIDAQAB",
+  "permissions": ["alarms", "cookies"],
+  "host_permissions": ["https://claude.ai/*", "https://*.claude.ai/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}

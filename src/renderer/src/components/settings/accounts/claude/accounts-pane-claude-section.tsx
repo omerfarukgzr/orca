@@ -22,6 +22,7 @@ import { getClaudeAccountOrganizationLabel } from '@/lib/provider-accounts/claud
 import { SavedAccountList } from '../provider-account-list'
 import { orderedAccountList } from '../accounts-pane-order'
 import { getClaudeSystemDefaultAuthWarning } from '../../../../../../shared/agent-accounts/claude/claude-system-default-auth-warning'
+import { ClaudeChromeBridgeRow } from '../../../../../../custom/claude-chrome/ClaudeChromeBridgeRow' // CUSTOM-HOOK: claude-chrome-follow
 
 export function renderClaudeAccountsSection(
   model: AccountsPaneSectionModel,
@@ -266,6 +267,11 @@ function ClaudeAccounts({
                 </Button>
               </div>
             ) : null}
+            {
+              accountRuntime.runtime === 'host' && !isRemoteAccountScope ? (
+                <ClaudeChromeBridgeRow />
+              ) : null /* CUSTOM-HOOK: claude-chrome-follow */
+            }
           </>
         )}
       </div>

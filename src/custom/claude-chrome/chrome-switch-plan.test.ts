@@ -3,8 +3,10 @@ import { peerPids } from './chrome-peer-check'
 import {
   allowsExtension,
   chromeFailureText,
+  claudeCookiesOnly,
   classifyScriptError,
   consentVerdict,
+  isClaudeCookieDomain,
   keepsPending,
   planSwitch,
   resolveAccount,
@@ -28,6 +30,10 @@ describe('planSwitch', () => {
   it('saves the current owner before loading the target, and saves nothing without a session', () => {
     expect(planSwitch(true, 'b-uuid', 'a-uuid')).toEqual({ kind: 'swap', saveAs: 'b-uuid' })
     expect(planSwitch(false, null, 'a-uuid')).toEqual({ kind: 'swap', saveAs: null })
+  })
+
+  it('restores the target when claude.ai names it without a session cookie', () => {
+    expect(planSwitch(false, 'a-uuid', 'a-uuid')).toEqual({ kind: 'swap', saveAs: null })
   })
 })
 
@@ -74,7 +80,7 @@ describe('consentVerdict', () => {
 describe('allowsExtension', () => {
   const origin = 'chrome-extension://ebecefabekpnfjlmcnehlkhinggojfpo'
 
-  it('accepts only the Cave extension on loopback', () => {
+  it('accepts only the bridge extension on loopback', () => {
     expect(allowsExtension(origin, '127.0.0.1')).toBe(true)
     expect(allowsExtension(origin, '::ffff:127.0.0.1')).toBe(true)
     expect(allowsExtension(origin, '::1')).toBe(true)
@@ -110,6 +116,7 @@ describe('chromeFailureText', () => {
     'no_extension',
     'unknown_browser_account',
     'save_failed',
+    'store_locked',
     'write_failed',
     'sign_in_timeout',
     'consent_open',
@@ -122,7 +129,7 @@ describe('chromeFailureText', () => {
 
   it('starts every failure with the same words and names the target where the user signs in', () => {
     for (const step of steps) {
-      expect(chromeFailureText(step, 'ali@example.com')).toMatch(/^Chrome geçmedi: \S/)
+      expect(chromeFailureText(step, 'ali@example.com')).toMatch(/^Chrome takip etmedi: \S/)
     }
     for (const step of ['sign_in_timeout', 'consent_open', 'extension_manual'] as const) {
       expect(chromeFailureText(step, 'ali@example.com')).toContain('ali@example.com')
@@ -131,6 +138,22 @@ describe('chromeFailureText', () => {
 
   it('keeps only retryable failures pending', () => {
     expect(steps.filter(keepsPending)).toEqual(['no_extension', 'save_failed', 'write_failed'])
+  })
+})
+
+describe('claude.ai cookies only', () => {
+  it('keeps claude.ai and its subdomains, nothing that only looks like it', () => {
+    expect(isClaudeCookieDomain('claude.ai')).toBe(true)
+    expect(isClaudeCookieDomain('.claude.ai')).toBe(true)
+    expect(isClaudeCookieDomain('API.Claude.ai')).toBe(true)
+    expect(isClaudeCookieDomain('evilclaude.ai')).toBe(false)
+    expect(isClaudeCookieDomain('claude.ai.evil.com')).toBe(false)
+    expect(isClaudeCookieDomain('anthropic.com')).toBe(false)
+    expect(isClaudeCookieDomain(undefined)).toBe(false)
+    expect(claudeCookiesOnly([{ domain: '.claude.ai' }, { domain: 'x.com' }, null, 'a'])).toEqual([
+      { domain: '.claude.ai' }
+    ])
+    expect(claudeCookiesOnly({ domain: 'claude.ai' })).toEqual([])
   })
 })
 
