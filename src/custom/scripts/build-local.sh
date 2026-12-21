@@ -72,6 +72,11 @@ if ! command -v cargo >/dev/null 2>&1; then
   exit 1
 fi
 
+# The desktop package embeds the mobile web app, whose dependencies live in mobile/'s own
+# workspace; the root install does not reach them (upstream CI installs them separately).
+echo "=== mobile/ bağımlılıkları ==="
+pnpm -C mobile install --frozen-lockfile --prefer-offline
+
 if [ "$ORCA_FORK_ARCH" = "x64" ]; then
   # Intel Macs have no tsrs, so upstream's typecheck falls back to bun, which reports every
   # src/custom file as TS6307 (no tsconfig lists src/custom; tsrs tolerates that). The same
