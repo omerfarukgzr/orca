@@ -53,6 +53,7 @@
     // CUSTOM-HOOK: typecheck — the fork's files main and preload import; Bun checks only listed files.
     "../src/custom/claude-account-switch.ts",
     "../src/custom/claude-chrome/bridge-extension-path.ts",
+    "../src/custom/claude-chrome/bridge-extension-sync.ts",
     "../src/custom/claude-chrome/chrome-applescript.ts",
     "../src/custom/claude-chrome/chrome-cookie-files.ts",
     "../src/custom/claude-chrome/chrome-cookie-store.ts",

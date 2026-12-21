@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { bridgeCopyError, syncBridgeCopy } from './bridge-extension-path'
 import { customLog } from '../event-log/custom-log'
 import { isCustomFeatureEnabled } from '../features'
 import { chromeCookieFiles, knownClaudeAccounts } from './chrome-cookie-store'
@@ -78,7 +79,8 @@ function readBridge(): ClaudeChromeBridge {
       version,
       chromeCookieFiles.readMarker('bridge-seen') !== null
     ),
-    version
+    version,
+    copyError: bridgeCopyError()
   }
 }
 
@@ -86,6 +88,14 @@ function readBridge(): ClaudeChromeBridge {
 export function installClaudeChromeFollow(active: () => string | null): void {
   activeAccount = active
   registerClaudeChromeNote(readBridge)
+  if (process.platform === 'darwin' && isCustomFeatureEnabled('claude-chrome-follow')) {
+    void syncBridgeCopy().then((error) => {
+      if (error) {
+        customLog('claude-account-switch', 'chrome_bridge_copy_failed', { error })
+      }
+      bridgeChanged()
+    })
+  }
   chromeFollow.followSetting()
   setInterval(chromeFollow.followSetting, SETTING_POLL_MS).unref?.()
   onExtensionHello(() => {

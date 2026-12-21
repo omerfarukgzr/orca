@@ -8,7 +8,7 @@ import type { ClaudeChromeBridge } from './chrome-note-types'
 // Claude account, and the step that installs or updates the bridge when it cannot.
 
 const INSTALL_STEP =
-  'Açılan chrome://extensions sayfasında Geliştirici modunu aç, Paketlenmemiş yükle’ye bas ve Finder’da seçili orca-chrome-bridge klasörünü seç (ya da klasörü sayfaya sürükle).'
+  'Açılan chrome://extensions sayfasında Geliştirici modunu aç ve Finder’da seçili chrome-bridge klasörünü sayfaya sürükle.'
 
 const LINE: Record<ClaudeChromeBridge['state'], string> = {
   connected: 'bağlı',
@@ -85,6 +85,11 @@ export function ClaudeChromeBridgeRow(): React.JSX.Element | null {
           </span>
         </p>
         <p className="text-xs text-muted-foreground">{detail(bridge)}</p>
+        {bridge.copyError ? (
+          <p role="alert" className="text-xs text-destructive">
+            Orca köprüyü kendi klasörüne kopyalayamadı: {bridge.copyError}
+          </p>
+        ) : null}
       </div>
       {bridge.state === 'connected' ? null : (
         <ClaudeChromeBridgeButton

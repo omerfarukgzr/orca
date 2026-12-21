@@ -15,7 +15,12 @@ export type ClaudeChromeNote = {
  *  outdated: an older bridge (Cave's) is connected. offline: seen before, not connected now (Chrome
  *  closed). missing: never connected to this Orca. */
 export type ClaudeChromeBridgeState = 'connected' | 'outdated' | 'offline' | 'missing'
-export type ClaudeChromeBridge = { state: ClaudeChromeBridgeState; version: string | null }
+export type ClaudeChromeBridge = {
+  state: ClaudeChromeBridgeState
+  version: string | null
+  /** Why Orca could not copy the bridge to its folder outside Orca.app; null when it could. */
+  copyError: string | null
+}
 
 export const CLAUDE_CHROME_BRIDGE_READ_CHANNEL = 'custom:claude-chrome:bridge-read'
 export const CLAUDE_CHROME_BRIDGE_CHANGED_CHANNEL = 'custom:claude-chrome:bridge-changed'
@@ -26,7 +31,7 @@ export type ClaudeChromeNoteBridge = {
   onChange: (listener: (note: ClaudeChromeNote) => void) => () => void
   readBridge: () => Promise<ClaudeChromeBridge>
   onBridgeChange: (listener: (bridge: ClaudeChromeBridge) => void) => () => void
-  /** Shows the bridge's folder in Finder and opens chrome://extensions. */
+  /** Refreshes the bridge's folder, shows it in Finder and opens chrome://extensions. */
   installBridge: () => Promise<void>
 }
 
