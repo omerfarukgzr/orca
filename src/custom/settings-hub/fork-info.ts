@@ -1,5 +1,5 @@
 export type ForkBuildInfo = {
-  /** Fork build number: counts every build-local.sh run (record: ~/.local/state/orca-fork/builds/<n>.txt). */
+  /** Fork build number: first-parent commits since the fork base 177b630, same on every Mac (record: ~/.local/state/orca-fork/builds/<n>.txt). */
   build?: number
   branch?: string
   commit?: string
