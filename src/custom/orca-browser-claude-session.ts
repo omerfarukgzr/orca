@@ -1,10 +1,11 @@
 import { app, BrowserWindow, session, type Cookie } from 'electron'
 import { ORCA_BROWSER_PARTITION } from '../shared/browser/browser-session-partition'
 import { guardedSafeStorage } from '../main/host/safe-storage-availability'
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { getLoadedBrowserHub, whenBrowserHubLoaded } from '../main/browser/hub/browser-hub-loader'
+import { UNBOUND } from './claude-extension-page'
 import { activeClaudeAccountUuid } from './claude-account-switch'
 import { getClaudeProfileRouter } from '../main/claude-accounts/profiles/routing/claude-profile-installed-router'
 import { isCustomFeatureEnabled } from './features'
@@ -178,6 +179,8 @@ async function follow(target: string): Promise<boolean> {
     if (hasSession && browser) {
       await saveCookies(browser, cookies)
     }
+    // Until the extension follows, it is on another account: a run cut short must not read as a first launch.
+    writeFileSync(boundPath(), UNBOUND)
     const saved = await loadCookies(target)
     const failed = await writeCookies(sess, saved ?? [], modules)
     console.log(`${LOG} ${saved ? 'swapped' : 'first_login'} failed=${failed}`)
@@ -209,7 +212,7 @@ async function follow(target: string): Promise<boolean> {
   if (stuck === null) {
     writeFileSync(boundPath(), target)
   } else {
-    rmSync(boundPath(), { force: true })
+    writeFileSync(boundPath(), UNBOUND)
   }
   return true
 }

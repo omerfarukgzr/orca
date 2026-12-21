@@ -1,5 +1,12 @@
 // Why type-only: Orca loads its browser on first use; runtime imports happen inside bindClaudeExtension.
 import type * as TabModel from '../main/browser/extensions/tabs-and-windows/browser-extension-tab-model'
+import {
+  LOG_IN_JS,
+  LOG_OUT_STEP_JS,
+  LOGIN_STATE_JS,
+  parseExtensionLogin,
+  type ExtensionLogin
+} from './claude-extension-page'
 
 // Claude in Chrome keeps its own login; Orca presses its buttons the way Cave does in Chrome (ChromeSessionSwitcher).
 const EXTENSION_ID = 'fcoeoabgfenejglbffodgkkbkcdhcgfn'
@@ -32,6 +39,9 @@ async function buttons(contents: Electron.WebContents): Promise<string[]> {
     return []
   }
 }
+
+const loginState = async (contents: Electron.WebContents): Promise<ExtensionLogin | null> =>
+  parseExtensionLogin(await contents.executeJavaScript(LOGIN_STATE_JS).catch(() => ''))
 
 function consentTab(
   sess: Electron.Session,
@@ -71,23 +81,26 @@ export async function bindClaudeExtension(
   }
   const page = entry.contents
   try {
-    const first = await poll(12, async () => {
-      const b = await buttons(page)
-      return b.find((x) => x === 'Log out' || x === 'Log in') ?? null
-    })
+    const first = await poll(12, () => loginState(page))
     if (!first) {
       return 'options_buttons'
     }
-    if (first === 'Log out') {
-      await page.executeJavaScript(clickJs('Log out')).catch(() => {})
-      if (!(await poll(12, async () => ((await buttons(page)).includes('Log in') ? true : null)))) {
+    if (first === 'in') {
+      const out = await poll(12, async () => {
+        if ((await loginState(page)) === 'out') {
+          return true
+        }
+        await page.executeJavaScript(LOG_OUT_STEP_JS).catch(() => {})
+        return null
+      })
+      if (!out) {
         return 'log_out'
       }
     }
     if (superseded()) {
       return 'superseded'
     }
-    await page.executeJavaScript(clickJs('Log in')).catch(() => {})
+    await page.executeJavaScript(LOG_IN_JS).catch(() => {})
     const consent = await poll(12, async () => consentTab(sess, listBrowserExtensionTabs))
     if (!consent) {
       return 'consent_tab'
@@ -117,7 +130,7 @@ export async function bindClaudeExtension(
     await sleep(2000)
     page.reload()
     await sleep(1000)
-    return (await poll(12, async () => ((await buttons(page)).includes('Log out') ? true : null)))
+    return (await poll(12, async () => ((await loginState(page)) === 'in' ? true : null)))
       ? null
       : 'not_signed_in'
   } finally {

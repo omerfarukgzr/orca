@@ -62,6 +62,7 @@
     "../src/custom/claude-chrome/chrome-session-switch.ts",
     "../src/custom/claude-chrome/chrome-switch-plan.ts",
     "../src/custom/claude-chrome/preload.ts",
+    "../src/custom/claude-extension-page.ts",
     "../src/custom/claude-login-store.ts",
     "../src/custom/claude-notice.ts",
     "../src/custom/event-log/cli-log.ts",

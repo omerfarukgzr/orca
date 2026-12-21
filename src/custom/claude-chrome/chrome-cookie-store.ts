@@ -6,7 +6,8 @@ import { getClaudeProfileRouter } from '../../main/claude-accounts/profiles/rout
 import type { KnownAccount } from './chrome-switch-plan'
 
 // Chrome's claude.ai cookies per account (by Claude's accountUuid, as Cave kept them), encrypted with
-// Orca's safeStorage; apart from the Orca browser's copies (custom-claude-browser). Values never logged.
+// Orca's safeStorage. An account Chrome has no copy of yet uses the Orca browser's (custom-claude-browser,
+// the same format and key), so it needs no second sign-in. Values never logged.
 
 function dir(): string {
   const path = join(app.getPath('userData'), 'custom-claude-chrome')
@@ -27,14 +28,21 @@ export async function saveChromeCookies(id: string, cookies: unknown[]): Promise
 }
 
 export async function loadChromeCookies(id: string): Promise<unknown[] | null> {
-  const path = join(dir(), `${safeId(id)}.cookies`)
+  const file = `${safeId(id)}.cookies`
+  return (
+    (await readCookieFile(join(dir(), file))) ??
+    (await readCookieFile(join(app.getPath('userData'), 'custom-claude-browser', file)))
+  )
+}
+
+async function readCookieFile(path: string): Promise<unknown[] | null> {
   if (!existsSync(path)) {
     return null
   }
   try {
     const { result } = await guardedSafeStorage.decryptStringAsync(readFileSync(path))
     const parsed: unknown = JSON.parse(result)
-    return Array.isArray(parsed) ? parsed : null
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null
   } catch {
     return null
   }

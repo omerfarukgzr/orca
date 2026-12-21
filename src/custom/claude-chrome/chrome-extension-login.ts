@@ -7,6 +7,13 @@ import {
   chromeTabIds,
   type Scripted
 } from './chrome-applescript'
+import {
+  LOG_IN_JS,
+  LOG_OUT_STEP_JS,
+  LOGIN_STATE_JS,
+  parseExtensionLogin,
+  type ExtensionLogin
+} from '../claude-extension-page'
 import { askExtension } from './chrome-ext-link'
 import {
   authorizeLabel,
@@ -56,6 +63,8 @@ async function poll<T>(seconds: number, check: () => Promise<T | null>): Promise
 }
 
 const tabs = async (prefix: string): Promise<number[]> => unwrap(await chromeTabIds(prefix), [])
+const loginState = async (tab: number): Promise<ExtensionLogin | null> =>
+  parseExtensionLogin(unwrap(await chromeRunJs(tab, LOGIN_STATE_JS), ''))
 const buttons = async (tab: number): Promise<string[]> => unwrap(await chromeButtons(tab), [])
 
 /** Null when Claude in Chrome ended up signed in, else the step it stopped at (logged, never the page text). */
@@ -75,25 +84,26 @@ export async function pressChromeLoginButtons(
       return 'options_tab'
     }
     const options = page
-    const first = await poll(12, async () => {
-      const b = await buttons(options)
-      return b.find((x) => x === 'Log out' || x === 'Log in') ?? null
-    })
+    const first = await poll(12, () => loginState(options))
     if (!first) {
       return 'options_buttons'
     }
-    if (first === 'Log out') {
-      await chromeClick(options, 'Log out')
-      if (
-        !(await poll(12, async () => ((await buttons(options)).includes('Log in') ? true : null)))
-      ) {
+    if (first === 'in') {
+      const out = await poll(12, async () => {
+        if ((await loginState(options)) === 'out') {
+          return true
+        }
+        await chromeRunJs(options, LOG_OUT_STEP_JS)
+        return null
+      })
+      if (!out) {
         return 'log_out'
       }
     }
     if (superseded()) {
       return 'superseded'
     }
-    await chromeClick(options, 'Log in')
+    await chromeRunJs(options, LOG_IN_JS)
     const consent = await poll(12, async () => (await tabs(AUTHORIZE_PREFIX)).at(-1) ?? null)
     if (consent === null) {
       return 'consent_tab'
@@ -129,9 +139,7 @@ export async function pressChromeLoginButtons(
     await sleep(2000)
     await chromeRunJs(options, 'location.reload(); "ok"')
     await sleep(1000)
-    return (await poll(12, async () =>
-      (await buttons(options)).includes('Log out') ? true : null
-    ))
+    return (await poll(12, async () => ((await loginState(options)) === 'in' ? true : null)))
       ? null
       : 'not_signed_in'
   } catch (error) {

@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { customLog } from '../event-log/custom-log'
+import { UNBOUND } from '../claude-extension-page'
 import { isCustomFeatureEnabled } from '../features'
 import {
   knownClaudeAccounts,
@@ -74,6 +75,15 @@ function stillCurrent(run: number): void {
 const browserOf = (reply: ExtReply, known: KnownAccount[]): string | null =>
   resolveAccount(reply.account as { id?: string; email?: string } | null, known)
 
+/** Saves the login Chrome is on now, so an account signed in once always has a copy here. */
+async function keepLogin(read: ExtReply, known: KnownAccount[]): Promise<void> {
+  const owner = read.hasSession === true ? browserOf(read, known) : null
+  if (owner && Array.isArray(read.cookies) && read.cookies.length > 0) {
+    const ok = await saveChromeCookies(owner, read.cookies)
+    customLog(LOG, 'chrome login kept', { account: owner, ok })
+  }
+}
+
 async function waitForSession(
   target: string,
   email: string,
@@ -87,6 +97,7 @@ async function waitForSession(
     const read = await askExtension({ cmd: 'claude_session_read' })
     stillCurrent(run)
     if (read?.hasSession === true && browserOf(read, known) === target) {
+      await keepLogin(read, known)
       return
     }
     if (!asked) {
@@ -130,6 +141,8 @@ async function swapSession(target: string, email: string, known: KnownAccount[],
       throw new Stop('save_failed')
     }
   }
+  // From here the extension is on another account than claude.ai: a run cut short must not read as a first run.
+  writeBoundAccount(UNBOUND)
   const saved = await loadChromeCookies(target)
   stillCurrent(run)
   const written = await askExtension({ cmd: 'claude_session_write', cookies: saved ?? [] }, 30_000)
@@ -158,7 +171,7 @@ async function bindExtension(target: string, email: string, run: number): Promis
     writeBoundAccount(target)
     return
   }
-  writeBoundAccount(null)
+  writeBoundAccount(UNBOUND)
   if (stuck === 'automation_denied' || stuck === 'no_javascript' || stuck === 'not_running') {
     throw new Stop(stuck)
   }
@@ -263,8 +276,19 @@ export function installClaudeChromeFollow(active: () => string | null): void {
   followSetting()
   setInterval(followSetting, SETTING_POLL_MS).unref?.()
   onExtensionHello(() => {
+    if (queued > 0 || !enabled()) {
+      return
+    }
     const pending = readPendingAccount()
-    if (!pending || queued > 0 || !enabled()) {
+    if (!pending) {
+      chain = chain
+        .then(async () => {
+          const read = await askExtension({ cmd: 'claude_session_read' })
+          if (read?.ok === true) {
+            await keepLogin(read, knownClaudeAccounts())
+          }
+        })
+        .catch((error: unknown) => customLog(LOG, 'chrome crashed', { message: String(error) }))
       return
     }
     if (pending !== activeAccount()) {
