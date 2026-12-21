@@ -24,15 +24,20 @@ export ORCA_FORK_ARCH="${ORCA_FORK_ARCH:-$DEFAULT_ARCH}"
 export pnpm_config_pm_on_fail=ignore
 # Upstream bazen worker boyut sınırını birkaç KB aşıyor; yalnız yerel derlemede %10 pay.
 export ORCA_LOCAL_BUDGET_SLACK="${ORCA_LOCAL_BUDGET_SLACK:-1.1}"
-# Fork build number: one more on every run, shown at the bottom right of Orca's status bar.
+# Fork build number: first-parent commits since the fork's first commit (177b630), so the same
+# commit gets the same number on every Mac (iMac and MacBook compare at a glance; bigger = newer).
+# Counted from a fixed commit, not the root: clones are shallow and their depth differs per Mac.
 # builds/<n>.txt keeps what went into that build, so "#14'te ne vardı" has an answer.
 STATE_DIR="$HOME/.local/state/orca-fork"
 mkdir -p "$STATE_DIR/builds"
-BUILD_NUMBER=$(( $(cat "$STATE_DIR/build-number" 2>/dev/null || echo 0) + 1 ))
-echo "$BUILD_NUMBER" > "$STATE_DIR/build-number"
+FORK_BASE=177b630183c
+if ! git cat-file -e "$FORK_BASE^{commit}" 2>/dev/null; then
+  echo "HATA: fork'un ilk commit'i ($FORK_BASE) bu klonda yok; derleme numarası hesaplanamaz. git fetch --deepen=200 deneyin."
+  exit 1
+fi
+BUILD_NUMBER="$(git rev-list --count --first-parent "$FORK_BASE..HEAD")"
 export ORCA_FORK_BUILD="$BUILD_NUMBER"
-# A failed build gives its number back, so the numbers count only packages that exist.
-trap 'echo $((BUILD_NUMBER - 1)) > "$STATE_DIR/build-number"; rm -f "$STATE_DIR/builds/$BUILD_NUMBER.txt"' ERR
+trap 'rm -f "$STATE_DIR/builds/$BUILD_NUMBER.txt"' ERR
 {
   echo "derleme #$BUILD_NUMBER  $(date '+%Y-%m-%d %H:%M')"
   echo "dal $(git rev-parse --abbrev-ref HEAD)  commit $(git rev-parse --short HEAD)"

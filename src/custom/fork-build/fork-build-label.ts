@@ -2,7 +2,7 @@ import type { ForkBuildInfo } from '../settings-hub/fork-info'
 
 export type ForkBuildLabel = { short: string; lines: string[] }
 
-/** "#14" for a numbered build, "#14*" when it carried uncommitted changes, "dev" for a dev run. */
+/** "#2257 · fde11d7" for a build, "#2257+ · fde11d7" when it carried uncommitted changes, "dev" for a dev run. */
 export function forkBuildLabel(info: ForkBuildInfo | null): ForkBuildLabel {
   if (!info) {
     return { short: 'dev', lines: ['Geliştirme sürümü: derleme numarası yok.'] }
@@ -20,5 +20,7 @@ export function forkBuildLabel(info: ForkBuildInfo | null): ForkBuildLabel {
   if (typeof info.build === 'number') {
     lines.push(`İçeriği: ~/.local/state/orca-fork/builds/${info.build}.txt`)
   }
-  return { short: `${number}${info.dirty ? '*' : ''}`, lines }
+  const mark = info.dirty ? '+' : ''
+  const short = info.commit ? `${number}${mark} · ${info.commit}` : `${number}${mark}`
+  return { short, lines }
 }
