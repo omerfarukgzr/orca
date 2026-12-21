@@ -14,7 +14,11 @@ import {
 import { ProjectHeaderHostTooltip } from '@/components/sidebar/worktree-list/rows/ProjectHeaderHostLabel'
 import { isRepoHeaderActionTarget } from '@/components/sidebar/worktree-list/drag/project-header-drag-contract'
 import { activateWorktreeFromSidebar } from '@/lib/workspace/activation/sidebar-worktree-activation'
-import { getWorkspacePortsByWorktreeId } from '@/lib/workspace-ports/workspace-port-groups'
+import {
+  getWorkspacePortsByWorktreeId,
+  workspacePortTargetForWorktree
+} from '@/lib/workspace-ports/workspace-port-groups'
+import { workspacePortScanKeyForTarget } from '@/lib/workspace-ports/workspace-port-scan-requests'
 import { runSleepWorktrees } from '@/components/sidebar/workspace-actions/sleep/sleep-worktree-flow'
 import { cn } from '@/lib/class-names'
 import type { Repo } from '../../shared/repository/repo-types'
@@ -127,21 +131,34 @@ export function ProjectHeaderMarks({ repoId }: { repoId: string }): React.JSX.El
   const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
   const main = useAppStore((s) => (enabled ? selectMainWorktree(s, repoId) : null))
   const loose = useAppStore(useShallow((s) => projectGroupIds(s, repoId).loose))
-  return main ? <Marks ids={loose} sleepId={main.id} /> : null
+  return main ? <Marks ids={loose} main={main} /> : null
 }
 
-function Marks({ ids, sleepId }: { ids: readonly string[]; sleepId: string }): React.JSX.Element {
-  const sleeping = useIsSleepingWorktree(sleepId)
+function Marks({ ids, main }: { ids: readonly string[]; main: Worktree }): React.JSX.Element {
+  const sleeping = useIsSleepingWorktree(main.id)
   return (
     <>
-      <PortsMark ids={ids} />
+      <PortsMark ids={ids} main={main} />
       {sleeping ? <SleepingMark /> : null}
     </>
   )
 }
 
-function PortsMark({ ids }: { ids: readonly string[] }): React.JSX.Element | null {
-  const scan = useAppStore((s) => s.workspacePortScan?.result)
+function PortsMark({
+  ids,
+  main
+}: {
+  ids: readonly string[]
+  main: Worktree
+}): React.JSX.Element | null {
+  const repo = useAppStore((s) => s.repos.find((r) => r.id === main.repoId))
+  // The loose checkouts share the main checkout's host, so its port scan holds theirs.
+  const runtimeTarget = workspacePortTargetForWorktree(main, repo)
+  const scan = useAppStore((s) =>
+    runtimeTarget
+      ? s.workspacePortScansByKey[workspacePortScanKeyForTarget(runtimeTarget)]
+      : undefined
+  )
   const ports = useMemo(() => {
     if (!scan) {
       return []
@@ -166,7 +183,7 @@ function PortsMark({ ids }: { ids: readonly string[] }): React.JSX.Element | nul
         variant="workspace-details"
         onClick={(event) => event.stopPropagation()}
       >
-        <WorktreeCardPortsDetails ports={ports} />
+        <WorktreeCardPortsDetails ports={ports} runtimeTarget={runtimeTarget} />
       </HoverCardContent>
     </HoverCard>
   )
@@ -223,7 +240,7 @@ export function PinnedWorktreeHeader({
         >
           {worktree.displayName}
         </button>
-        <PortsMark ids={ids} />
+        <PortsMark ids={ids} main={worktree} />
         {sleeping ? <SleepingMark /> : null}
         <div className="flex gap-0.5 opacity-0 group-hover/pv-head:opacity-100">
           {sleeping ? null : (

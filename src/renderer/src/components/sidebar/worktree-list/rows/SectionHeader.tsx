@@ -178,7 +178,6 @@ export function renderWorktreeSectionHeaderRow(
       role="presentation"
       data-worktree-virtual-row
       data-worktree-virtual-row-key={String(vItem.key)}
-      data-worktree-virtual-row-start={vItem.start}
       data-worktree-sticky-header=""
       data-worktree-sticky-header-active={isActiveStickyHeader ? '' : undefined}
       data-index={vItem.index}
@@ -195,7 +194,7 @@ export function renderWorktreeSectionHeaderRow(
             )
           : 'absolute top-0'
       )}
-      {...getStickyHeaderRowProps(isActiveStickyHeader, vItem.start, args.stickyPush)}
+      {...getStickyHeaderRowProps(vItem, isActiveStickyHeader, args.stickyPush)}
     >
       <HeaderShell.ProjectHeaderTooltip repo={row.repo} label={label} context={hostContext}>
         <RepoHeaderMenuScope
@@ -362,7 +361,9 @@ export function renderWorktreeSectionHeaderRow(
                     hostId={projectGroupHostIdForHeader}
                     onDelete={ctx.onDeleteProjectGroup}
                   />
-                  {isRepoHeader ? <ProjectHeaderIndicators repo={row.repo!} /> : null}
+                  {isRepoHeader ? (
+                    <ProjectHeaderIndicators repo={row.repo!} headerHostId={row.hostId} />
+                  ) : null}
                 </div>
               </div>
             </div>

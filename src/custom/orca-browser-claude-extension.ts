@@ -1,9 +1,5 @@
-import {
-  closeBrowserExtensionTab,
-  listBrowserExtensionTabs,
-  resolveBrowserExtensionTab
-} from '../main/browser/extensions/tabs-and-windows/browser-extension-tab-model'
-import { openBrowserExtensionTab } from '../main/browser/extensions/tabs-and-windows/browser-extension-tab-open'
+// Why type-only: Orca loads its browser on first use; runtime imports happen inside bindClaudeExtension.
+import type * as TabModel from '../main/browser/extensions/tabs-and-windows/browser-extension-tab-model'
 
 // Claude in Chrome keeps its own login; Orca presses its buttons the way Cave does in Chrome (ChromeSessionSwitcher).
 const EXTENSION_ID = 'fcoeoabgfenejglbffodgkkbkcdhcgfn'
@@ -37,7 +33,10 @@ async function buttons(contents: Electron.WebContents): Promise<string[]> {
   }
 }
 
-function consentTab(sess: Electron.Session): Electron.WebContents | null {
+function consentTab(
+  sess: Electron.Session,
+  listBrowserExtensionTabs: typeof TabModel.listBrowserExtensionTabs
+): Electron.WebContents | null {
   return (
     listBrowserExtensionTabs(sess)
       .map((t) => t.contents)
@@ -55,6 +54,14 @@ export async function bindClaudeExtension(
   if (!sess.extensions.getExtension(EXTENSION_ID)) {
     return 'no_extension'
   }
+  const [
+    { closeBrowserExtensionTab, listBrowserExtensionTabs, resolveBrowserExtensionTab },
+    tabOpen
+  ] = await Promise.all([
+    import('../main/browser/extensions/tabs-and-windows/browser-extension-tab-model'),
+    import('../main/browser/extensions/tabs-and-windows/browser-extension-tab-open')
+  ])
+  const { openBrowserExtensionTab } = tabOpen
   const tabId = await openBrowserExtensionTab('default', OPTIONS_PREFIX, { active: false }).catch(
     () => null
   )
@@ -81,7 +88,7 @@ export async function bindClaudeExtension(
       return 'superseded'
     }
     await page.executeJavaScript(clickJs('Log in')).catch(() => {})
-    const consent = await poll(12, async () => consentTab(sess))
+    const consent = await poll(12, async () => consentTab(sess, listBrowserExtensionTabs))
     if (!consent) {
       return 'consent_tab'
     }

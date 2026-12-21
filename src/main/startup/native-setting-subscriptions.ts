@@ -2,6 +2,7 @@ import type { NativeSettingsProjection } from '../core-desktop/native-settings-p
 import type { MainThreadHangWatchdogHandle } from '../hang-watchdog/main-thread-hang-watchdog'
 import { writeHttp1CompatibilityMarker } from './network-compatibility/http1-compatibility-marker'
 import { syncMacMenuBarIcon } from './main-window/main-window-actions'
+import { loadBrowserHub } from '../browser/hub/browser-hub-loader'
 import { startCustomMenuBar } from '../../custom/menubar/custom-menubar' // CUSTOM-HOOK: custom-menubar
 import { setCustomSettingsSource } from '../../custom/features' // CUSTOM-HOOK: settings-hub
 import { followEventLogSettings } from '../../custom/event-log/main' // CUSTOM-HOOK: event-log
@@ -31,8 +32,12 @@ export function followNativeSettingChanges(
     }
     if ('browserExtensionsEnabled' in updates) {
       const enabled = settings.browserExtensionsEnabled !== false
-      void import('../browser/extensions/browser-extension-startup')
-        .then(({ switchBrowserExtensionSupport }) => switchBrowserExtensionSupport(enabled))
+      // Extension sessions attach to the hub's browser profiles.
+      void Promise.all([
+        import('../browser/extensions/browser-extension-startup'),
+        loadBrowserHub()
+      ])
+        .then(([{ switchBrowserExtensionSupport }]) => switchBrowserExtensionSupport(enabled))
         .catch((error: unknown) =>
           console.warn('[browser-extensions] Could not switch browser extension support:', error)
         )

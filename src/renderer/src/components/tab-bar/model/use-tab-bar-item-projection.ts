@@ -18,10 +18,11 @@ import {
   findActiveVisibleTabId,
   type TabBarItem
 } from './tab-bar-item-model'
-import { buildTabStripLayoutKey } from './tab-bar-item-label'
+import { buildTabStripLayoutKey, resolveRoomTabNames, sameStringMap } from './tab-bar-item-label'
 import type { DropIndicator } from '../strip/drop-indicator'
 import type { HoveredTabInsertion } from '../../tab-group/drag/tab-insertion'
 import { sameStringArray } from '@/runtime/web-session-tabs-sync/snapshots/state-equality-core'
+import { useBotGroups } from '@/lib/bot-group-list'
 
 const EMPTY_TERMINAL_TABS: readonly TerminalTab[] = []
 
@@ -199,6 +200,22 @@ export function useTabBarItemProjection({
     [worktreeTerminalTabs, orderedItems, generatedTabTitlesEnabled]
   )
   const chatNames = useStructuredChatTabNames()
+  const botGroups = useBotGroups(roomTabIds.length > 0)
+  const resolvedRoomNames = useMemo(
+    () =>
+      roomTabIds.length === 0 || botGroups.length === 0
+        ? undefined
+        : resolveRoomTabNames(orderedItems, botGroups),
+    [roomTabIds.length, botGroups, orderedItems]
+  )
+  const [roomNames, setRoomNames] = useState(resolvedRoomNames)
+  const [comparedRoomNames, setComparedRoomNames] = useState(resolvedRoomNames)
+  if (comparedRoomNames !== resolvedRoomNames) {
+    setComparedRoomNames(resolvedRoomNames)
+    if (!sameStringMap(roomNames, resolvedRoomNames)) {
+      setRoomNames(resolvedRoomNames)
+    }
+  }
   const tabStripLayoutKey = useMemo(
     () =>
       buildTabStripLayoutKey(
@@ -208,7 +225,8 @@ export function useTabBarItemProjection({
         statusByRelativePath,
         chatNames,
         undefined,
-        disambiguatedTerminalTitles
+        disambiguatedTerminalTitles,
+        roomNames
       ),
     [
       expandedPaneByTabId,
@@ -216,7 +234,8 @@ export function useTabBarItemProjection({
       orderedItems,
       statusByRelativePath,
       chatNames,
-      disambiguatedTerminalTitles
+      disambiguatedTerminalTitles,
+      roomNames
     ]
   )
 

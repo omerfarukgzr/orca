@@ -4,9 +4,7 @@ import { guardedSafeStorage } from '../main/host/safe-storage-availability'
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { getBrowserExtensionSessionForProfile } from '../main/browser/extensions/profile-sessions/browser-extension-session-loader'
-import { listBrowserExtensionTabs } from '../main/browser/extensions/tabs-and-windows/browser-extension-tab-model'
-import { bindClaudeExtension, sleep } from './orca-browser-claude-extension'
+import { getLoadedBrowserHub, whenBrowserHubLoaded } from '../main/browser/hub/browser-hub-loader'
 import { activeClaudeAccountUuid } from './claude-account-switch'
 import { getClaudeProfileRouter } from '../main/claude-accounts/profiles/routing/claude-profile-installed-router'
 import { isCustomFeatureEnabled } from './features'
@@ -22,6 +20,23 @@ type Known = { id: string; email: string }
 type BrowserAccount = { rejected: true } | { id: string | null; email: string | null } | null
 
 let generation = 0
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+// Why dynamic: Orca loads its browser only on first use; a static edge here would pull it into startup.
+async function browserModules() {
+  const [sessions, tabs, extension] = await Promise.all([
+    import('../main/browser/extensions/profile-sessions/browser-extension-session-loader'),
+    import('../main/browser/extensions/tabs-and-windows/browser-extension-tab-model'),
+    import('./orca-browser-claude-extension')
+  ])
+  return {
+    getBrowserExtensionSessionForProfile: sessions.getBrowserExtensionSessionForProfile,
+    listBrowserExtensionTabs: tabs.listBrowserExtensionTabs,
+    bindClaudeExtension: extension.bindClaudeExtension
+  }
+}
+type BrowserModules = Awaited<ReturnType<typeof browserModules>>
 
 function storeDir(): string {
   const dir = join(app.getPath('userData'), 'custom-claude-browser')
@@ -102,7 +117,11 @@ async function readBrowserAccount(sess: Electron.Session): Promise<BrowserAccoun
 const cookieUrl = (c: Cookie): string =>
   `https://${(c.domain ?? 'claude.ai').replace(/^\./, '')}${c.path ?? '/'}`
 
-async function writeCookies(sess: Electron.Session, cookies: Cookie[]): Promise<number> {
+async function writeCookies(
+  sess: Electron.Session,
+  cookies: Cookie[],
+  { listBrowserExtensionTabs }: BrowserModules
+): Promise<number> {
   const old = await sess.cookies.get({ domain: 'claude.ai' })
   await Promise.all(old.map((c) => sess.cookies.remove(cookieUrl(c), c.name).catch(() => {})))
   let failed = 0
@@ -131,6 +150,8 @@ async function writeCookies(sess: Electron.Session, cookies: Cookie[]): Promise<
 
 /** False when the browser is not up yet, so the watcher tries again. */
 async function follow(target: string): Promise<boolean> {
+  const modules = await browserModules()
+  const { getBrowserExtensionSessionForProfile, bindClaudeExtension } = modules
   // Without extensions the profile is never attached; its cookies still live in the default partition.
   const sess = app.isReady()
     ? (getBrowserExtensionSessionForProfile(PROFILE_ID) ??
@@ -158,7 +179,7 @@ async function follow(target: string): Promise<boolean> {
       await saveCookies(browser, cookies)
     }
     const saved = await loadCookies(target)
-    const failed = await writeCookies(sess, saved ?? [])
+    const failed = await writeCookies(sess, saved ?? [], modules)
     console.log(`${LOG} ${saved ? 'swapped' : 'first_login'} failed=${failed}`)
     if (!saved) {
       // No session kept for this account yet: claude.ai shows its login once, after that every switch is silent.
@@ -203,7 +224,8 @@ export function startOrcaBrowserClaudeFollow(): void {
   let lastMtime = 0
   let busy: Promise<void> = Promise.resolve()
   const check = (): void => {
-    if (!isCustomFeatureEnabled('claude-account-switch')) {
+    // A browser nobody opened yet has nothing to follow; the hub's load runs this once more.
+    if (!isCustomFeatureEnabled('claude-account-switch') || !getLoadedBrowserHub()) {
       return
     }
     const mtime = existsSync(claudeJson) ? statSync(claudeJson).mtimeMs : 0
@@ -228,5 +250,6 @@ export function startOrcaBrowserClaudeFollow(): void {
     await sleep(STARTUP_DELAY_MS)
     check()
     setInterval(check, WATCH_MS).unref?.()
+    whenBrowserHubLoaded(() => check())
   })
 }

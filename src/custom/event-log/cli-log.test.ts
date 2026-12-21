@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { installEventLogSink } from './custom-log'
+import { installEventLogSink, resetEventLogForTests } from './custom-log'
 import type { EventLine } from './event-log-types'
 import { logCliRequest, resetCliLogForTests } from './cli-log'
 
@@ -7,6 +7,8 @@ describe('logCliRequest', () => {
   let lines: EventLine[] = []
   beforeEach(() => {
     lines = []
+    // Shared workers keep module state between files; drop another file's buffered lines.
+    resetEventLogForTests()
     resetCliLogForTests()
     installEventLogSink({ proc: 'main', write: (l) => lines.push(l), isEnabled: () => true })
   })

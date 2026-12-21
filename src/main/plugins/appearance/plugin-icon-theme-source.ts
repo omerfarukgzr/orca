@@ -100,7 +100,7 @@ export function bindPluginIconTheme(
   store: IconThemeStore,
   registry: () => IconThemeRegistry | null,
   events: () => PluginEvents | null
-): PluginIconThemeSource & { attach(): void } {
+): PluginIconThemeSource & { attach(): void; dispose(): void } {
   const source = createPluginIconThemeSource(store, registry)
   const signature = (): PluginIconThemeChanged => {
     const active = activeTheme(store, registry())
@@ -127,7 +127,8 @@ export function bindPluginIconTheme(
       console.warn('[plugins] failed to resolve the icon theme:', error)
     }
   }
-  store.onSettingsChanged(check)
+  const stopSettings = store.onSettingsChanged(check)
+  let stopEvents: (() => void) | undefined
   let attached = false
   return {
     read: source.read,
@@ -137,8 +138,32 @@ export function bindPluginIconTheme(
         return
       }
       attached = true
-      events()?.onChanged(check)
+      stopEvents = events()?.onChanged(check)
       check()
+    },
+    /** The plugin system can stop and start again at runtime; each start binds anew. */
+    dispose: () => {
+      stopSettings()
+      stopEvents?.()
     }
   }
+}
+
+type IconThemeService = PluginEvents & { contentPacks: { iconThemes: IconThemeRegistry } }
+
+/** Startup's one-line binding: unbound by `rollbacks`, attached once the service exists. */
+export function desktopIconTheme(
+  store: IconThemeStore,
+  core: { readonly pluginService: IconThemeService | null },
+  rollbacks: (() => void)[]
+): PluginIconThemeSource {
+  const source = bindPluginIconTheme(
+    store,
+    () => core.pluginService?.contentPacks.iconThemes ?? null,
+    () => core.pluginService
+  )
+  rollbacks.push(() => source.dispose())
+  // Why a microtask: the caller builds the plugin service right after this, in the same turn.
+  queueMicrotask(() => source.attach())
+  return source
 }
