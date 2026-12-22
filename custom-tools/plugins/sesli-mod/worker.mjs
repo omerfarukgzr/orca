@@ -7,45 +7,57 @@ const VOICE_DIR = path.join(os.homedir(), '.claude', 'voice')
 const FLAG_FILE = path.join(VOICE_DIR, 'acik')
 const ITEM_ID = 'voice-mode'
 
-let timer = null
-let lastOn = null
+const SES = path.join(os.homedir(), '.claude', 'hooks', 'ses.sh')
+const NAMES = { macbook: 'MacBook', imac: 'iMac' }
+const NEXT = { kapat: 'macbook', macbook: 'imac', imac: 'kapat' }
 
-function isOn() {
+let timer = null
+let last = null
+
+/** Sesin çıktığı Mac: 'macbook' | 'imac' | 'kapat'. Boş dosya eski düzenden kalmadır, bu Mac demektir. */
+function current() {
   try {
-    return fs.existsSync(FLAG_FILE)
+    const target = fs.readFileSync(FLAG_FILE, 'utf8').trim()
+    return NAMES[target] ? target : thisMac()
   } catch {
-    return false
+    return 'kapat'
   }
 }
 
-function toggleFlag() {
-  if (isOn()) {
-    try {
-      fs.rmSync(FLAG_FILE, { force: true })
-    } catch {}
-    execFile('/usr/bin/pkill', ['-x', 'say'], () => {})
-    return false
+function thisMac() {
+  try {
+    const file = path.join(os.homedir(), '.config', 'mac-sync', 'ayar.json')
+    const name = JSON.parse(fs.readFileSync(file, 'utf8')).cihaz
+    return NAMES[name] ? name : 'imac'
+  } catch {
+    return 'imac'
   }
-  fs.mkdirSync(VOICE_DIR, { recursive: true })
-  fs.closeSync(fs.openSync(FLAG_FILE, 'a'))
-  return true
+}
+
+/** ses.sh önce bu Mac'e, sonra öbürüne yazar; öbür Mac kapalıysa düğme onu beklemez. */
+function choose(target) {
+  return new Promise((resolve) => {
+    const child = execFile('/bin/bash', [SES, target], () => resolve())
+    child.on('error', () => resolve())
+    setTimeout(resolve, 400)
+  })
 }
 
 async function syncItem(orca, force = false) {
-  const on = isOn()
-  if (!force && on === lastOn) {
+  const now = current()
+  if (!force && now === last) {
     return
   }
-  lastOn = on
+  last = now
+  const on = now !== 'kapat'
+  const next = NEXT[now] === 'kapat' ? 'kapatmak' : `${NAMES[NEXT[now]]}'ten okutmak`
   try {
     await orca.host.call('statusBar.update', {
       id: ITEM_ID,
-      text: on ? 'Sesli: Açık' : 'Sesli: Kapalı',
+      text: on ? `Ses: ${NAMES[now]}` : 'Ses: Kapalı',
       icon: 'bell',
       tone: on ? 'success' : 'neutral',
-      tooltip: on
-        ? 'Sesli mod açık — kapatmak için tıkla (~/.claude/voice/acik)'
-        : 'Sesli mod kapalı — açmak için tıkla (~/.claude/voice/acik)'
+      tooltip: `${on ? `Cevaplar ${NAMES[now]}'ten okunuyor` : 'Cevaplar okunmuyor'} — ${next} için tıkla`
     })
   } catch (err) {
     orca.log(`statusBar.update hatası: ${err?.message || err}`)
@@ -54,9 +66,10 @@ async function syncItem(orca, force = false) {
 
 export default function activate(orca) {
   orca.commands.register('toggle', async () => {
-    const on = toggleFlag()
+    const target = NEXT[current()]
+    await choose(target)
     await syncItem(orca, true)
-    return on ? 'Sesli mod açıldı' : 'Sesli mod kapatıldı'
+    return target === 'kapat' ? 'Ses kapatıldı' : `Ses ${NAMES[target]}'ten çıkacak`
   })
 
   void syncItem(orca, true)
@@ -70,5 +83,5 @@ export function deactivate() {
     clearInterval(timer)
     timer = null
   }
-  lastOn = null
+  last = null
 }

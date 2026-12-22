@@ -3,8 +3,8 @@
   "execution": "trusted-worker",
   "id": "sesli-mod",
   "name": "Sesli Mod",
-  "version": "0.1.0",
-  "description": "Alt durum çubuğundan ~/.claude/voice/acik dosyasını tek tıkla açıp kapatır.",
+  "version": "0.2.0",
+  "description": "Alt durum çubuğundan cevapların okunacağı Mac'i seçer: kapalı, MacBook, iMac.",
   "author": { "name": "Ömer Faruk Gezer" },
   "license": "MIT",
   "engines": { "orca": ">=1.4.300" },
@@ -15,7 +15,7 @@
     "commands": [
       {
         "id": "toggle",
-        "title": "Sesli Mod: Aç / Kapat"
+        "title": "Sesli Mod: Kapalı / MacBook / iMac"
       }
     ],
     "statusBarItems": [
@@ -24,7 +24,7 @@
         "text": "Sesli",
         "icon": "bell",
         "alignment": "right",
-        "tooltip": "Sesli modu aç / kapat (~/.claude/voice/acik)",
+        "tooltip": "Cevapların okunacağı Mac'i seç",
         "command": "toggle"
       }
     ]
