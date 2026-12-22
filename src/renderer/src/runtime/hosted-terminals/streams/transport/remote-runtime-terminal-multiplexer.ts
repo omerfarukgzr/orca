@@ -19,6 +19,7 @@ import type {
 import type { RemoteRuntimeMultiplexedTerminalState } from '../remote-terminal-stream-state'
 import { createRemoteTerminalStreamWatchdog } from '../recovery/remote-terminal-stream-watchdog'
 import { translate } from '@/i18n/i18n'
+import { logStream } from '../../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 export class RemoteRuntimeTerminalMultiplexer extends RemoteRuntimeTerminalBinaryController {
   async subscribeTerminal(args: {
@@ -79,6 +80,17 @@ export class RemoteRuntimeTerminalMultiplexer extends RemoteRuntimeTerminalBinar
           state.watchdog.completeCommandResponseProbe()
           return
         }
+        // CUSTOM-HOOK: event-log
+        logStream('view', 'watchdog-tripped', {
+          host: this.environmentId,
+          streamId: state.streamId,
+          terminal: state.terminal,
+          reason: stall.reason,
+          inactiveForMs: stall.inactiveForMs,
+          outstandingDeliveryBytes: stall.outstandingDeliveryBytes,
+          pendingAckBytes: state.pendingAckBytes,
+          outputPaused: state.outputPaused
+        })
         recordRendererCrashBreadcrumb('remote_terminal_stream_stall_recovery', {
           environmentId: this.environmentId,
           expectedSeq: state.expectedSeq ?? null,
@@ -187,6 +199,12 @@ export class RemoteRuntimeTerminalMultiplexer extends RemoteRuntimeTerminalBinar
         throw new Error('Remote terminal stream is not connected.')
       }
       state.subscriptionRequested = true
+      // CUSTOM-HOOK: event-log
+      logStream('view', 'subscribe-sent', {
+        host: this.environmentId,
+        streamId,
+        terminal: args.terminal
+      })
     } catch (error) {
       const terminalError = error instanceof Error ? error : new Error(String(error))
       if (this.streams.get(streamId) === state) {

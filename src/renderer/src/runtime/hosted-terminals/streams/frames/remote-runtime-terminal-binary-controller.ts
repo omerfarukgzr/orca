@@ -13,6 +13,7 @@ import {
 } from '../diagnostics/remote-runtime-terminal-e2e-control'
 import { RemoteRuntimeTerminalBinarySnapshots } from '../../snapshots/remote-runtime-terminal-binary-snapshots'
 import type { RemoteRuntimeMultiplexedTerminalState } from '../remote-terminal-stream-state'
+import { countStreamFrame } from '../../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 export abstract class RemoteRuntimeTerminalBinaryController extends RemoteRuntimeTerminalBinarySnapshots {
   protected handleBinary(bytes: Uint8Array<ArrayBufferLike>): void {
@@ -26,6 +27,7 @@ export abstract class RemoteRuntimeTerminalBinaryController extends RemoteRuntim
       this.failConnection(new Error('Remote terminal stream received a malformed frame.'))
       return
     }
+    countStreamFrame(this, 'view', 'received', frame.opcode) // CUSTOM-HOOK: event-log
     const isOutput =
       frame.opcode === TerminalStreamOpcode.Output ||
       frame.opcode === TerminalStreamOpcode.OutputSpan

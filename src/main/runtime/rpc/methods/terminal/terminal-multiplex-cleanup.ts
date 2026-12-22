@@ -4,6 +4,11 @@ import {
   releaseAckPendingHoldbackIfDrained,
   releaseAckWindow
 } from './terminal-multiplex-ack-window'
+import {
+  logStream,
+  stopStreamHealth,
+  streamHealth
+} from '../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 export function installMultiplexCleanup(state: TerminalMultiplexConnection): void {
   const { runtime, streams, pendingPtyWaitControllers, emit, signal } = state
@@ -12,6 +17,16 @@ export function installMultiplexCleanup(state: TerminalMultiplexConnection): voi
     if (!stream) {
       return
     }
+    // CUSTOM-HOOK: event-log
+    logStream('host', 'stream-detached', {
+      connectionId: state.connectionId,
+      streamId,
+      terminal: stream.terminal,
+      outputPaused: stream.outputPaused,
+      ackInFlightBytes: stream.ackInFlightBytes,
+      ackPendingBytes: stream.ackPendingOutputBytes,
+      ended: Boolean(endVerdict)
+    })
     stream.outputBatcher.flush()
     stream.outputBatcher.dispose()
     releaseAckWindow(state, stream)
@@ -65,6 +80,13 @@ export function installMultiplexCleanup(state: TerminalMultiplexConnection): voi
     if (state.closed) {
       return
     }
+    // CUSTOM-HOOK: event-log
+    logStream('host', 'connection-closed', {
+      connectionId: state.connectionId,
+      streams: streams.size,
+      ...streamHealth(state)
+    })
+    stopStreamHealth(state)
     state.closed = true
     signal?.removeEventListener('abort', state.cancelAllPendingPtyWaits)
     state.cancelAllPendingPtyWaits()

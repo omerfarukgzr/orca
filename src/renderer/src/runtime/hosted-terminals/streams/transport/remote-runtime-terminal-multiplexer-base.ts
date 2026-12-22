@@ -22,6 +22,14 @@ import {
   runtimeEnvironmentPairingChangedError
 } from '../../../rpc/environment-revisions/runtime-environment-pairing-refresh'
 import { translate } from '@/i18n/i18n'
+import {
+  countStreamFrame,
+  logStream,
+  startStreamHealth,
+  startStreamStep,
+  stopStreamHealth,
+  streamHealth
+} from '../../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 const remoteConnectionClosed = (): string =>
   translate('auto.runtime.remoteTerminal.connectionClosed', 'Remote runtime connection closed.')
@@ -108,6 +116,7 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
     if (this.connectPromise) {
       return this.connectPromise
     }
+    const endConnectStep = startStreamStep('view', 'connect', { host: this.environmentId }) // CUSTOM-HOOK: event-log
     const connectPromise = new Promise<void>((resolve, reject) => {
       this.readyResolver = resolve
       this.readyRejecter = reject
@@ -155,6 +164,18 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
         })
     })
     this.connectPromise = connectPromise
+    // CUSTOM-HOOK: event-log
+    connectPromise.then(
+      () => {
+        endConnectStep('ready')
+        startStreamHealth(this, 'view', () => ({
+          host: this.environmentId,
+          streams: this.streams.size
+        }))
+      },
+      (error: unknown) =>
+        endConnectStep('failed', { error: error instanceof Error ? error.message : String(error) })
+    )
     return this.connectPromise
   }
 
@@ -173,6 +194,7 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
         encodeTerminalStreamFrame({ opcode, streamId, seq, ...(flags ? { flags } : {}), payload })
       )
       recordE2eRemoteStreamFrame(opcode)
+      countStreamFrame(this, 'view', 'sent', opcode) // CUSTOM-HOOK: event-log
       return true
     } catch (error) {
       this.handleClose(
@@ -207,6 +229,15 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
   protected handleClose(message?: string, recoverable = true): void {
     const streams = Array.from(this.streams.values())
     const closingSubscription = this.subscription
+    // CUSTOM-HOOK: event-log
+    logStream('view', 'connection-closed', {
+      host: this.environmentId,
+      message,
+      recoverable,
+      streams: streams.length,
+      ...streamHealth(this)
+    })
+    stopStreamHealth(this)
     this.ready = false
     this.connectPromise = null
     this.readyRejecter?.(new Error(message ?? remoteConnectionClosed()))
@@ -233,6 +264,7 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
     if (this.streams.size > 0) {
       return
     }
+    stopStreamHealth(this) // CUSTOM-HOOK: event-log
     if (this.subscription) {
       unsubscribeRuntimeEnvironmentForE2e(this.subscription)
     }

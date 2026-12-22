@@ -80,6 +80,7 @@
     "../src/custom/event-log/main.ts",
     "../src/custom/event-log/preload.ts",
     "../src/custom/event-log/redact-url.ts",
+    "../src/custom/event-log/terminal-stream-log.ts",
     "../src/custom/event-log/window-geometry.ts",
     "../src/custom/feature-catalog-remote.ts",
     "../src/custom/feature-catalog-types.ts",

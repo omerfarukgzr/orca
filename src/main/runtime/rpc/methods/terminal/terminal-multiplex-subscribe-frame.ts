@@ -7,12 +7,14 @@ import { initializeMultiplexStream } from './terminal-multiplex-stream-initializ
 import { publishMultiplexInitialSnapshot } from './terminal-multiplex-initial-snapshot'
 import { activateMultiplexStream } from './terminal-multiplex-live-stream'
 import type { TerminalMultiplexStream } from './terminal-stream-types'
+import { logStream, startStreamStep } from '../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 export function installMultiplexSubscribeFrame(state: TerminalMultiplexConnection): void {
   state.handleSubscribeFrame = async (payload) => {
     const raw = decodeTerminalStreamJson<unknown>(payload)
     const parsed = TerminalMultiplexSubscribeFrame.safeParse(raw)
     if (!parsed.success) {
+      logStream('host', 'subscribe-malformed', { connectionId: state.connectionId }) // CUSTOM-HOOK: event-log
       return
     }
     const canonicalClient = canonicalMobileViewportClient(parsed.data.client, state.pairedDeviceId)
@@ -20,10 +22,17 @@ export function installMultiplexSubscribeFrame(state: TerminalMultiplexConnectio
       canonicalClient === parsed.data.client
         ? parsed.data
         : { ...parsed.data, client: canonicalClient }
+    // CUSTOM-HOOK: event-log
+    const endSubscribeStep = startStreamStep('host', 'subscribe', {
+      connectionId: state.connectionId,
+      streamId: request.streamId,
+      terminal: request.terminal
+    })
     const resolution = resolveMultiplexSubscribePty(state, request)
     const ptyId =
       typeof resolution === 'string' || resolution === null ? resolution : await resolution
     if (!ptyId) {
+      endSubscribeStep('no-terminal') // CUSTOM-HOOK: event-log
       return
     }
     const incarnationId = state.runtime.getPtyExecutionHostMetadata(ptyId).incarnationId
@@ -34,6 +43,7 @@ export function installMultiplexSubscribeFrame(state: TerminalMultiplexConnectio
         installedStream = installed
       })
     } catch (error) {
+      endSubscribeStep('failed', { error: String(error) }) // CUSTOM-HOOK: event-log
       if (!installedStream) {
         throw error
       }
@@ -49,15 +59,19 @@ export function installMultiplexSubscribeFrame(state: TerminalMultiplexConnectio
       return
     }
     if (!stream) {
+      endSubscribeStep('replaced') // CUSTOM-HOOK: event-log
       return
     }
     try {
       const published = await publishMultiplexInitialSnapshot(state, request, stream, incarnationId)
       if (!published) {
+        endSubscribeStep('replaced') // CUSTOM-HOOK: event-log
         return
       }
       activateMultiplexStream(state, request, stream, published)
+      endSubscribeStep('live') // CUSTOM-HOOK: event-log
     } catch (error) {
+      endSubscribeStep('failed', { error: String(error) }) // CUSTOM-HOOK: event-log
       // A successor may already own the reused stream ID; never tear it down here.
       if (state.streams.get(request.streamId) !== stream) {
         return

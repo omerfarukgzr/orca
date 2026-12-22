@@ -1,3 +1,4 @@
+import { logStream } from '../../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 import { forgetHostSleptTerminal, isHostSleptTerminal } from './attachment/host-slept-terminals'
 import type { TerminalOutputCadence } from '../../../../../../shared/terminal/stream/terminal-multiplex-flow-control'
 import { lastVerifiedRuntimeStatus } from '../../../../../../shared/remote-runtime/host-status/runtime-host-status'
@@ -757,6 +758,15 @@ export function createRemoteRuntimePtyTransport(
       return
     }
     lastRecoveryStateKey = key
+    // CUSTOM-HOOK: event-log
+    logStream('view', 'recovery-state', {
+      terminal: handle,
+      phase: state.phase,
+      attempt: state.attempt,
+      reason: state.reason,
+      cause: state.cause,
+      waiting: state.waiting
+    })
     storedCallbacks.onRecoveryStateChange?.(state)
   }
 

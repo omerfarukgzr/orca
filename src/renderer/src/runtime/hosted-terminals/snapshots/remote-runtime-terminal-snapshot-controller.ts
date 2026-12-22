@@ -22,6 +22,7 @@ import type {
   RemoteRuntimeSnapshotRequestOptions
 } from './remote-terminal-snapshot-contracts'
 import { translate } from '@/i18n/i18n'
+import { logStream, streamHealth } from '../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 const streamStoppedResponding = (): string =>
   translate(
@@ -133,7 +134,7 @@ export abstract class RemoteRuntimeTerminalSnapshotController extends RemoteRunt
       stream.resyncUnansweredTimeouts += 1
       if (stream.resyncUnansweredTimeouts >= REMOTE_TERMINAL_RESYNC_MAX_UNANSWERED_TIMEOUTS) {
         // Why: pending recovery refuses the watchdog's probe, so escalate here instead.
-        this.recoverStalledStream(stream)
+        this.recoverStalledStream(stream, 'resync-unanswered')
         return
       }
       // Retry without reopening: reopening retains the old expectedSeq and makes each next frame retrip the gap (#18488).
@@ -183,7 +184,7 @@ export abstract class RemoteRuntimeTerminalSnapshotController extends RemoteRunt
         if (stream.pendingSnapshotRequest?.timer === timer) {
           clearPendingSnapshotRequest(stream)
           reject(new Error('Remote terminal snapshot timed out.'))
-          this.recoverStalledStream(stream)
+          this.recoverStalledStream(stream, 'snapshot-request-unanswered')
         }
       }, REMOTE_TERMINAL_SNAPSHOT_REQUEST_TIMEOUT_MS)
       if (typeof timer.unref === 'function') {
@@ -227,7 +228,7 @@ export abstract class RemoteRuntimeTerminalSnapshotController extends RemoteRunt
               streamId: stream.streamId,
               terminal: stream.terminal
             })
-            this.recoverStalledStream(stream)
+            this.recoverStalledStream(stream, 'probe-baseline-advanced')
             return
           }
           stream.commandProbeBaselineSeq ??= snapshot.seq
@@ -243,7 +244,7 @@ export abstract class RemoteRuntimeTerminalSnapshotController extends RemoteRunt
             streamId: stream.streamId,
             terminal: stream.terminal
           })
-          this.recoverStalledStream(stream)
+          this.recoverStalledStream(stream, 'probe-gap')
           return
         }
         stream.watchdog.completeCommandResponseProbe()
@@ -265,10 +266,24 @@ export abstract class RemoteRuntimeTerminalSnapshotController extends RemoteRunt
     )
   }
 
-  protected recoverStalledStream(stream: RemoteRuntimeMultiplexedTerminalState): void {
+  protected recoverStalledStream(
+    stream: RemoteRuntimeMultiplexedTerminalState,
+    reason = 'delivery-credit-timeout' // CUSTOM-HOOK: event-log
+  ): void {
     if (this.streams.get(stream.streamId) !== stream) {
       return
     }
+    // CUSTOM-HOOK: event-log
+    logStream('view', 'stalled', {
+      host: this.environmentId,
+      streamId: stream.streamId,
+      terminal: stream.terminal,
+      reason,
+      outputPaused: stream.outputPaused,
+      initialSnapshotReceived: stream.initialSnapshotReceived,
+      expectedSeq: stream.expectedSeq,
+      ...streamHealth(this)
+    })
     disposeRemoteTerminalStreamState(stream, streamStoppedResponding())
     this.streams.delete(stream.streamId)
     this.sendFrame(stream.streamId, TerminalStreamOpcode.Unsubscribe)

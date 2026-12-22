@@ -20,6 +20,7 @@ import {
 import { concatBytes, decodeSnapshotInfo } from './remote-terminal-snapshot-decode'
 import type { RemoteRuntimeMultiplexedTerminalCallbacks } from '../streams/remote-terminal-stream-contracts'
 import type { RemoteRuntimeMultiplexedTerminalState } from '../streams/remote-terminal-stream-state'
+import { logStream } from '../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 export abstract class RemoteRuntimeTerminalBinarySnapshots extends RemoteRuntimeTerminalResponseController {
   protected handleSnapshotOrErrorFrame(
@@ -157,6 +158,12 @@ export abstract class RemoteRuntimeTerminalBinarySnapshots extends RemoteRuntime
         stream.resyncInFlight = false
         stream.resyncPendingSend = false
         stream.initialSnapshotReceived = true
+        // CUSTOM-HOOK: event-log
+        logStream('view', 'subscribed', {
+          host: this.environmentId,
+          streamId: stream.streamId,
+          terminal: stream.terminal
+        })
         stream.callbacks.onSubscribed?.()
       } else if (target === 'recovery') {
         // Only applied recovery advances authority; discarded images must leave the prior gap detectable.

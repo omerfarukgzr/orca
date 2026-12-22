@@ -31,6 +31,10 @@ import {
   type TerminalMultiplexConnection
 } from './terminal-multiplex-connection'
 import type { TerminalMultiplexStream, TerminalViewportClient } from './terminal-stream-types'
+import {
+  countStreamFrame,
+  startStreamStep
+} from '../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 function decodeViewportFrame(
   payload: TerminalStreamFrame['payload']
@@ -60,6 +64,7 @@ export function installMultiplexSlotFrames(state: TerminalMultiplexConnection): 
       !stream.supportsDesktopViewportClaims
     )
   state.handleSlotFrame = (stream: TerminalMultiplexStream, frame: TerminalStreamFrame): void => {
+    countStreamFrame(state, 'host', 'received', frame.opcode) // CUSTOM-HOOK: event-log
     if (!isMultiplexStreamAttached(state, stream)) {
       return
     }
@@ -170,6 +175,14 @@ export function installMultiplexSlotFrames(state: TerminalMultiplexConnection): 
     stream.pendingOutputOverflowed = false
     stream.buffering = true
     const requestId = request.requestId
+    // CUSTOM-HOOK: event-log
+    const endSnapshotStep = startStreamStep('host', 'snapshot-answer', {
+      connectionId: state.connectionId,
+      streamId: stream.streamId,
+      terminal: stream.terminal,
+      requestId
+    })
+    let snapshotOutcome = 'dropped'
     let sentSnapshotOutputSeq: number | undefined
     let sentSnapshotEscapeTail: string | undefined
     try {
@@ -235,12 +248,15 @@ export function installMultiplexSlotFrames(state: TerminalMultiplexConnection): 
         unavailable: serialized ? undefined : 'no-serializable-buffer',
         data: serialized?.data ?? ''
       })
+      snapshotOutcome = serialized ? 'sent' : 'unavailable' // CUSTOM-HOOK: event-log
     } catch (error) {
+      snapshotOutcome = 'failed' // CUSTOM-HOOK: event-log
       state.sendStreamError(
         stream.streamId,
         error instanceof Error ? error.message : 'Remote terminal snapshot failed.'
       )
     } finally {
+      endSnapshotStep(snapshotOutcome) // CUSTOM-HOOK: event-log
       if (streams.get(stream.streamId) === stream) {
         const shouldFlushPendingOutput = !stream.pendingOutputOverflowed
         stream.buffering = false

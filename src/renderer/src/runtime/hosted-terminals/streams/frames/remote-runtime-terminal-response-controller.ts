@@ -14,6 +14,7 @@ import { isTerminalDriverState } from './remote-terminal-multiplex-event'
 import type { TerminalMultiplexEvent } from './remote-terminal-multiplex-event'
 import { unwrapRuntimeRpcResult } from '../../../rpc/calls/runtime-rpc-result'
 import { translate } from '@/i18n/i18n'
+import { logStream } from '../../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 type SubscribedCapabilities = {
   ackOutputSourceRanges: boolean
@@ -114,6 +115,12 @@ export abstract class RemoteRuntimeTerminalResponseController extends RemoteRunt
         )
       }
     } else if (event.type === 'end') {
+      // CUSTOM-HOOK: event-log
+      logStream('view', 'ended-by-host', {
+        host: this.environmentId,
+        streamId: event.streamId,
+        terminal: stream.terminal
+      })
       disposeRemoteTerminalStreamState(
         stream,
         translate('auto.runtime.remoteTerminal.streamEnded', 'Remote terminal stream ended.')
@@ -132,6 +139,13 @@ export abstract class RemoteRuntimeTerminalResponseController extends RemoteRunt
     } else if (event.type === 'error') {
       const message =
         typeof event.message === 'string' ? event.message : 'Remote terminal stream failed.'
+      // CUSTOM-HOOK: event-log
+      logStream('view', 'error-from-host', {
+        host: this.environmentId,
+        streamId: event.streamId,
+        terminal: stream.terminal,
+        message
+      })
       if (message === TERMINAL_MULTIPLEX_STREAM_LIMIT_ERROR) {
         stream.capacityRejected = true
         return

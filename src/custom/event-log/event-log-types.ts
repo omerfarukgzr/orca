@@ -26,7 +26,8 @@ export const EVENT_KINDS = [
   'settings',
   'error',
   'hook',
-  'cli'
+  'cli',
+  'stream'
 ] as const
 export type EventKind = (typeof EVENT_KINDS)[number]
 

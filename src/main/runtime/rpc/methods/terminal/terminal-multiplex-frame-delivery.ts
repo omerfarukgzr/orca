@@ -26,6 +26,7 @@ import {
   noteAckGatedSend
 } from './terminal-multiplex-ack-window'
 import type { RpcBinarySendResult } from '../../transports/rpc-binary-sender'
+import { countStreamFrame, logStream } from '../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 export function installMultiplexFrameDelivery(state: TerminalMultiplexConnection): void {
   const { sendBinary, emit } = state
@@ -49,18 +50,26 @@ export function installMultiplexFrameDelivery(state: TerminalMultiplexConnection
           compressible: true
         }
       )
-    } catch {
+    } catch (error) {
+      logStream('host', 'send-failed', {
+        connectionId: state.connectionId,
+        streamId,
+        error: String(error)
+      }) // CUSTOM-HOOK: event-log
       state.closeMultiplex()
       return false
     }
     if (sent === false) {
       // False means transport discarded the frame; only reconnect supplies an authoritative retry snapshot.
+      logStream('host', 'send-refused', { connectionId: state.connectionId, streamId }) // CUSTOM-HOOK: event-log
       state.closeMultiplex()
       return false
     }
+    countStreamFrame(state, 'host', 'sent', opcode) // CUSTOM-HOOK: event-log
     return true
   }
   state.sendStreamError = (streamId: number, message: string): void => {
+    logStream('host', 'error-sent', { connectionId: state.connectionId, streamId, message }) // CUSTOM-HOOK: event-log
     state.sendFrame(streamId, TerminalStreamOpcode.Error, encodeTerminalStreamText(message))
     emit({ type: 'error', streamId, message })
   }

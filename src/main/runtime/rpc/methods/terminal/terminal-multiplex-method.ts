@@ -16,6 +16,11 @@ import { installMultiplexSlotFrames } from './terminal-multiplex-slot-frames'
 import { installMultiplexSubscribeFrame } from './terminal-multiplex-subscribe-frame'
 import { createMultiplexPtyWaitAdmission } from './terminal-multiplex-pty-wait-admission'
 import { TerminalMultiplexLinkEstimate } from './terminal-multiplex-link-estimate'
+import {
+  countStreamFrame,
+  logStream,
+  startStreamHealth
+} from '../../../../../custom/event-log/terminal-stream-log' // CUSTOM-HOOK: event-log
 
 export const TERMINAL_MULTIPLEX_METHODS = [
   defineStreamingMethod({
@@ -80,6 +85,7 @@ export const TERMINAL_MULTIPLEX_METHODS = [
       installMultiplexSubscribeFrame(state)
 
       state.unregisterControlHandler = registerBinaryStreamHandler(0, (frame) => {
+        countStreamFrame(state, 'host', 'received', frame.opcode) // CUSTOM-HOOK: event-log
         if (frame.opcode === TerminalStreamOpcode.Subscribe) {
           void state.handleSubscribeFrame(frame.payload)
         }
@@ -91,6 +97,9 @@ export const TERMINAL_MULTIPLEX_METHODS = [
         connectionId
       )
       emit({ type: 'ready' })
+      // CUSTOM-HOOK: event-log
+      logStream('host', 'connection-opened', { connectionId, device: pairedDeviceId })
+      startStreamHealth(state, 'host', () => ({ connectionId, streams: state.streams.size }))
       await multiplexClosed
     }
   })
