@@ -50,6 +50,17 @@ export abstract class OrcaRuntimeWithMainLayoutAgentLaunchTabs extends OrcaRunti
     verdict: AgentLaunchPaneVerdict
   ): void
 
+  /** CUSTOM-HOOK: handoff-links — paired clients drop a same-version frame, so a changed link needs a new one. */
+  republishWorktreesHoldingTabs(tabIds: ReadonlySet<string>): void {
+    // Collected first: republishing writes to the same map.
+    const holding = Array.from(this.mobileSessionTabsByWorktree).filter(([, { tabs }]) =>
+      tabs.some((tab) => tab.type === 'terminal' && tabIds.has(tab.parentTabId))
+    )
+    for (const [worktreeId] of holding) {
+      this.republishMobileSessionTabsSnapshot(worktreeId)
+    }
+  }
+
   /** Whether a running process holds this pane now: such a pane is attached to, never launched into. */
   hasLiveTerminalForPaneKey(paneKey: string, context?: TerminalIdentityReadContext): boolean {
     return this.getLivePtyIdForPaneKey(paneKey, context) !== null

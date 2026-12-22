@@ -8,7 +8,7 @@ import {
   buildRetractedMirroredTabSweepPatch
 } from '../agent-status/agent-status-primitives'
 import { collectCollidingRetractionPaneKeys } from '../agent-status/retraction-pane-ownership'
-import { hostPageNamesPatch, recordHostPages } from '../../../../../custom/host-pages/host-pages' // CUSTOM-HOOK: host-pages
+import { hostPageNamesPatch } from '../../../../../custom/host-pages/host-pages' // CUSTOM-HOOK: host-pages
 import { replacePendingBrowserActivity } from './frame-drawn-browser-activity'
 import { adoptFrameDrawnClientHostedBrowserHandles } from './frame-drawn-desktop-browser-handles'
 import { buildFrameDrawnWorkspaceFollowPatch } from './frame-drawn-workspace-follow'
@@ -43,7 +43,6 @@ export function buildFrameDrawnWorkspaceStatusPatch(
       .filter(isReadyBrowserTab)
       .map((tab) => [tab.browserPageId, tab])
   )
-  recordHostPages(environmentId, worktreeId, browserRows.values()) // CUSTOM-HOOK: host-pages
   for (const workspace of state.browserTabsByWorktree[worktreeId] ?? []) {
     for (const page of state.browserPagesByWorkspace[workspace.id] ?? []) {
       if (getBrowserPageRemoteOwnerEnvironmentId(state, page, environmentId) !== environmentId) {

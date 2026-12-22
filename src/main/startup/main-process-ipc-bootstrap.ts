@@ -26,7 +26,7 @@ import { subscribeAgentSessionUploadRemoval } from '../native-chat/agent-session
 
 export function registerMainProcessIpcHandlers(): void {
   registerCustomLsp() // CUSTOM-HOOK: lsp
-  registerHandoffLinks() // CUSTOM-HOOK: handoff-links
+  registerHandoffLinks((ids) => state.core.runtime?.republishWorktreesHoldingTabs(ids)) // CUSTOM-HOOK: handoff-links
   registerEventLog() // CUSTOM-HOOK: event-log
   // CUSTOM-HOOK: claude-chrome-follow
   setClaudeChromeFollower({ install: installClaudeChromeFollow, follow: followClaudeChrome })

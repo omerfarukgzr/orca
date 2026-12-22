@@ -24,6 +24,8 @@ export type RuntimeMobileSessionTerminalTab = {
   generatedTitle?: string | null
   parentTabId: string
   leafId: string
+  /** CUSTOM-HOOK: handoff-links — the host tab this followed handoff was opened from; older hosts omit it. */
+  handoffOpenerTabId?: string
   ptyId?: string | null
   /** Host-owned PTY incarnation used to fence remote identity observations. */
   incarnationId?: string | null

@@ -83,6 +83,7 @@
     "../src/custom/feature-catalog.ts",
     "../src/custom/features.ts",
     "../src/custom/handoff-links/handoff-links-types.ts",
+    "../src/custom/handoff-links/host-links.ts",
     "../src/custom/handoff-links/main.ts",
     "../src/custom/handoff-links/preload.ts",
     "../src/custom/handoff-links/worker-link.ts",

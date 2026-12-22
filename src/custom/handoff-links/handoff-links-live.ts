@@ -1,15 +1,26 @@
 // The handoff links as the renderer last read them. Store-free, so store slices (⌘⇧T reopen) can use it too.
 import { isCustomFeatureEnabled } from '../features'
+import type { RuntimeMobileSessionTabsResult } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { toWebTerminalSurfaceTabId } from '../../shared/workspace-layout/terminal-surface-id'
 import type { HandoffLinks } from './handoff-links-types'
 
 export const NO_LINKS: HandoffLinks = {}
 
+/** This machine's link file. */
+let local: HandoffLinks = {}
+/** environment → workspace → links a paired Orca published, in this window's ids for its tabs. */
+const hosts = new Map<string, Map<string, HandoffLinks>>()
 let links: HandoffLinks = {}
 let started = false
 const listeners = new Set<() => void>()
 
 function publish(next: HandoffLinks): void {
-  links = next
+  local = next
+  merge()
+}
+
+function merge(): void {
+  links = Object.assign({}, local, ...[...hosts.values()].flatMap((byTree) => [...byTree.values()]))
   for (const listener of listeners) {
     listener()
   }
@@ -46,6 +57,31 @@ export function writeHandoffLinks(next: HandoffLinks): void {
   if (Object.keys(next).length === 0) {
     return
   }
-  publish({ ...links, ...next })
+  publish({ ...local, ...next })
   void window.orcaHandoffLinks?.write(next).catch(() => undefined)
+}
+
+/** Keeps the openers a paired Orca published for one workspace; its last word stays through a disconnect. */
+export function recordHostHandoffs(
+  environmentId: string,
+  worktreeId: string,
+  tabs: RuntimeMobileSessionTabsResult['tabs']
+): void {
+  const next: HandoffLinks = {}
+  for (const tab of tabs) {
+    if (tab.type === 'terminal' && tab.handoffOpenerTabId) {
+      next[toWebTerminalSurfaceTabId(tab.parentTabId)] = toWebTerminalSurfaceTabId(
+        tab.handoffOpenerTabId
+      )
+    }
+  }
+  const byTree = hosts.get(environmentId) ?? new Map<string, HandoffLinks>()
+  hosts.set(environmentId, byTree)
+  const previous = byTree.get(worktreeId) ?? NO_LINKS
+  const ids = Object.keys(next)
+  if (ids.length === Object.keys(previous).length && ids.every((id) => next[id] === previous[id])) {
+    return
+  }
+  byTree.set(worktreeId, next)
+  merge()
 }

@@ -19,6 +19,8 @@ import { applyActiveStateUpdates } from './apply-active-state'
 import { buildWebSessionTabsFinalPatch } from './apply-final-patch'
 import { isFrameDrawnServerWorkspace } from '../frame-drawn/frame-drawn-server-workspace-set'
 import { buildFrameDrawnWorkspaceStatusPatch } from '../frame-drawn/frame-drawn-workspace-status-patch'
+import { recordHostHandoffs } from '../../../../../custom/handoff-links/handoff-links-live' // CUSTOM-HOOK: handoff-links
+import { recordHostPages } from '../../../../../custom/host-pages/host-pages' // CUSTOM-HOOK: host-pages
 import { indexMirroredTerminalSurfaces } from '../terminal-handles/mirrored-terminal-handle-index'
 
 export function applyWebSessionTabsSnapshotWithContext(
@@ -52,6 +54,12 @@ export function applyWebSessionTabsSnapshotWithContext(
     options?.contentScope !== 'agent-session'
       ? indexMirroredTerminalSurfaces(environmentId, rawSnapshot)
       : null
+  // CUSTOM-HOOK: handoff-links, host-pages — also before the workspace is frame-drawn, or its first rows are lost
+  if (previousSnapshotTabIds) {
+    const rows = isWebSessionTabsWorktreeRemovalFrame(rawSnapshot) ? [] : rawSnapshot.tabs
+    recordHostHandoffs(environmentId, worktreeId, rows)
+    recordHostPages(environmentId, worktreeId, rows)
+  }
   const frameDrawnPreviousTabIds =
     previousSnapshotTabIds && isFrameDrawnServerWorkspace(environmentId, worktreeId)
       ? previousSnapshotTabIds

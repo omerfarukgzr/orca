@@ -1,7 +1,7 @@
 // What a paired Orca publishes about its own browser pages (name, icon, whether it was opened there).
 // Layout frames draw those tabs with no name, so the rows here read "New Tab" and always unread.
 import type { AppState } from '../../renderer/src/store/types'
-import type { RuntimeMobileSessionBrowserTab } from '../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
+import type { RuntimeMobileSessionTabsResult } from '../../shared/remote-runtime/session-graph/runtime-session-contracts'
 
 export type HostPage = { title: string; faviconUrl: string | null | undefined; seen: boolean }
 type PagesState = Pick<AppState, 'browserPagesByWorkspace' | 'browserTabsByWorktree'>
@@ -22,12 +22,12 @@ export const getHostSeenPages = (): ReadonlySet<string> => seenIds
 export function recordHostPages(
   environmentId: string,
   worktreeId: string,
-  rows: Iterable<RuntimeMobileSessionBrowserTab>
+  rows: RuntimeMobileSessionTabsResult['tabs']
 ): void {
   const pages = new Map<string, HostPage>()
   for (const row of rows) {
     // A client-placed page runs in a desktop's own webview, which names it itself.
-    if (row.browserPageId && row.placement?.kind !== 'client') {
+    if (row.type === 'browser' && row.browserPageId && row.placement?.kind !== 'client') {
       const page = {
         title: row.title.trim(),
         faviconUrl: row.faviconUrl,
