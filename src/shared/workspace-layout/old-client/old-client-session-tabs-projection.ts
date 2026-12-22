@@ -30,7 +30,8 @@ import type { LayoutContentTab, LayoutTab, WorkspaceLayout } from '../workspace-
 export type SessionTabsView = Pick<
   DesktopLayoutView,
   'activeGroupIdByWorktree' | 'groups' | 'panes' | 'editorDrafts'
->
+> &
+  Partial<Pick<DesktopLayoutView, 'lastFocusedAt'>> // CUSTOM-HOOK: host-pages
 
 export type SessionTabsFacts = Pick<
   LayoutContentFacts,

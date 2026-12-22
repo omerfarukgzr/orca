@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useSyncExternalStore } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
@@ -9,6 +9,7 @@ import { getBrowserTabLabel } from '@/components/tab-bar/browser-tabs/browser-ta
 import { agentTypeToIconAgent } from '../../shared/agent-status/presentation/agent-type-icon-agent'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import { useAgentPage } from '../agent-pages/use-agent-page'
+import { getHostSeenPages, subscribeHostSeenPages } from '../host-pages/host-pages'
 import { isBrowser, isUnreadPage, orderedTabs } from './project-view-model'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
 import { WorktreeRows } from './ProjectHeaderShell'
@@ -59,10 +60,11 @@ function PageRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.J
       s.activeTabType === 'browser' &&
       s.activeBrowserTabIdByWorktree[worktreeId] === tab.entityId
   )
+  const hostSeen = useSyncExternalStore(subscribeHostSeenPages, getHostSeenPages)
   if (!page) {
     return null
   }
-  const unread = isUnreadPage(tab)
+  const unread = isUnreadPage(tab, hostSeen.has(page.activePageId ?? page.id))
   return (
     <RowShell
       label="Sayfayı kapat"

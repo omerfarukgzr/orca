@@ -134,6 +134,8 @@ export type RuntimeMobileSessionBrowserTab = {
   /** An agent is using the page; absent otherwise and from older hosts. */
   agentDriving?: true
   agentDrivingActivityId?: string
+  /** CUSTOM-HOOK: host-pages — the page was opened on its host; absent when not and from older hosts. */
+  seenOnHost?: true
   color?: string | null
   isPinned?: boolean
   isActive: boolean

@@ -7,6 +7,7 @@ import {
   BLANK_BROWSER_TAB_STATE,
   type LayoutContentFacts
 } from '../persistence/workspace-layout-beside'
+import type { SessionTabsView } from './old-client-session-tabs-projection'
 import type { LayoutContentTab, WorkspaceLayout } from '../workspace-layout-model'
 
 export type BrowserRowScope = {
@@ -14,6 +15,7 @@ export type BrowserRowScope = {
   workspace: WorkspaceLayout
   facts: Pick<LayoutContentFacts, 'browserTabs'>
   activeTabId: string | null
+  view: Pick<SessionTabsView, 'lastFocusedAt'>
 }
 
 export function browserRow(
@@ -45,6 +47,8 @@ export function browserRow(
     loadError: live.loadError,
     color: tab.color ?? null,
     isPinned: tab.isPinned === true,
-    isActive: scope.activeTabId === tab.id
+    isActive: scope.activeTabId === tab.id,
+    // CUSTOM-HOOK: host-pages
+    ...(scope.view.lastFocusedAt?.[scope.key]?.[tab.id] ? { seenOnHost: true as const } : {})
   })
 }

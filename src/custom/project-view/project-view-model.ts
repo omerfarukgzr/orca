@@ -45,9 +45,9 @@ export function isProjectViewEnabled(settings: object | null | undefined): boole
 const SESSION_START = Date.now()
 export const isBrowser = (tab: Pick<Tab, 'contentType'>): boolean => tab.contentType === 'browser'
 
-/** A page an agent opened behind stays unread until it is first shown. */
-export const isUnreadPage = (tab: Tab): boolean =>
-  tab.createdAt > SESSION_START && !tab.lastFocusedAt
+/** A page an agent opened behind stays unread until it is first shown, here or on the machine that runs it. */
+export const isUnreadPage = (tab: Tab, seenOnHost: boolean): boolean =>
+  tab.createdAt > SESSION_START && !tab.lastFocusedAt && !seenOnHost
 
 export const isTerminalLike = (tab: Pick<Tab, 'contentType'>): boolean =>
   tab.contentType === 'terminal' || tab.contentType === 'agent-session'
