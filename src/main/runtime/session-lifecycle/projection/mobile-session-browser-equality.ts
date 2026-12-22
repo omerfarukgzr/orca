@@ -31,7 +31,6 @@ export function headlessBrowserTabsUnchanged(
         (tab.placement !== undefined &&
           prev.placement !== undefined &&
           sameRuntimeBrowserPlacement(tab.placement, prev.placement))) &&
-      tab.seenOnHost === prev.seenOnHost && // CUSTOM-HOOK: host-pages
       tab.isActive === prev.isActive &&
       (tab.isPinned ?? false) === (prev.isPinned ?? false) &&
       (tab.color ?? null) === (prev.color ?? null) &&

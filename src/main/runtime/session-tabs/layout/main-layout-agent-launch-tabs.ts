@@ -1,3 +1,4 @@
+import { menuRowId } from '../../../../custom/host-menu/host-rows' // CUSTOM-HOOK: host-menu
 import { noteRequestWrite } from '../../../persistence/request-write-scope'
 // Main-owned early launch tabs are written before launch and withdrawn through main close; paired-runtime workspaces retain window relay.
 import { OrcaRuntimeWithCloseStructuredAgentSessionTab } from '../chat/structured-session-tab-close'
@@ -50,11 +51,11 @@ export abstract class OrcaRuntimeWithMainLayoutAgentLaunchTabs extends OrcaRunti
     verdict: AgentLaunchPaneVerdict
   ): void
 
-  /** CUSTOM-HOOK: handoff-links — paired clients drop a same-version frame, so a changed link needs a new one. */
+  /** CUSTOM-HOOK: host-menu — paired clients drop a same-version frame, so a changed row needs a new one. */
   republishWorktreesHoldingTabs(tabIds: ReadonlySet<string>): void {
     // Collected first: republishing writes to the same map.
     const holding = Array.from(this.mobileSessionTabsByWorktree).filter(([, { tabs }]) =>
-      tabs.some((tab) => tab.type === 'terminal' && tabIds.has(tab.parentTabId))
+      tabs.some((tab) => tabIds.has(menuRowId(tab) ?? ''))
     )
     for (const [worktreeId] of holding) {
       this.republishMobileSessionTabsSnapshot(worktreeId)

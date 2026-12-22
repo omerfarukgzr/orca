@@ -1,9 +1,10 @@
-import React, { useSyncExternalStore } from 'react'
+import React from 'react'
 import { useAppStore } from '@/store/index'
 import { RepoScanUnavailableIndicator } from '@/components/sidebar/worktree-list/rows/RepoScanUnavailableIndicator'
 import type { Repo } from '../../shared/repository/repo-types'
-import { getHostSeenPages, subscribeHostSeenPages } from '../host-pages/host-pages'
-import { isBrowser, isProjectViewEnabled, isUnreadPage } from './project-view-model'
+import { rowFacts } from '../host-menu/row-facts'
+import { useMenuSources } from '../host-menu/use-row-facts'
+import { isProjectViewEnabled } from './project-view-model'
 import { useProjectFolded } from './project-view-rows'
 import { ProjectHeaderMarks, projectGroupIds } from './ProjectHeaderShell'
 
@@ -27,23 +28,18 @@ export function ProjectHeaderIndicators({
 
 function FoldedProjectUnread({ repoId }: { repoId: string }): React.JSX.Element | null {
   const folded = useProjectFolded(repoId)
-  const hostSeen = useSyncExternalStore(subscribeHostSeenPages, getHostSeenPages)
+  useMenuSources()
   const unread = useAppStore((s) => {
     const { loose, pinned } = projectGroupIds(s, repoId)
     const ids = [...loose, ...pinned]
-    const seen = (worktreeId: string, tabId: string): boolean => {
-      const page = s.browserTabsByWorktree[worktreeId]?.find((entry) => entry.id === tabId)
-      return hostSeen.has(page?.activePageId ?? tabId)
-    }
     const worktrees = s.worktreesByRepo[repoId] ?? []
     return (
       worktrees.some((w) => ids.includes(w.id) && w.isUnread) ||
       ids.some((id) =>
-        (s.unifiedTabsByWorktree[id] ?? []).some(
-          (tab) =>
-            (tab.contentType === 'terminal' && s.unreadTerminalTabs[tab.entityId]) ||
-            (isBrowser(tab) && isUnreadPage(tab, seen(id, tab.entityId)))
-        )
+        (s.unifiedTabsByWorktree[id] ?? []).some((tab) => {
+          const { waiting, newHandoff } = rowFacts(s, id, tab)
+          return waiting && !newHandoff
+        })
       )
     )
   })

@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import { registerCustomLsp } from '../../custom/lsp/main/register-custom-lsp' // CUSTOM-HOOK: lsp
 import { registerHandoffLinks } from '../../custom/handoff-links/main' // CUSTOM-HOOK: handoff-links
+import { registerHostMenu } from '../../custom/host-menu/main' // CUSTOM-HOOK: host-menu
 import { registerEventLog } from '../../custom/event-log/main' // CUSTOM-HOOK: event-log
 import { setClaudeChromeFollower } from '../../custom/claude-account-switch' // CUSTOM-HOOK: claude-chrome-follow
 import {
@@ -26,7 +27,8 @@ import { subscribeAgentSessionUploadRemoval } from '../native-chat/agent-session
 
 export function registerMainProcessIpcHandlers(): void {
   registerCustomLsp() // CUSTOM-HOOK: lsp
-  registerHandoffLinks((ids) => state.core.runtime?.republishWorktreesHoldingTabs(ids)) // CUSTOM-HOOK: handoff-links
+  registerHandoffLinks() // CUSTOM-HOOK: handoff-links
+  registerHostMenu((ids) => state.core.runtime?.republishWorktreesHoldingTabs(ids)) // CUSTOM-HOOK: host-menu
   registerEventLog() // CUSTOM-HOOK: event-log
   // CUSTOM-HOOK: claude-chrome-follow
   setClaudeChromeFollower({ install: installClaudeChromeFollow, follow: followClaudeChrome })

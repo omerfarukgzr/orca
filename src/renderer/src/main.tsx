@@ -37,6 +37,7 @@ import '../../custom/menubar/renderer/menubar-bridge' // CUSTOM-HOOK: custom-men
 import '../../custom/reopen-agent-tab/register-resume-launcher' // CUSTOM-HOOK: reopen-agent-tab
 import '../../custom/file-icon-size/file-icon-size' // CUSTOM-HOOK: file-icon-size
 import '../../custom/feature-root-classes' // CUSTOM-HOOK: terminal-look, tab-create-menu
+import '../../custom/host-menu/publish' // CUSTOM-HOOK: host-menu
 import '../../custom/event-log/renderer/install' // CUSTOM-HOOK: event-log
 
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()

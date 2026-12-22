@@ -1,4 +1,4 @@
-import React, { useMemo, useSyncExternalStore } from 'react'
+import React, { useMemo } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
@@ -8,9 +8,9 @@ import { BrowserFavicon } from '@/components/browser-pane/describe-page/browser-
 import { getBrowserTabLabel } from '@/components/tab-bar/browser-tabs/browser-tab-label'
 import { agentTypeToIconAgent } from '../../shared/agent-status/presentation/agent-type-icon-agent'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
-import { useAgentPage } from '../agent-pages/use-agent-page'
-import { getHostSeenPages, subscribeHostSeenPages } from '../host-pages/host-pages'
-import { isBrowser, isUnreadPage, orderedTabs } from './project-view-model'
+import type { RowFacts } from '../host-menu/row-facts'
+import { useRowFacts } from '../host-menu/use-row-facts'
+import { isBrowser, orderedTabs } from './project-view-model'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
 import { WorktreeRows } from './ProjectHeaderShell'
 import { ICON_BOX, ROW_CLASS, RowShell } from './ProjectRowShell'
@@ -32,19 +32,18 @@ export function WorktreePages({ worktreeId }: { worktreeId: string }): React.JSX
 }
 
 /** A page's trailing mark: the arrow, or the icon of the agent that opened it. */
-function PageMark({ tabId }: { tabId: string }): React.JSX.Element {
-  const opener = useAgentPage(tabId)
-  if (!opener) {
+function PageMark({
+  agent,
+  openerTabId
+}: Pick<RowFacts, 'agent' | 'openerTabId'>): React.JSX.Element {
+  if (!agent) {
     return (
       <ArrowUpRight className="size-[13px] shrink-0 text-muted-foreground group-hover/pv-row:hidden" />
     )
   }
   return (
-    <span
-      className={cn(ICON_BOX, 'group-hover/pv-row:hidden')}
-      data-agent-page={opener.callerTabId}
-    >
-      <AgentIcon agent={agentTypeToIconAgent(opener.agent)} size={12} monochrome />
+    <span className={cn(ICON_BOX, 'group-hover/pv-row:hidden')} data-agent-page={openerTabId}>
+      <AgentIcon agent={agentTypeToIconAgent(agent)} size={12} monochrome />
     </span>
   )
 }
@@ -60,11 +59,10 @@ function PageRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.J
       s.activeTabType === 'browser' &&
       s.activeBrowserTabIdByWorktree[worktreeId] === tab.entityId
   )
-  const hostSeen = useSyncExternalStore(subscribeHostSeenPages, getHostSeenPages)
+  const { waiting: unread, agent, openerTabId } = useRowFacts(worktreeId, tab)
   if (!page) {
     return null
   }
-  const unread = isUnreadPage(tab, hostSeen.has(page.activePageId ?? page.id))
   return (
     <RowShell
       label="Sayfayı kapat"
@@ -92,7 +90,7 @@ function PageRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.J
         >
           {getBrowserTabLabel(page, t)}
         </span>
-        <PageMark tabId={tab.entityId} />
+        <PageMark agent={agent} openerTabId={openerTabId} />
       </div>
     </RowShell>
   )

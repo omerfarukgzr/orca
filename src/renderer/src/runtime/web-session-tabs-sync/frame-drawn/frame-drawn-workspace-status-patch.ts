@@ -8,7 +8,7 @@ import {
   buildRetractedMirroredTabSweepPatch
 } from '../agent-status/agent-status-primitives'
 import { collectCollidingRetractionPaneKeys } from '../agent-status/retraction-pane-ownership'
-import { hostPageNamesPatch } from '../../../../../custom/host-pages/host-pages' // CUSTOM-HOOK: host-pages
+import { hostPageNamesPatch } from '../../../../../custom/host-menu/page-names' // CUSTOM-HOOK: host-menu
 import { replacePendingBrowserActivity } from './frame-drawn-browser-activity'
 import { adoptFrameDrawnClientHostedBrowserHandles } from './frame-drawn-desktop-browser-handles'
 import { buildFrameDrawnWorkspaceFollowPatch } from './frame-drawn-workspace-follow'
@@ -141,7 +141,7 @@ export function buildFrameDrawnWorkspaceStatusPatch(
       worktreeId,
       batchContext
     ),
-    ...hostPageNamesPatch(state, environmentId, [worktreeId]), // CUSTOM-HOOK: host-pages
+    ...hostPageNamesPatch(state, environmentId, [worktreeId]), // CUSTOM-HOOK: host-menu
     ...agentStatusPatch,
     ...retractedTabSweepPatch,
     ...remirroredClosedTabLiftPatch,

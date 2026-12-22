@@ -7,10 +7,6 @@ import { handoffTree, type HandoffRow } from './project-view-model'
 export const HANDOFF_ROW =
   '[&_.pv-row-title]:!text-[#9fc6ff] [&_.compact-agent-row_.truncate>span:first-child]:!text-[#9fc6ff]'
 
-/** orca-devret titles its tab "<job> · devir"; it stays a handoff until it is first opened. */
-export const isUnopenedHandoff = (tab: Tab): boolean =>
-  /·\s*devir\s*$/.test(tab.customLabel ?? '') && !tab.lastFocusedAt
-
 /** A followed handoff under the tab that opened it: one step in per level, tied to it by a ├ / └ branch
  * (the lines are drawn in project-row-size's CSS from data-pv-handoff). */
 export function HandoffBranch({

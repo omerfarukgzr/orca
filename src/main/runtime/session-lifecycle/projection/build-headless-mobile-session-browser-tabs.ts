@@ -1,4 +1,4 @@
-import { withHandoffOpeners } from '../../../../custom/handoff-links/host-links' // CUSTOM-HOOK: handoff-links
+import { withHostMenu } from '../../../../custom/host-menu/host-rows' // CUSTOM-HOOK: host-menu
 import { selectServerBrowserTabs } from './server-popup-browser-tabs'
 import { redactBrowserMetadata } from '../../../../shared/browser/browser-metadata-redaction'
 import { runtimeBrowserEngineSessionTabs } from '../../browser/installation/runtime-browser-commands-factory'
@@ -289,7 +289,7 @@ export abstract class OrcaRuntimeWithBuildHeadlessMobileSessionBrowserTabs exten
     clientNavigationId?: string
   ): RuntimeMobileSessionTabsResult {
     return this.clientSessionTabSelections.project(
-      this.withSessionTabsHolds(withHandoffOpeners(result), clientNavigationId), // CUSTOM-HOOK: handoff-links
+      this.withSessionTabsHolds(withHostMenu(result), clientNavigationId), // CUSTOM-HOOK: host-menu
       clientNavigationId
     )
   }

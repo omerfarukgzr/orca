@@ -13,7 +13,8 @@ import { CompactAgentRow } from '@/components/sidebar/workspace-card/activity/wo
 import { resolveUnifiedTabLabel } from '../../shared/workspace-layout/tab-groups/tab-title-resolution'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import { isBrowser, isTerminalLike } from './project-view-model'
-import { HandoffBranch, isUnopenedHandoff } from './HandoffBranch'
+import { useRowFacts } from '../host-menu/use-row-facts'
+import { HandoffBranch } from './HandoffBranch'
 import { useRegionHandoffRows, useTabAgentRows } from './region-handoff-rows'
 import { WorktreePages } from './ProjectPages'
 import { ICON_BOX, ROW_CLASS, RowShell } from './ProjectRowShell'
@@ -230,18 +231,17 @@ function AgentRow({
     (s) => s.activeWorktreeId === worktreeId && s.activeTabType !== 'browser'
   )
   const acknowledgedAt = useAppStore((s) => s.acknowledgedAgentsByPaneKey[paneKey] ?? 0)
-  const tabUnread = useAppStore((s) => Boolean(s.unreadTerminalTabs[tab.entityId]))
+  const { waiting, newHandoff } = useRowFacts(worktreeId, tab)
   if (!row) {
     return <TerminalRow tab={tab} worktreeId={worktreeId} />
   }
   const unvisited = row.rowSource === 'live' && acknowledgedAt < agentAttentionTurnAt(row.entry)
-  const handoff = isUnopenedHandoff(tab)
   return (
     <RowShell
       label="Terminali kapat"
       front={focused && terminalFront}
-      unread={unvisited || tabUnread || handoff}
-      handoff={handoff}
+      unread={unvisited || waiting}
+      handoff={newHandoff}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
       <CompactAgentRow
@@ -267,7 +267,7 @@ const ORCA_ACTIVE_ROW = {
 function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.JSX.Element {
   const generatedTitles = useAppStore((s) => s.settings?.tabAutoGenerateTitle === true)
   const label = useLiveTabLabel(tab.id, resolveUnifiedTabLabel(tab, generatedTitles, 'Terminal'))
-  const unread = useAppStore((s) => Boolean(s.unreadTerminalTabs[tab.entityId]))
+  const { waiting, newHandoff } = useRowFacts(worktreeId, tab)
   const front = useAppStore(
     (s) =>
       s.activeWorktreeId === worktreeId &&
@@ -276,13 +276,12 @@ function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): Rea
         ? s.activeTabId === tab.entityId
         : s.activeGroupIdByWorktree[worktreeId] === tab.groupId)
   )
-  const handoff = isUnopenedHandoff(tab)
   return (
     <RowShell
       label="Terminali kapat"
       front={front}
-      unread={unread || handoff}
-      handoff={handoff}
+      unread={waiting}
+      handoff={newHandoff}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
       <div
@@ -296,7 +295,9 @@ function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): Rea
         <span
           className={cn(
             'pv-row-title min-w-0 flex-1 truncate',
-            unread || front ? 'font-semibold text-foreground' : 'text-foreground/80'
+            (waiting && !newHandoff) || front
+              ? 'font-semibold text-foreground'
+              : 'text-foreground/80'
           )}
         >
           {label}

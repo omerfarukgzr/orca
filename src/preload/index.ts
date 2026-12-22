@@ -107,6 +107,7 @@ import { agentStatusApi } from './api/agent-status/agent-status-bridge'
 import { speechApi } from './api/speech/speech-bridge'
 import { exposeCustomLsp } from '../custom/lsp/preload' // CUSTOM-HOOK: lsp
 import { exposeHandoffLinks } from '../custom/handoff-links/preload' // CUSTOM-HOOK: handoff-links
+import { exposeHostMenu } from '../custom/host-menu/preload' // CUSTOM-HOOK: host-menu
 import { exposeEventLog } from '../custom/event-log/preload' // CUSTOM-HOOK: event-log
 import { exposeClaudeChromeNote } from '../custom/claude-chrome/preload' // CUSTOM-HOOK: claude-chrome-follow
 
@@ -235,6 +236,7 @@ const api = {
 
 exposeCustomLsp() // CUSTOM-HOOK: lsp
 exposeHandoffLinks() // CUSTOM-HOOK: handoff-links
+exposeHostMenu() // CUSTOM-HOOK: host-menu
 exposeEventLog() // CUSTOM-HOOK: event-log
 exposeClaudeChromeNote() // CUSTOM-HOOK: claude-chrome-follow
 

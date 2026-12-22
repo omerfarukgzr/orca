@@ -1,3 +1,4 @@
+import type { HostMenuFacts } from '../../../custom/host-menu/types' // CUSTOM-HOOK: host-menu
 import type { AgentStatusEntry } from '../../agent-status/contracts/agent-status-types'
 import type {
   BrowserCertificateFailure,
@@ -24,8 +25,6 @@ export type RuntimeMobileSessionTerminalTab = {
   generatedTitle?: string | null
   parentTabId: string
   leafId: string
-  /** CUSTOM-HOOK: handoff-links — the host tab this followed handoff was opened from; older hosts omit it. */
-  handoffOpenerTabId?: string
   ptyId?: string | null
   /** Host-owned PTY incarnation used to fence remote identity observations. */
   incarnationId?: string | null
@@ -136,8 +135,6 @@ export type RuntimeMobileSessionBrowserTab = {
   /** An agent is using the page; absent otherwise and from older hosts. */
   agentDriving?: true
   agentDrivingActivityId?: string
-  /** CUSTOM-HOOK: host-pages — the page was opened on its host; absent when not and from older hosts. */
-  seenOnHost?: true
   color?: string | null
   isPinned?: boolean
   isActive: boolean
@@ -191,9 +188,13 @@ export type RuntimeMobileSessionTerminalClientTab =
   | (RuntimeMobileSessionTerminalTab & { status: 'pending-handle'; terminal: null })
   | (RuntimeMobileSessionTerminalTab & { status: 'ready'; terminal: string })
 
-export type RuntimeMobileSessionClientTab =
+export type RuntimeMobileSessionClientTab = (
   | RuntimeMobileSessionTerminalClientTab
   | RuntimeMobileSessionMarkdownTab
   | RuntimeMobileSessionFileTab
   | RuntimeMobileSessionBrowserTab
   | RuntimeMobileSessionAgentTab
+) & {
+  /** CUSTOM-HOOK: host-menu — what the host's own sidebar shows on this row; older hosts omit it. */
+  menu?: HostMenuFacts
+}

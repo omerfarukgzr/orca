@@ -35,7 +35,7 @@ import { openWorkspaceLayoutFrameSync } from '../frames/workspace-layout-frame-s
 import { provideServerLayoutApplyRoutes } from './server-layout-apply-routes'
 import { createPureClientFreezeController } from './pure-client-desktop-overlay-sync'
 import { createServerEditorHandover } from './server-layout-editor-handover'
-import { hostPageNamesPatch } from '../../../../../custom/host-pages/host-pages' // CUSTOM-HOOK: host-pages
+import { hostPageNamesPatch } from '../../../../../custom/host-menu/page-names' // CUSTOM-HOOK: host-menu
 import { applyPendingBrowserActivity } from '../../web-session-tabs-sync/frame-drawn/frame-drawn-browser-activity'
 import { mirroredRuntimeEnvironmentIdForWorkspace } from '../../web-session-tabs-sync/workspace-selection/mirrored-workspace-owner'
 import { createOrphanedDesktopOnlyTabPruner } from './prune-orphaned-desktop-only-tabs'
@@ -159,7 +159,7 @@ function openServerFrames(
         store.setState(patch)
         if (patch.browserPagesByWorkspace || patch.browserTabsByWorktree) {
           applyPendingBrowserActivity(store.getState(), environmentId, gated)
-          // CUSTOM-HOOK: host-pages — frames draw a page with no name
+          // CUSTOM-HOOK: host-menu — frames draw a page with no name
           const names = hostPageNamesPatch(store.getState(), environmentId, gated)
           if (names) {
             store.setState(names)

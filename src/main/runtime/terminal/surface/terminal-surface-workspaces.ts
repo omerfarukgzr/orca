@@ -266,7 +266,6 @@ export function sessionRowInputs(
     view.activeGroupIdByWorktree?.[key],
     view.groups[key],
     view.editorDrafts[key],
-    view.lastFocusedAt[key], // CUSTOM-HOOK: host-pages
     facts.tabLabels[key],
     facts.browserTabs[key],
     generatedTitlesEnabled

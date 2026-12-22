@@ -44,7 +44,6 @@ export function buildMobileBrowserTab(
     ...(inputs.audioMutedBrowserWorkspaceIds.has(workspace.id)
       ? { audioMuted: true as const }
       : {}),
-    ...(unifiedTab?.lastFocusedAt ? { seenOnHost: true as const } : {}), // CUSTOM-HOOK: host-pages
     color: unifiedTab?.color ?? null,
     isPinned: unifiedTab?.isPinned === true,
     isActive: unifiedTabId
