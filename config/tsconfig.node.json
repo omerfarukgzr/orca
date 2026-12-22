@@ -51,6 +51,9 @@
     "../src/renderer/src/components/terminal-pane/pty-transport/legacy-relay/legacy-relay-bridge-panes.ts",
     "../src/preload/**/*",
     // CUSTOM-HOOK: typecheck — the fork's files main and preload import; Bun checks only listed files.
+    "../src/custom/agent-pages/landed-urls.ts",
+    "../src/custom/agent-pages/open-page-route.ts",
+    "../src/custom/agent-pages/same-address.ts",
     "../src/custom/claude-account-switch.ts",
     "../src/custom/claude-chrome/bridge-extension-path.ts",
     "../src/custom/claude-chrome/bridge-extension-sync.ts",

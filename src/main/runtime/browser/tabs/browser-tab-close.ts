@@ -1,4 +1,5 @@
 import { closeBrowserMemoryPage } from '../../../browser/guest-lifecycle/browser-page-memory'
+import { withOpenPageTarget } from '../../../../custom/agent-pages/open-page-route' // CUSTOM-HOOK: agent-pages
 import type { RuntimeBrowserTabQueries } from './browser-tab-queries'
 import {
   resolveClientPageToClose,
@@ -40,12 +41,13 @@ export class RuntimeBrowserTabClose {
     >
   ) {}
 
-  async browserTabClose(params: {
+  async browserTabClose(requested: {
     index?: number
     page?: string
     worktree?: string
     callerTabId?: string
   }): Promise<{ closed: boolean }> {
+    const params = await withOpenPageTarget(this.host, requested) // CUSTOM-HOOK: agent-pages
     const resolvedPage = params.page
       ? ((await resolveBrowserPageReference(this.host, params.page, params.worktree)) ??
         params.page)

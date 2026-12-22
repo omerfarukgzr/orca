@@ -18,7 +18,7 @@ vi.mock('@/lib/workspace/ownership/resolved-worktree-execution-host', () => ({
 }))
 const sources = vi.hoisted(() => ({
   links: {} as Record<string, string>,
-  pages: {} as Record<string, { callerTabId: string; agent: 'claude'; profile: string }>
+  pages: {} as Record<string, { callerTabId: string; agent: 'claude' }>
 }))
 vi.mock('../agent-pages/agent-pages-store', () => ({
   getAgentPages: () => sources.pages,
@@ -90,7 +90,7 @@ const HOST_TABS = [
 describe('a paired Orca looking at this host', () => {
   it('draws every row as the host draws it', () => {
     sources.links = { child: 'opener', 'seen-child': 'opener' }
-    sources.pages = { 'agent-page': { callerTabId: 'opener', agent: 'claude', profile: '' } }
+    sources.pages = { 'agent-page': { callerTabId: 'opener', agent: 'claude' } }
     const state = store(['rang'])
     publish(HOST_TABS, state)
     for (const t of HOST_TABS) {

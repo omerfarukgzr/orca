@@ -21,6 +21,8 @@ export type BrowserTabCreateRequest = {
   callerTabId?: string
   /** The CLI read `worktreeId` from its folder, not from --worktree: the caller's workspace wins. */
   worktreeFromCwd?: boolean
+  /** CUSTOM-HOOK: agent-pages — pages this address was redirected on, by page id: where each landed. */
+  landedUrls?: Record<string, string>
   /** Layout owner: an existing tab the page joins; a new tab when the window has no such tab. */
   browserTabId?: string
   /** Layout owner: the group the new tab lands in, when live on this window. */

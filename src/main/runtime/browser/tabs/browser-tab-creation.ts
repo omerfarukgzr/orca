@@ -4,6 +4,8 @@ import {
   normalizeBrowserNavigationUrl,
   redactKagiSessionToken
 } from '../../../../shared/browser/navigation/browser-url'
+import { noteLanding } from '../../../../custom/agent-pages/landed-urls' // CUSTOM-HOOK: agent-pages
+import { takeUpOpenPage } from '../../../../custom/agent-pages/open-page-route' // CUSTOM-HOOK: agent-pages
 import { createBrowserTabInRenderer } from './browser-tab-renderer-create'
 import type { RuntimeNavigationTarget } from '../../../../shared/remote-runtime/session-graph/runtime-navigation'
 import type { BrowserPageCreationPlacement } from '../../../../shared/browser/client-hosting/browser-client-host-placement'
@@ -174,7 +176,7 @@ export class RuntimeBrowserTabCreation {
     const { browserTabId, targetGroupId, afterTabId } = params
     // Normalize explicit 'default' to null so desktop stores sessionProfileId: null (matching link reuse & migration invariants).
     const rendererProfileId = params.profileId === 'default' ? null : params.profileId
-    const { browserPageId } = await createBrowserTabInRenderer(
+    const { browserPageId, openPage } = await createBrowserTabInRenderer(
       this.host,
       redactKagiSessionToken(url),
       worktreeId,
@@ -189,6 +191,12 @@ export class RuntimeBrowserTabCreation {
       { browserTabId, targetGroupId, afterTabId, hostId: worktree?.hostId },
       { callerTabId: params.callerTabId, worktreeFromCwd: params.worktreeFromCwd }
     )
+
+    // CUSTOM-HOOK: agent-pages — the project had the address open: that page is not loaded again.
+    if (openPage) {
+      await takeUpOpenPage(this.host, { browserPageId, url, answer: openPage }, worktreeId)
+      return { browserPageId }
+    }
 
     // Wait for operability, but retain the created id if mounting times out.
     if (params.waitForRegistration !== false) {
@@ -216,6 +224,7 @@ export class RuntimeBrowserTabCreation {
           reportEffects: false,
           awaitFirstLoad: true
         })
+        noteLanding(browserPageId, url, result.url) // CUSTOM-HOOK: agent-pages
         this.targets.notifyRendererNavigation(browserPageId, result.url, result.title)
         if (this.host.getAvailableAuthoritativeWindowId() === null && worktreeId) {
           this.host.notifyHeadlessBrowserSessionTabsChanged?.(worktreeId)

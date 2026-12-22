@@ -134,7 +134,12 @@ export type UiCommandEventApi = {
   onJumpToTabIndex: (callback: (index: number) => void) => () => void
   onWorktreeHistoryNavigate: (callback: (direction: 'back' | 'forward') => void) => () => void
   onRequestTabCreate: (callback: (data: BrowserTabCreateRequest) => void) => () => void
-  replyTabCreate: (reply: { requestId: string; browserPageId?: string; error?: string }) => void
+  replyTabCreate: (reply: {
+    requestId: string
+    browserPageId?: string
+    error?: string
+    openPage?: 'as-is' | 'retry' // CUSTOM-HOOK: agent-pages
+  }) => void
   /** Tells main this window can take browser tab requests: listening, with its workspaces restored. */
   browserTabRequestsReady: () => void
   /** Main asks whether a paired environment owns a workspace before running that host's CLI command. */

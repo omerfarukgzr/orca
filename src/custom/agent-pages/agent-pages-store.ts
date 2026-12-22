@@ -1,6 +1,6 @@
-// Pages an agent opened with `orca tab create`: whose they are, and which ones the agent is done with.
-// The agent's `orca tab close` only marks its page finished; the page stays for the user to look at and
-// close, and the agent's next `tab create` goes on in it, so finished pages do not pile up.
+// Pages an agent opened with `orca tab create`: whose they are, and whether the user has seen them.
+// The agent's `orca tab close` closes a page nobody looked at; a page the user has seen stays for the
+// user to close.
 import type { AppState } from '../../renderer/src/store/types'
 import type { AgentType } from '../../shared/agent-status/contracts/agent-status-types'
 import { isCustomFeatureEnabled } from '../features'
@@ -10,10 +10,8 @@ export type AgentPage = {
   /** The agent's terminal tab (ORCA_TAB_ID). */
   callerTabId: string
   agent: AgentType
-  /** Browser profile the agent asked for; '' is the default. */
-  profile: string
-  /** When the agent said it was done with the page. */
-  finishedAt?: number
+  /** Not on screen since it opened. Absent on a page seen, or filed before this was kept. */
+  unseen?: true
 }
 
 /** By browser tab id (a sidebar row's entityId). */
@@ -21,18 +19,12 @@ export type AgentPages = Readonly<Record<string, AgentPage>>
 
 type PagesState = Pick<
   AppState,
-  'agentStatusByPaneKey' | 'browserPagesByWorkspace' | 'browserTabsByWorktree' | 'settings'
+  | 'agentStatusByPaneKey'
+  | 'browserPagesByWorkspace'
+  | 'browserTabsByWorktree'
+  | 'settings'
+  | 'unifiedTabsByWorktree'
 >
-
-type CreateRequest = {
-  url: string
-  callerTabId?: string
-  sessionProfileId?: string | null
-  browserPageId?: string
-  browserTabId?: string
-  split?: string
-  activate?: boolean
-}
 
 const STORAGE_KEY = 'orca-custom:agent-pages'
 const listeners = new Set<() => void>()
@@ -78,55 +70,13 @@ const agentOf = (state: PagesState, callerTabId: string): AgentType | null => {
   return null
 }
 
-/** The agent's finished page to go on in, or null to open a new one. `--focus` shows the user a page
- *  and a create without an address wants an empty one, so both open new. */
-export function takeFinishedAgentPage(
-  state: PagesState,
-  request: CreateRequest,
-  worktreeId: string
-): string | null {
-  const { callerTabId } = request
-  if (
-    !callerTabId ||
-    !isAgentPagesEnabled(state.settings) ||
-    request.activate ||
-    request.split ||
-    request.browserPageId ||
-    request.browserTabId ||
-    !request.url ||
-    request.url === 'about:blank'
-  ) {
-    return null
-  }
-  const all = getAgentPages()
-  const tab = (state.browserTabsByWorktree[worktreeId] ?? [])
-    .filter(({ id }) => {
-      const page = all[id]
-      return (
-        page?.finishedAt !== undefined &&
-        page.callerTabId === callerTabId &&
-        page.profile === (request.sessionProfileId ?? '')
-      )
-    })
-    .sort((a, b) => (all[b.id].finishedAt ?? 0) - (all[a.id].finishedAt ?? 0))[0]
-  const pageId = tab && (tab.activePageId ?? state.browserPagesByWorkspace[tab.id]?.[0]?.id)
-  if (!tab || !pageId) {
-    return null
-  }
-  const { finishedAt: _finished, ...page } = all[tab.id]
-  save({ ...all, [tab.id]: page })
-  customLog('agent-pages', 'finished page reused', { callerTabId, tabId: tab.id })
-  return pageId
-}
-
 /** Files a page `tab create` just opened under its agent. A terminal without an agent owns nothing:
  *  there the command is the user's own. */
 export function recordAgentPage(
   state: PagesState,
-  request: CreateRequest,
+  callerTabId: string | undefined,
   browserTabId: string
 ): void {
-  const { callerTabId } = request
   const agent =
     callerTabId && isAgentPagesEnabled(state.settings) ? agentOf(state, callerTabId) : null
   if (!callerTabId || !agent) {
@@ -142,12 +92,48 @@ export function recordAgentPage(
     [browserTabId]: {
       callerTabId,
       agent,
-      profile: request.sessionProfileId ?? ''
+      unseen: true
     }
   })
 }
 
-/** An agent's `tab close` on an agent's page: marks it finished and says it stays. */
+const tabOfPage = (state: PagesState, pageOrTabId: string): string | undefined =>
+  Object.values(state.browserTabsByWorktree)
+    .flat()
+    .find(
+      ({ id }) =>
+        id === pageOrTabId ||
+        state.browserPagesByWorkspace[id]?.some((page) => page.id === pageOrTabId)
+    )?.id
+
+/** The user has seen these pages: from now on they are the user's to close. */
+export function markPagesSeen(state: PagesState, pageOrTabIds: readonly string[]): void {
+  const all = getAgentPages()
+  const seen = new Set(pageOrTabIds.map((id) => tabOfPage(state, id)))
+  if (Object.entries(all).some(([id, page]) => page.unseen && seen.has(id))) {
+    save(
+      Object.fromEntries(
+        Object.entries(all).map(([id, { unseen, ...page }]) => [
+          id,
+          unseen && !seen.has(id) ? { ...page, unseen } : page
+        ])
+      )
+    )
+  }
+}
+
+/** Only a page known to be unseen is not the user's. Orca also stamps `lastFocusedAt` on tabs it picked
+ *  itself; such a page stays open rather than risk closing one the user reads. */
+function isSeen(state: PagesState, tabId: string): boolean {
+  return (
+    !getAgentPages()[tabId]?.unseen ||
+    Object.values(state.unifiedTabsByWorktree)
+      .flat()
+      .some((tab) => tab.entityId === tabId && Boolean(tab.lastFocusedAt))
+  )
+}
+
+/** Whether an agent's `tab close` leaves the page open: one the user has seen is closed by the user. */
 export function keepAgentPage(
   state: PagesState,
   callerTabId: string | undefined,
@@ -156,17 +142,12 @@ export function keepAgentPage(
   if (!callerTabId || !isAgentPagesEnabled(state.settings)) {
     return false
   }
-  const all = getAgentPages()
-  const tabId = all[pageOrTabId]
-    ? pageOrTabId
-    : Object.keys(all).find((id) =>
-        state.browserPagesByWorkspace[id]?.some((page) => page.id === pageOrTabId)
-      )
-  // A tab holding several pages loses just the one asked for, as before.
-  if (!tabId || (state.browserPagesByWorkspace[tabId]?.length ?? 0) > 1) {
+  const tabId = tabOfPage(state, pageOrTabId)
+  // In a plain terminal the command is the user's own.
+  if (!tabId || (!getAgentPages()[tabId] && !agentOf(state, callerTabId))) {
     return false
   }
-  save({ ...all, [tabId]: { ...all[tabId], finishedAt: Date.now() } })
-  customLog('agent-pages', 'page kept open', { callerTabId, tabId })
-  return true
+  const keep = isSeen(state, tabId)
+  customLog('agent-pages', keep ? 'page kept open' : 'unseen page closed', { callerTabId, tabId })
+  return keep
 }

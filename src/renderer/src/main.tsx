@@ -38,6 +38,7 @@ import '../../custom/reopen-agent-tab/register-resume-launcher' // CUSTOM-HOOK: 
 import '../../custom/file-icon-size/file-icon-size' // CUSTOM-HOOK: file-icon-size
 import '../../custom/feature-root-classes' // CUSTOM-HOOK: terminal-look, tab-create-menu
 import '../../custom/host-menu/publish' // CUSTOM-HOOK: host-menu
+import '../../custom/agent-pages/watch-seen-pages' // CUSTOM-HOOK: agent-pages
 import '../../custom/event-log/renderer/install' // CUSTOM-HOOK: event-log
 
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()

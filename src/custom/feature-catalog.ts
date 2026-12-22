@@ -184,9 +184,9 @@ export const CUSTOM_FEATURES = [
   {
     id: 'agent-pages',
     group: 'Sekmeler ve kısayollar',
-    title: 'Ajanın açtığı sayfalar açık kalır',
+    title: 'Ajanın açtığı sayfalar birikmez',
     description:
-      'Ajanın açtığı sayfanın sağında ok yerine ajanın simgesi durur. Ajan işi bitince sayfa kapanmaz, sen kapatırsın; ajan sonraki kontrolünü işi biten sayfada yapar.',
+      'Ajanın açtığı sayfanın sağında ok yerine ajanın simgesi durur. Adres projede zaten açıksa yeni sekme açılmaz, açık sayfa yenilenmeden kullanılır. Ajan işi bitince hiç bakmadığın sayfa kapanır; baktığın sayfa açık kalır, sen kapatırsın.',
     defaultEnabled: true,
     applies: 'now'
   },

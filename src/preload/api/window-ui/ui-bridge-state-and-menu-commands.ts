@@ -164,7 +164,12 @@ export const uiStateAndMenuCommandsApi = {
       callback(data)
     return subscribeToIpc('browser:requestTabCreate', listener)
   },
-  replyTabCreate: (reply: { requestId: string; browserPageId?: string; error?: string }): void => {
+  replyTabCreate: (reply: {
+    requestId: string
+    browserPageId?: string
+    error?: string
+    openPage?: 'as-is' | 'retry' // CUSTOM-HOOK: agent-pages
+  }): void => {
     ipcRenderer.send('browser:tabCreateReply', reply)
   },
   browserTabRequestsReady: (): void => {

@@ -76,7 +76,7 @@ export function handleBrowserTabCloseRequest(data: BrowserTabCloseRequest): void
       })
       return
     }
-    // CUSTOM-HOOK: agent-pages — an agent's own page stays open for the user.
+    // CUSTOM-HOOK: agent-pages — a page the user has seen is the user's to close.
     if (
       (!data.worktreeId || data.worktreeId === closeWorktreeId) &&
       keepAgentPage(store, data.callerTabId, tabToClose)

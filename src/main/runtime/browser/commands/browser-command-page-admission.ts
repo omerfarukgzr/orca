@@ -7,6 +7,7 @@ import type { RuntimeBrowserTabQueries } from '../tabs/browser-tab-queries'
 import type { RuntimeBrowserCommands } from './browser-commands'
 import { BROWSER_COMMANDS_WITHOUT_PAGE_ADMISSION } from './browser-commands-without-page-admission'
 import { pageAdmissionSignal } from './browser-page-admission-cancel'
+import { withOpenPageTarget } from '../../../../custom/agent-pages/open-page-route' // CUSTOM-HOOK: agent-pages
 import { resolveBrowserPageReference } from '../tabs/browser-page-alias'
 
 type BrowserPageCommand = (
@@ -49,7 +50,7 @@ export function admitBrowserPageCommands(
         if (name === 'browserProceedCertificate' && !params.page) {
           return command.call(commands, params)
         }
-        let target = params
+        let target = await withOpenPageTarget(host, params) // CUSTOM-HOOK: agent-pages
         if (target.page) {
           const resolvedPage = await resolveBrowserPageReference(host, target.page, target.worktree)
           if (resolvedPage && resolvedPage !== target.page) {

@@ -126,7 +126,7 @@ type OpenTab = { worktreeId: string; tab: Tab }
 
 /** The tab the user saw last. Orca also stamps `lastFocusedAt` on tabs that never came on screen, so it
  *  only decides while none of these was seen in this run. */
-function lastSeen(open: readonly OpenTab[], recent: readonly string[]): OpenTab | undefined {
+export function lastSeen(open: readonly OpenTab[], recent: readonly string[]): OpenTab | undefined {
   const byId = new Map(open.map((entry) => [entry.tab.id, entry]))
   const seen = recent.findLast((id) => byId.has(id))
   return seen !== undefined

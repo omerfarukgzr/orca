@@ -7,6 +7,8 @@ import { browserSessionRegistry } from '../../../browser/sessions/profiles/brows
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { BrowserTabSplitDirection } from '../../../../shared/browser/workspaces/browser-tab-split-direction'
 import type { BrowserTabCreateRequest } from '../../../../shared/browser/workspaces/browser-tab-create-request'
+import { landingsOf } from '../../../../custom/agent-pages/landed-urls' // CUSTOM-HOOK: agent-pages
+import type { OpenPageAnswer } from '../../../../custom/agent-pages/open-page-route' // CUSTOM-HOOK: agent-pages
 import {
   resolveReadyBrowserTargetWindow,
   type BrowserTargetWindowHost
@@ -38,7 +40,7 @@ export async function createBrowserTabInRenderer(
   place?: BrowserTabCreatePlace,
   /** CUSTOM-HOOK: agent-tab-in-caller-group — the CLI's terminal tab. */
   caller?: { callerTabId?: string; worktreeFromCwd?: boolean }
-): Promise<{ browserPageId: string }> {
+): Promise<{ browserPageId: string; openPage?: OpenPageAnswer }> {
   const assertNotRevoked = captureRemoteCliBrowserRevocation()
   const desktop = getRuntimeDesktopSurface()
   const ownerPageId = clientHostedSourcePageId ?? place?.browserTabId ?? place?.ownerPageId
@@ -87,12 +89,14 @@ export async function createBrowserTabInRenderer(
     ...(place?.targetGroupId ? { targetGroupId: place.targetGroupId } : {}),
     ...(place?.afterTabId ? { afterTabId: place.afterTabId } : {}),
     ...(caller?.callerTabId ? { callerTabId: caller.callerTabId } : {}),
+    ...(caller?.callerTabId ? { landedUrls: landingsOf(url) } : {}), // CUSTOM-HOOK: agent-pages
     ...(caller?.callerTabId && caller.worktreeFromCwd ? { worktreeFromCwd: true } : {})
   }
   const reply = await desktop.requestRenderer<{
     requestId: string
     browserPageId?: string
     error?: string
+    openPage?: OpenPageAnswer
   }>(windowId, {
     channel: 'browser:requestTabCreate',
     replyChannel: 'browser:tabCreateReply',
@@ -108,5 +112,5 @@ export async function createBrowserTabInRenderer(
     retainBrowserMemoryPageForAgent(browserPageId, desktop.rendererIdOfWindow?.(windowId) ?? null)
   )
 
-  return { browserPageId }
+  return { browserPageId, openPage: reply.openPage }
 }

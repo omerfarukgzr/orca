@@ -19,7 +19,7 @@ const isOnTwoHosts = (state: AppState, worktreeId: string): boolean =>
   ).length > 1
 
 /** Every open tab of the front worktree's project, on the front worktree's host. */
-function projectTabs(
+export function projectTabs(
   state: AppState,
   frontId: string,
   frontHost: ExecutionHostId | null
