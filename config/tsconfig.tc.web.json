@@ -90,6 +90,7 @@
     "../src/custom/project-view/agent-worktree-visibility.ts",
     "../src/custom/project-view/close-successor.ts",
     "../src/custom/project-view/layer-keeper.ts",
+    "../src/custom/project-view/layer-swap.ts",
     "../src/custom/project-view/project-groups.ts",
     "../src/custom/project-view/project-link-placement.ts",
     "../src/custom/project-view/project-row-size.tsx",

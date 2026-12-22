@@ -5,6 +5,7 @@ import { isModalBackdropShown } from '@/lib/overlay-interaction/visible-overlay'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { issueBrowserGuestNavigation } from '@/components/browser-pane/host-guest/metadata/browser-guest-metadata-cache'
 import { webviewRegistry } from '@/components/browser-pane/host-guest/webview-registry'
+import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import { customLog } from '../event-log/custom-log'
 import { isBrowser, isProjectViewEnabled } from './project-view-model'
@@ -19,7 +20,7 @@ const NAVIGATION_TIMEOUT_MS = 2000
 const pages = new VisitHistory()
 const terminals = new VisitHistory()
 let settling: { visit: TabVisit; page: boolean; timer: ReturnType<typeof setTimeout> } | null = null
-let navigating: { tabId: string; until: number } | null = null
+let navigating: { visit: TabVisit; page: boolean; until: number } | null = null
 
 export function recentVisits(): { pages: readonly string[]; terminals: readonly string[] } {
   return { pages: pages.recent, terminals: terminals.recent }
@@ -72,7 +73,7 @@ function trackFront(state: AppState, prev?: AppState): void {
     return
   }
   if (navigating) {
-    if (front.tab.id !== navigating.tabId && Date.now() < navigating.until) {
+    if (front.tab.id !== navigating.visit.tabId && Date.now() < navigating.until) {
       return
     }
     navigating = null
@@ -82,6 +83,32 @@ function trackFront(state: AppState, prev?: AppState): void {
     page: isBrowser(front.tab),
     timer: setTimeout(commitVisit, SETTLE_MS)
   }
+}
+
+function navigate(visit: TabVisit, page: boolean, executionHostId?: ExecutionHostId): void {
+  navigating = { visit, page, until: Date.now() + NAVIGATION_TIMEOUT_MS }
+  void openProjectTab(visit.worktreeId, visit.tabId, executionHostId)
+}
+
+/** Where the user is right now, for a key that may be pressed again at once: the tab in front counts as
+ *  seen without the settle wait, and a tab still on its way (its worktree is waking) counts as in front. */
+export function currentVisit(state: AppState): { tabId: string | null; page: boolean } {
+  commitVisit()
+  if (
+    navigating &&
+    Date.now() < navigating.until &&
+    navigating.visit.worktreeId === state.activeWorktreeId
+  ) {
+    return { tabId: navigating.visit.tabId, page: navigating.page }
+  }
+  return { tabId: frontTab(state)?.tab.id ?? null, page: state.activeTabType === 'browser' }
+}
+
+/** Opens a tab the user asked for; it is seen from now on, whatever Orca shows on the way. */
+export function visitTab(visit: TabVisit, page: boolean, executionHostId?: ExecutionHostId): void {
+  const line = page ? pages : terminals
+  line.visit(visit)
+  navigate(visit, page, executionHostId)
 }
 
 function stepPage(state: AppState, direction: VisitDirection): void {
@@ -123,8 +150,7 @@ export function stepProjectViewHistory(direction: VisitDirection): boolean {
   )
   customLog('project-view', 'history', { direction, layer: 'terminal', tabId: target?.tabId })
   if (target) {
-    navigating = { tabId: target.tabId, until: Date.now() + NAVIGATION_TIMEOUT_MS }
-    void openProjectTab(target.worktreeId, target.tabId)
+    navigate(target, false)
   }
   return true
 }

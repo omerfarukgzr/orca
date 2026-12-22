@@ -3,7 +3,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store/index'
 import type { WorktreeGroupBy } from '../../shared/sidebar-list/row-types'
 import { installProjectViewLayerKeeper } from './layer-keeper'
-import { installProjectViewHotkey } from './project-view-actions'
+import { installProjectViewHotkey } from './layer-swap'
 import { foldProjectRows, isProjectViewEnabled, layerTabItems } from './project-view-model'
 import { installProjectViewVisits } from './visit-navigation'
 

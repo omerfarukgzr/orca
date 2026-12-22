@@ -17,23 +17,27 @@ const tab = (id: string, contentType: Tab['contentType'], lastFocusedAt: number)
 })
 
 describe('resolveSwapTarget', () => {
-  const tabs = [tab('t1', 'terminal', 5), tab('t2', 'terminal', 9), tab('b', 'browser', 1)]
+  const at = (item: Tab) => ({ worktreeId: 'w', tab: item })
+  const open = [tab('t1', 'terminal', 5), tab('t2', 'terminal', 9), tab('b', 'browser', 1)].map(at)
+  const recent = { pages: [], terminals: [] }
 
   it('goes from a terminal to the browser and back to the last-focused terminal', () => {
-    expect(resolveSwapTarget({ tabs, frontIsBrowser: false })).toEqual({
+    expect(resolveSwapTarget({ open, recent, frontIsBrowser: false })).toEqual({
       kind: 'activate',
+      worktreeId: 'w',
       tabId: 'b'
     })
-    expect(resolveSwapTarget({ tabs, frontIsBrowser: true })).toEqual({
+    expect(resolveSwapTarget({ open, recent, frontIsBrowser: true })).toEqual({
       kind: 'activate',
+      worktreeId: 'w',
       tabId: 't2'
     })
   })
 
   it('asks for a browser when the project has none', () => {
-    expect(resolveSwapTarget({ tabs: [tab('t1', 'terminal', 1)], frontIsBrowser: false })).toEqual({
-      kind: 'create-browser'
-    })
+    expect(
+      resolveSwapTarget({ open: [at(tab('t1', 'terminal', 1))], recent, frontIsBrowser: false })
+    ).toEqual({ kind: 'create-browser' })
   })
 })
 

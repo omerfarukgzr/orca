@@ -118,29 +118,48 @@ export function handoffTree(
 }
 
 export type SwapTarget =
-  | { kind: 'activate'; tabId: string }
+  | { kind: 'activate'; worktreeId: string; tabId: string }
   | { kind: 'create-browser' }
   | { kind: 'none' }
 
-const newest = (tabs: Tab[]): Tab | undefined =>
-  tabs.reduce<Tab | undefined>(
-    (best, tab) => (!best || (tab.lastFocusedAt ?? 0) > (best.lastFocusedAt ?? 0) ? tab : best),
-    undefined
-  )
+type OpenTab = { worktreeId: string; tab: Tab }
+
+/** The tab the user saw last. Orca also stamps `lastFocusedAt` on tabs that never came on screen, so it
+ *  only decides while none of these was seen in this run. */
+function lastSeen(open: readonly OpenTab[], recent: readonly string[]): OpenTab | undefined {
+  const byId = new Map(open.map((entry) => [entry.tab.id, entry]))
+  const seen = recent.findLast((id) => byId.has(id))
+  return seen !== undefined
+    ? byId.get(seen)
+    : open.reduce<OpenTab | undefined>(
+        (best, entry) =>
+          !best || (entry.tab.lastFocusedAt ?? 0) > (best.tab.lastFocusedAt ?? 0) ? entry : best,
+        undefined
+      )
+}
 
 /** ⌥Tab: browser layer → last terminal, terminal layer → last page (a new one when there is none). */
 export function resolveSwapTarget(args: {
-  tabs: readonly Tab[] | undefined
+  /** Every open tab of the project. */
+  open: readonly OpenTab[]
+  recent: { pages: readonly string[]; terminals: readonly string[] }
   /** Orca's activeTabType; a group's activeTabId can point at a browser that is not on screen. */
   frontIsBrowser: boolean
 }): SwapTarget {
-  const tabs = args.tabs ?? []
-  if (args.frontIsBrowser) {
-    const terminal = newest(tabs.filter(isTerminalLike))
-    return terminal ? { kind: 'activate', tabId: terminal.id } : { kind: 'none' }
+  const { open, recent, frontIsBrowser } = args
+  const target = frontIsBrowser
+    ? lastSeen(
+        open.filter(({ tab }) => isTerminalLike(tab)),
+        recent.terminals
+      )
+    : lastSeen(
+        open.filter(({ tab }) => isBrowser(tab)),
+        recent.pages
+      )
+  if (target) {
+    return { kind: 'activate', worktreeId: target.worktreeId, tabId: target.tab.id }
   }
-  const browser = newest(tabs.filter((t) => t.contentType === 'browser'))
-  return browser ? { kind: 'activate', tabId: browser.id } : { kind: 'create-browser' }
+  return { kind: frontIsBrowser ? 'none' : 'create-browser' }
 }
 
 export function isSwapChord(e: {
