@@ -1,19 +1,63 @@
-/* The lit project takes the thin outline of Orca's classic selected card
-   (main.css, [data-worktree-family-segment='primary']); inset so the rows do not shift. */
-[data-pv-card] > [data-worktree-family-segment='primary'][data-worktree-card-v2] {
-  box-shadow: inset 0 0 0 1px
-    var(
-      --worktree-sidebar-active-border,
-      color-mix(in srgb, var(--worktree-sidebar-border) 40%, transparent)
-    );
+/* The active project is one surface: its header and its rows, no box or outline inside. The header and the
+   card are separate virtual rows, so each paints its half. */
+[data-pv-head],
+[data-pv-card] {
+  --pv-surface: color-mix(in srgb, var(--worktree-sidebar-foreground) 9%, var(--worktree-sidebar));
+  margin: 0 6px;
 }
 
-.dark [data-pv-card] > [data-worktree-family-segment='primary'][data-worktree-card-v2] {
-  box-shadow: inset 0 0 0 1px
-    var(
-      --worktree-sidebar-active-border,
-      color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, var(--worktree-sidebar-border))
-    );
+/* Orca sets the header's indent inline for a full-width row; part of it is the surface's margin now. */
+[data-pv-head] [data-repo-header-id] {
+  margin-left: -2px;
+  width: calc(100% + 2px);
+}
+
+[data-pv-head='open'],
+[data-pv-head='alone'] {
+  background: var(--pv-surface);
+  border-radius: 10px 10px 0 0;
+}
+
+[data-pv-head='alone'] {
+  border-radius: 10px;
+}
+
+[data-pv-card] {
+  margin-bottom: 6px;
+  padding: 0 5px 5px;
+}
+
+/* The shadow covers the seam a fractional row height leaves under the header. */
+[data-pv-card][data-pv-active] {
+  overflow: hidden;
+  background: var(--pv-surface);
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 -4px 0 var(--pv-surface);
+}
+
+/* Pages under terminals: a gap, and in the active project a darker foot of the same surface. */
+[data-pv-pages='below'] {
+  margin-top: 10px;
+}
+
+[data-pv-active] [data-pv-pages='below'] {
+  margin: 5px -5px -5px;
+  padding: 5px;
+  background: color-mix(in srgb, #000 6%, transparent);
+}
+
+.dark [data-pv-active] [data-pv-pages='below'] {
+  background: color-mix(in srgb, #000 20%, transparent);
+}
+
+[data-pv-single] [data-pv-row='front']:only-child {
+  background: transparent;
+}
+
+/* Orca's tight line box cuts the tails of ş, ç and ğ. */
+[data-pv-card] [role='treeitem'] .truncate,
+[data-pv-card] [role='treeitem'].truncate {
+  line-height: 1.4;
 }
 
 /* An orchestration worker (a handoff started with worker-start) gets Orca's nested-card lineage chrome; the project

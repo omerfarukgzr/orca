@@ -86,7 +86,6 @@
     "../src/custom/project-view/ProjectNewTabMenu.tsx",
     "../src/custom/project-view/ProjectPages.tsx",
     "../src/custom/project-view/ProjectRowShell.tsx",
-    "../src/custom/project-view/ProjectSeparator.tsx",
     "../src/custom/project-view/ProjectViewCard.tsx",
     "../src/custom/project-view/agent-row-tab-label.ts",
     "../src/custom/project-view/agent-worktree-visibility.ts",

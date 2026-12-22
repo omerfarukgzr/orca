@@ -56,62 +56,49 @@ export function renderProjectCardRow(
   )
 }
 
-/** The project's worktrees share one headerless list. The card sits a step in (ml-3) so its rows read as
- * the project header's children. */
+/** The project's worktrees share one headerless list. The active project's card carries on the header's
+ * surface (project-view-region.css). */
 function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
   useProjectRowSizeVars()
   const ids = useAppStore(useShallow((s) => projectWorktreeIds(s, repoId)))
   const active = useAppStore((s) => s.activeWorktreeId !== null && ids.includes(s.activeWorktreeId))
-  const hasTabs = useAppStore((s) => hasTab(s, ids, isListed))
-  if (!hasTabs) {
+  const tabCount = useAppStore((s) => countTabs(s, ids))
+  if (tabCount === 0) {
     return null
   }
   return (
     <div
-      className="mb-1 ml-3 mr-1 mt-px flex flex-col gap-px py-0.5 pl-1"
       role="tree"
       data-pv-card=""
+      data-pv-active={active ? '' : undefined}
+      // With one row the surface already says which one is front.
+      data-pv-single={tabCount === 1 ? '' : undefined}
     >
-      <Region ids={ids} active={active} />
+      <Region ids={ids} />
     </div>
   )
 }
 
 const isListed = (tab: Tab): boolean => isTerminalLike(tab) || isBrowser(tab)
 
-/** The project's rows, terminals above pages; the active project is lit with Orca's active-worktree surface. */
-function Region({ ids, active }: { ids: readonly string[]; active: boolean }): React.JSX.Element {
+const countTabs = (state: AppState, ids: readonly string[]): number =>
+  ids.reduce((sum, id) => sum + (state.unifiedTabsByWorktree[id] ?? []).filter(isListed).length, 0)
+
+/** The project's rows, terminals above pages. */
+function Region({ ids }: { ids: readonly string[] }): React.JSX.Element {
   const hasTerminals = useAppStore((s) => hasTab(s, ids, isTerminalLike))
   const hasPages = useAppStore((s) => hasTab(s, ids, isBrowser))
   return (
-    <div
-      className="-ml-1 flex flex-col gap-px rounded-[10px] p-1"
-      {...(active ? ORCA_ACTIVE_ROW : null)}
-    >
+    <div className="flex flex-col gap-px">
       <RegionTerminals ids={ids} />
       {hasPages ? (
-        <div className="flex flex-col gap-px">
-          {hasTerminals ? <PagesDivider /> : null}
+        <div className="flex flex-col gap-px" data-pv-pages={hasTerminals ? 'below' : ''}>
           {ids.map((id) => (
             <WorktreePages key={id} worktreeId={id} />
           ))}
         </div>
       ) : null}
     </div>
-  )
-}
-
-/** Terminals above, pages below: a dashed rule between them. */
-function PagesDivider(): React.JSX.Element {
-  return (
-    <div
-      className="mx-1.5 my-1.5 h-px"
-      role="separator"
-      style={{
-        backgroundImage:
-          'repeating-linear-gradient(to right, color-mix(in srgb, var(--foreground) 28%, transparent) 0 4px, transparent 4px 7px)'
-      }}
-    />
   )
 }
 
@@ -211,13 +198,6 @@ function AgentRow({
       />
     </RowShell>
   )
-}
-
-/** Orca's active worktree row surface (main.css): the lit group box. */
-const ORCA_ACTIVE_ROW = {
-  'data-worktree-family-segment': 'primary',
-  'data-worktree-family-closed': '',
-  'data-worktree-card-v2': ''
 }
 
 function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.JSX.Element {

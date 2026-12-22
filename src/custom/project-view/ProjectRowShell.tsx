@@ -3,9 +3,9 @@ import { X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { HANDOFF_ROW } from './HandoffBranch'
 
-/** The front row sits on the lit group box, so it takes a stronger wash of the sidebar foreground and bold text. */
+/** The front row sits on the active project's surface, so it takes a stronger wash and bold text. */
 const FRONT_ROW =
-  'bg-worktree-sidebar-foreground/17 [&_.worktree-agent-row-hover:hover]:bg-transparent [&_.compact-agent-row_.truncate>span:first-child]:font-semibold [&_.compact-agent-row_.truncate>span:first-child]:text-foreground'
+  'bg-worktree-sidebar-foreground/13 [&_.worktree-agent-row-hover:hover]:bg-transparent [&_.compact-agent-row_.truncate>span:first-child]:font-semibold [&_.compact-agent-row_.truncate>span:first-child]:text-foreground'
 
 /** Terminal and page icons share one 13px box so their labels line up. */
 export const ICON_BOX = 'inline-flex size-[13px] shrink-0 items-center justify-center'
@@ -36,14 +36,16 @@ export function RowShell({
       className={cn(
         'group/pv-row relative min-w-0 rounded-[6px] [&_.compact-agent-row]:text-[length:var(--pv-row-text,13px)] [&_.compact-agent-row]:rounded-[6px] [&_.compact-agent-row]:px-1.5 [&_.compact-agent-row>.min-w-6]:hidden [&>:first-child]:group-hover/pv-row:pr-7',
         front && FRONT_ROW,
+        unread && !front && '[&>:first-child]:pr-[22px]',
         handoff && HANDOFF_ROW
       )}
+      data-pv-row={front ? 'front' : ''}
     >
       {children}
       {unread && !front ? (
         <span
           aria-label="Okunmamış bildirim"
-          className="pointer-events-none absolute right-[4px] top-[4px] size-[6px] rounded-full bg-[#ff5a4f] ring-1 ring-worktree-sidebar"
+          className="pointer-events-none absolute right-2 top-1/2 -mt-[3px] size-[6px] rounded-full bg-[#ff5a4f] group-hover/pv-row:hidden"
         />
       ) : null}
       <button

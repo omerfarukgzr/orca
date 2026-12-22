@@ -23,7 +23,7 @@ import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
 import { isProjectViewEnabled, isTerminalLike } from './project-view-model'
 import { projectWorktreeIds } from './project-groups'
-import { ProjectSeparator } from './ProjectSeparator'
+import { useProjectFolded } from './project-view-rows'
 
 /** The project header stands for its main checkout, as Orca's own row for it would. */
 export function selectMainWorktree(state: AppState, repoId: string): Worktree | null {
@@ -46,9 +46,11 @@ export function ProjectHeaderTooltip({
 }: { repo: Repo | undefined } & React.ComponentProps<
   typeof ProjectHeaderHostTooltip
 >): React.JSX.Element {
+  const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
   return (
     <>
-      <ProjectSeparator />
+      {/* Room between projects, in the header rows that carry Orca's inter-group spacer (`pt-1`). */}
+      {enabled ? <div aria-hidden className="hidden h-[5px] [.pt-1>&]:block" /> : null}
       <ProjectHeaderShell repo={repo}>
         <ProjectHeaderHostTooltip {...tooltip} />
       </ProjectHeaderShell>
@@ -98,9 +100,16 @@ function MainWorktreeHeader({
   children: React.ReactNode
 }): React.JSX.Element {
   const sleeping = useIsSleepingWorktree(worktree.id)
+  const active = useAppStore(
+    (s) => s.activeWorktreeId !== null && projectWorktreeIds(s, repoId).includes(s.activeWorktreeId)
+  )
+  const empty = useAppStore((s) => projectIsEmpty(s, repoId))
+  const folded = useProjectFolded(repoId)
   return (
     <div
       data-worktree-sleeping-dim={sleeping ? '' : undefined}
+      // The active project's surface: closed at the bottom when no card carries it on.
+      data-pv-head={active ? (folded || empty ? 'alone' : 'open') : ''}
       // An empty project has nothing to fold; a click opens it the way Orca opens a workspace row.
       onClickCapture={(event) => {
         if (

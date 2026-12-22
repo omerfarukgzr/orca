@@ -38,12 +38,11 @@ export function useProjectRowSizeVars(): void {
 }
 
 /** Roomy rows (design 1.e): project headers and agent rows grow with the stepper (32px / 30px at 13px),
- * rows sit 3px apart and projects 8px apart, without touching Orca's own components. Agent rows show the
+ * rows sit 3px apart, without touching Orca's own components. Agent rows show the
  * title alone; Orca's " - <last activity>" tail stays in the hover title. Followed handoffs
  * hang off the tab that opened them by a ├ / └ branch. */
 const HEADER_CSS = `[data-repo-header-id]{height:calc(var(--pv-row-text,13px) * 2.5)}
 [data-repo-header-id] .truncate.leading-4{font-size:var(--pv-row-text,13px)}
-[data-pv-card]{margin-bottom:8px}
 [data-pv-card] .gap-px{gap:3px}
 [data-pv-card] .compact-agent-row{height:var(--pv-row-h,30px)}
 [data-pv-card] .compact-agent-row .truncate>span+span{display:none}
