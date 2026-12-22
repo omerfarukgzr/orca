@@ -6,7 +6,8 @@ import { rowFacts } from '../host-menu/row-facts'
 import { useMenuSources } from '../host-menu/use-row-facts'
 import { isProjectViewEnabled } from './project-view-model'
 import { useProjectFolded } from './project-view-rows'
-import { ProjectHeaderMarks, projectGroupIds } from './ProjectHeaderShell'
+import { projectWorktreeIds } from './project-groups'
+import { ProjectHeaderMarks } from './ProjectHeaderShell'
 
 /** SectionHeader hook: Orca's own repo indicator, then the unread dot a folded project carries. */
 export function ProjectHeaderIndicators({
@@ -30,8 +31,7 @@ function FoldedProjectUnread({ repoId }: { repoId: string }): React.JSX.Element 
   const folded = useProjectFolded(repoId)
   useMenuSources()
   const unread = useAppStore((s) => {
-    const { loose, pinned } = projectGroupIds(s, repoId)
-    const ids = [...loose, ...pinned]
+    const ids = projectWorktreeIds(s, repoId)
     const worktrees = s.worktreesByRepo[repoId] ?? []
     return (
       worktrees.some((w) => ids.includes(w.id) && w.isUnread) ||

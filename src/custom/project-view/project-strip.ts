@@ -10,14 +10,14 @@ import type { BrowserWorkspace } from '../../shared/browser/workspaces/browser-w
 import type { TerminalTab } from '../../shared/workspace-layout/terminal-tab-types'
 import { getRepoIdFromWorktreeId } from '../../shared/worktree/id'
 import { isProjectViewEnabled, isTerminalLike, orderedTabs } from './project-view-model'
-import { projectGroupIds } from './project-groups'
+import { projectWorktreeIds } from './project-groups'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
 
 const NO_PEERS: string[] = []
 /** A tab another worktree of the project lends this strip, with where it lives. */
 const lentTabOwner = new WeakMap<TabBarItem, { worktreeId: string; groupId: string }>()
 
-/** The project's loose worktrees in sidebar order, when this strip is a loose worktree's first one. */
+/** The project's worktrees in sidebar order, when this strip is its worktree's first one. */
 function stripPeers(state: AppState, worktreeId: string, groupId: string): string[] {
   if (!isProjectViewEnabled(state.settings)) {
     return NO_PEERS
@@ -27,8 +27,8 @@ function stripPeers(state: AppState, worktreeId: string, groupId: string): strin
   ) {
     return NO_PEERS
   }
-  const { loose } = projectGroupIds(state, getRepoIdFromWorktreeId(worktreeId))
-  return loose.length > 1 && loose.includes(worktreeId) ? loose : NO_PEERS
+  const project = projectWorktreeIds(state, getRepoIdFromWorktreeId(worktreeId))
+  return project.length > 1 && project.includes(worktreeId) ? project : NO_PEERS
 }
 
 type LentSource = Pick<
@@ -109,8 +109,8 @@ function toItem(
   return [{ type: 'terminal', id: tab.entityId, unifiedTabId: tab.id, isPinned, data }]
 }
 
-/** Tab strip hook: in the project view a loose worktree's strip carries the tabs of the project's
- *  other loose worktrees too, in sidebar order, on the same terminal/page layer. */
+/** Tab strip hook: in the project view a worktree's strip carries the tabs of the project's
+ *  other worktrees too, in sidebar order, on the same terminal/page layer. */
 export function useProjectStripItems(
   ownItems: TabBarItem[],
   worktreeId: string,

@@ -1,7 +1,10 @@
 import { installAgentWorktreeVisibility } from './agent-worktree-visibility'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store/index'
-import type { WorktreeGroupBy } from '../../shared/sidebar-list/row-types'
+import type {
+  PinnedWorktreeDisplayPolicy,
+  WorktreeGroupBy
+} from '../../shared/sidebar-list/row-types'
 import { installProjectViewLayerKeeper } from './layer-keeper'
 import { installProjectViewHotkey } from './layer-swap'
 import { foldProjectRows, isProjectViewEnabled, layerTabItems } from './project-view-model'
@@ -39,6 +42,15 @@ export function useProjectViewGroupBy(groupBy: WorktreeGroupBy): WorktreeGroupBy
   return enabled ? 'repo' : groupBy
 }
 
+/** WorktreeList hook: a worktree pinned in Orca stays in its project, so a project whose worktrees are all
+ * pinned still has a card. */
+export function useProjectViewPinnedPolicy(
+  policy: PinnedWorktreeDisplayPolicy
+): PinnedWorktreeDisplayPolicy {
+  const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
+  return enabled ? 'duplicate-in-groups' : policy
+}
+
 /** WorktreeList hook: Orca's rows, each project's workspaces folded into its card row. */
 export function useProjectViewRows<R extends { type: string }>(rows: R[]): R[] {
   const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
@@ -57,8 +69,12 @@ export function useProjectViewLayerItems<T extends { type: string }>(
   )
 }
 
-/** WorktreeList's two hooks, under one import. */
-export const projectView = { useGroupBy: useProjectViewGroupBy, useRows: useProjectViewRows }
+/** WorktreeList's hooks, under one import. */
+export const projectView = {
+  useGroupBy: useProjectViewGroupBy,
+  usePinnedPolicy: useProjectViewPinnedPolicy,
+  useRows: useProjectViewRows
+}
 
 installProjectViewHotkey()
 installProjectViewLayerKeeper()

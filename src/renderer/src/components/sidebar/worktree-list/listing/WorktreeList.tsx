@@ -147,7 +147,7 @@ const WorktreeList = React.memo(function WorktreeList({
   const { prCache, hostedReviewCache } = useAppStore(
     useShallow((s) => selectWorktreeListReviewCacheInputs(s, groupBy, cardProps))
   )
-  const pinnedDisplayPolicy = getPinnedWorktreeDisplayPolicy(settings)
+  const pinnedDisplayPolicy = projectView.usePinnedPolicy(getPinnedWorktreeDisplayPolicy(settings)) // CUSTOM-HOOK: project-view
   const defaultHostId = getSettingsFocusedExecutionHostId(settings)
   const projectHostSetupProjection = useProjectHostSetupProjection()
   const groupingSettings = getProjectGroupingSettings(settings)

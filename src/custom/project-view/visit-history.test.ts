@@ -72,7 +72,7 @@ describe('closeSuccessor', () => {
       closeSuccessor({
         closed,
         group: group(['p1', 'p2', 't'], ['p2', 't', 'p1']),
-        scopes: [['main']],
+        worktreeIds: ['main'],
         tabsByWorktree: { main: tabs },
         recent: none
       })
@@ -82,7 +82,7 @@ describe('closeSuccessor', () => {
   it('goes to the other layer only when the project has none left in this one', () => {
     const closed = tab('p1', 'browser')
     const main = [closed, tab('t', 'terminal')]
-    const base = { closed, group: undefined, scopes: [['main', 'side']], recent: none }
+    const base = { closed, group: undefined, worktreeIds: ['main', 'side'], recent: none }
     expect(
       closeSuccessor({
         ...base,
@@ -98,7 +98,7 @@ describe('closeSuccessor', () => {
       closeSuccessor({
         closed,
         group: undefined,
-        scopes: [['main', 'side']],
+        worktreeIds: ['main', 'side'],
         tabsByWorktree: { main: [tab('a', 'terminal', 'main', 9), tab('b', 'terminal')] },
         recent: { pages: [], terminals: ['a', 'b', 's'] }
       })
@@ -111,7 +111,7 @@ describe('closeSuccessor', () => {
       closeSuccessor({
         closed,
         group: undefined,
-        scopes: [['main']],
+        worktreeIds: ['main'],
         tabsByWorktree: { main: [closed] },
         recent: none
       })

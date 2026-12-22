@@ -5,7 +5,7 @@ import type { Tab, TabGroup } from '../../shared/workspace-layout/tab-groups/tab
 import { getRepoIdFromWorktreeId } from '../../shared/worktree/id'
 import { customLog } from '../event-log/custom-log'
 import { closeSuccessor, setCloseSuccessorPicker } from './close-successor'
-import { projectGroupIds } from './project-groups'
+import { projectWorktreeIds } from './project-groups'
 import { openProjectTab } from './project-view-actions'
 import { isBrowser, isProjectViewEnabled } from './project-view-model'
 import type { TabVisit } from './visit-history'
@@ -18,19 +18,15 @@ const isListed = (state: AppState, worktreeId: string): boolean =>
     (w) => w.id === worktreeId
   )
 
-/** The closed tab's own strip first (the loose worktrees share one), then the rest of the project. */
 function successorOf(
   state: AppState,
   hit: Pick<ClosedFront, 'worktreeId' | 'closed' | 'group'>
 ): TabVisit | null {
-  const { loose, pinned } = projectGroupIds(state, getRepoIdFromWorktreeId(hit.worktreeId))
-  const own = pinned.includes(hit.worktreeId)
-    ? [hit.worktreeId]
-    : [...new Set([hit.worktreeId, ...loose])]
+  const project = projectWorktreeIds(state, getRepoIdFromWorktreeId(hit.worktreeId))
   return closeSuccessor({
     closed: hit.closed,
     group: hit.group,
-    scopes: [own, [...loose, ...pinned]],
+    worktreeIds: [...new Set([hit.worktreeId, ...project])],
     tabsByWorktree: state.unifiedTabsByWorktree,
     recent: recentVisits()
   })

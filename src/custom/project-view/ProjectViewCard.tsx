@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React from 'react'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { SquareTerminal } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
@@ -21,7 +21,8 @@ import { ICON_BOX, ROW_CLASS, RowShell } from './ProjectRowShell'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
 import { useAgentRowWithTabLabel } from './agent-row-tab-label'
 import { projectCardRepoId } from './project-view-rows'
-import { PinnedWorktreeHeader, WorktreeRows, projectGroupIds } from './ProjectHeaderShell'
+import { WorktreeRows } from './ProjectHeaderShell'
+import { projectWorktreeIds } from './project-groups'
 
 export { ProjectHeaderIndicators } from './ProjectHeaderIndicators'
 
@@ -55,17 +56,14 @@ export function renderProjectCardRow(
   )
 }
 
-/** Loose worktrees share one headerless list; each worktree pinned with Orca's Sabitle gets its own.
- * The card sits a step in (ml-3) so its rows read as the project header's children. */
+/** The project's worktrees share one headerless list. The card sits a step in (ml-3) so its rows read as
+ * the project header's children. */
 function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
   useProjectRowSizeVars()
-  const loose = useAppStore(useShallow((s) => projectGroupIds(s, repoId).loose))
-  const pinned = useAppStore(useShallow((s) => projectGroupIds(s, repoId).pinned))
-  const looseActive = useAppStore(
-    (s) => s.activeWorktreeId !== null && loose.includes(s.activeWorktreeId)
-  )
-  const looseHasTabs = useAppStore((s) => hasTab(s, loose, isListed))
-  if (!looseHasTabs && pinned.length === 0) {
+  const ids = useAppStore(useShallow((s) => projectWorktreeIds(s, repoId)))
+  const active = useAppStore((s) => s.activeWorktreeId !== null && ids.includes(s.activeWorktreeId))
+  const hasTabs = useAppStore((s) => hasTab(s, ids, isListed))
+  if (!hasTabs) {
     return null
   }
   return (
@@ -74,73 +72,31 @@ function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
       role="tree"
       data-pv-card=""
     >
-      {looseHasTabs ? <Region ids={loose} active={looseActive} /> : null}
-      {pinned.map((id) => (
-        <PinnedRegion key={id} worktreeId={id} looseActive={looseActive} />
-      ))}
+      <Region ids={ids} active={active} />
     </div>
   )
 }
 
 const isListed = (tab: Tab): boolean => isTerminalLike(tab) || isBrowser(tab)
 
-function PinnedRegion({
-  worktreeId,
-  looseActive
-}: {
-  worktreeId: string
-  looseActive: boolean
-}): React.JSX.Element {
-  const active = useAppStore((s) => s.activeWorktreeId === worktreeId)
-  const ids = useMemo(() => [worktreeId], [worktreeId])
-  return (
-    <Region
-      ids={ids}
-      active={active}
-      // The rule between groups sits outside any lit box, so it shows only when neither side is lit.
-      className={cn(
-        'mt-1.5',
-        !active && !looseActive && 'rounded-none border-t border-worktree-sidebar-border'
-      )}
-      header={<PinnedWorktreeHeader worktreeId={worktreeId} />}
-      indent
-    />
-  )
-}
-
-/** A worktree group: the active one is lit with Orca's active-worktree surface, rows above pages. */
-function Region({
-  ids,
-  active,
-  header,
-  indent = false,
-  className
-}: {
-  ids: readonly string[]
-  active: boolean
-  header?: React.ReactNode
-  indent?: boolean
-  className?: string
-}): React.JSX.Element {
+/** The project's rows, terminals above pages; the active project is lit with Orca's active-worktree surface. */
+function Region({ ids, active }: { ids: readonly string[]; active: boolean }): React.JSX.Element {
   const hasTerminals = useAppStore((s) => hasTab(s, ids, isTerminalLike))
   const hasPages = useAppStore((s) => hasTab(s, ids, isBrowser))
   return (
     <div
-      className={cn('-ml-1 flex flex-col gap-px rounded-[10px] p-1', className)}
+      className="-ml-1 flex flex-col gap-px rounded-[10px] p-1"
       {...(active ? ORCA_ACTIVE_ROW : null)}
     >
-      {header}
-      <div className={cn('flex flex-col gap-px', indent && 'pl-3.5')}>
-        <RegionTerminals ids={ids} />
-        {hasPages ? (
-          <div className="flex flex-col gap-px">
-            {hasTerminals ? <PagesDivider /> : null}
-            {ids.map((id) => (
-              <WorktreePages key={id} worktreeId={id} />
-            ))}
-          </div>
-        ) : null}
-      </div>
+      <RegionTerminals ids={ids} />
+      {hasPages ? (
+        <div className="flex flex-col gap-px">
+          {hasTerminals ? <PagesDivider /> : null}
+          {ids.map((id) => (
+            <WorktreePages key={id} worktreeId={id} />
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }

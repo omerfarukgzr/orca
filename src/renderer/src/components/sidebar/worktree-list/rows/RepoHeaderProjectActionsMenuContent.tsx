@@ -36,7 +36,6 @@ import {
 import { setProjectHidden } from '../../hidden-projects/set-project-hidden'
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
 import type { RepoHeaderProjectActions } from './repo-header-project-actions'
-import { ProjectWorktreesMenuSub } from '../../../../../../custom/project-view/ProjectWorktreesMenu' // CUSTOM-HOOK: project-view
 import {
   RepoHeaderWindowMenuItems,
   type ResolvedProjectWindowEntry
@@ -112,7 +111,6 @@ export function RepoHeaderProjectActionsMenuContent({
           {getWorktreeVisibilityMenuLabel(repo, actions.getWorktreeVisibilityDefaults(repo), t)}
         </DropdownMenuItem>
       ) : null}
-      <ProjectWorktreesMenuSub repo={repo} /* CUSTOM-HOOK: project-view */ />
       <DropdownMenuItem onSelect={() => actions.onCreateGroupFromRepo(repo)}>
         {/* Not FolderPlus: that now means "Add project" in the sidebar header above. */}
         <FolderTree className="size-3.5" />

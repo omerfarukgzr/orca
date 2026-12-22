@@ -6,7 +6,7 @@ import type { ExecutionHostId } from '../../shared/execution-host/execution-host
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import { getRepoIdFromWorktreeId } from '../../shared/worktree/id'
 import { customLog } from '../event-log/custom-log'
-import { projectGroupIds } from './project-groups'
+import { projectWorktreeIds } from './project-groups'
 import { isProjectViewEnabled, resolveSwapTarget } from './project-view-model'
 import { currentVisit, recentVisits, visitTab } from './visit-navigation'
 
@@ -24,8 +24,8 @@ function projectTabs(
   frontId: string,
   frontHost: ExecutionHostId | null
 ): { worktreeId: string; tab: Tab }[] {
-  const { loose, pinned } = projectGroupIds(state, getRepoIdFromWorktreeId(frontId))
-  return [...new Set([frontId, ...loose, ...pinned])].flatMap((worktreeId) => {
+  const project = projectWorktreeIds(state, getRepoIdFromWorktreeId(frontId))
+  return [...new Set([frontId, ...project])].flatMap((worktreeId) => {
     const shared = isOnTwoHosts(state, worktreeId)
     const worktreeHost = shared ? null : getResolvedExecutionHostIdForWorktree(state, worktreeId)
     return (state.unifiedTabsByWorktree[worktreeId] ?? [])

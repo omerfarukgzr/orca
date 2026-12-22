@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AppState } from '@/store/types'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
-import { projectGroupIds } from './project-groups'
+import { projectWorktreeIds } from './project-groups'
 import { handoffTree } from './project-view-model'
 
 const tab = (id: string, worktreeId: string): Tab => ({
@@ -32,12 +32,20 @@ const state = {
   }
 } as unknown as Pick<AppState, 'worktreesByRepo' | 'unifiedTabsByWorktree'>
 
-describe('projectGroupIds', () => {
+describe('projectWorktreeIds', () => {
   it('lists a worktree Orca hides once a tab is open in it, after the listed ones', () => {
-    expect(projectGroupIds(state, 'r')).toEqual({
-      loose: [MAIN, SCRATCH],
-      pinned: []
-    })
+    expect(projectWorktreeIds(state, 'r')).toEqual([MAIN, SCRATCH])
+  })
+
+  it('keeps a worktree pinned in Orca in the project’s one list', () => {
+    const rows = [
+      { id: 'r::/pinned', isMainWorktree: false, isArchived: false, isPinned: true },
+      { id: 'r::/side', isMainWorktree: false, isArchived: false, isPinned: false },
+      ...state.worktreesByRepo.r
+    ]
+    expect(
+      projectWorktreeIds({ ...state, worktreesByRepo: { r: rows } } as typeof state, 'r')
+    ).toEqual([MAIN, 'r::/pinned', 'r::/side', SCRATCH])
   })
 
   it('leaves out a hidden worktree with no tabs and an archived one', () => {
@@ -64,7 +72,7 @@ describe('projectGroupIds', () => {
         'r::/y': []
       }
     } as unknown as Pick<AppState, 'worktreesByRepo' | 'unifiedTabsByWorktree'>
-    expect(projectGroupIds(empty, 'r').loose).toEqual([MAIN])
+    expect(projectWorktreeIds(empty, 'r')).toEqual([MAIN])
   })
 })
 
