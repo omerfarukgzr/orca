@@ -140,6 +140,7 @@
     "build:process-footprint-macos": "node config/scripts/native-build/macos/build-process-footprint-macos.mjs",
     "build:socket-owner-macos": "node config/scripts/native-build/macos/build-socket-owner-macos.mjs",
     "build:notification-status-macos": "node config/scripts/native-build/macos/build-notification-status-macos.mjs",
+    "build:remote-mic-macos": "node config/scripts/native-build/macos/build-remote-mic-macos.mjs",
     "build:menu-bar-macos": "node config/scripts/native-build/macos/build-menu-bar-macos.mjs",
     "build:worktree-cow-clone": "node config/scripts/native-build/build-worktree-cow-clone.mjs",
     "build:native": "node config/scripts/native-build/composition/build-native-for-platform.mjs",

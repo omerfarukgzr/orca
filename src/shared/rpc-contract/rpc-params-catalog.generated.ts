@@ -1045,6 +1045,7 @@ import {
   HostedReviewDetectProvider,
   HostedReviewForBranch
 } from './source-control/hosted-review-params'
+import { RemoteMicChunk, RemoteMicHandle, RemoteMicStart } from './speech/remote-mic-params'
 import {
   DictationChunk,
   DictationHandle,
@@ -2413,6 +2414,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'projectHostSetup.update': ProjectHostSetupUpdate,
   'reference.find': ReferenceFind,
   'reference.list': ReferenceList,
+  'remoteMic.cancel': RemoteMicHandle,
+  'remoteMic.chunk': RemoteMicChunk,
+  'remoteMic.finish': RemoteMicHandle,
+  'remoteMic.start': RemoteMicStart,
   'repo.add': RepoPath,
   'repo.addRemote': RepoAddRemote,
   'repo.baseRefDefault': RepoSelector,

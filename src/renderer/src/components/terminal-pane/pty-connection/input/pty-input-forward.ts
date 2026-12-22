@@ -1,3 +1,4 @@
+import { takeRemoteMicInput } from '../../../../../../custom/remote-mic/remote-mic' // CUSTOM-HOOK: remote-mic
 import { subscribeToTerminalInputData } from '../../input/terminal-user-input-signal'
 import { rescalePixelMouseReport } from '../../emulation/terminal-capability-replies'
 import { isPassiveTerminalInputReport } from '../../input/terminal-passive-input-report'
@@ -22,6 +23,8 @@ import { recordAdmittedTerminalUserInput } from '@/diagnostics/telemetry/telemet
 import { noteTerminalWebglAtlasTyping } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-atlas-rebuild-interaction'
 
 export function installPtyInputForward(session: ConnectPanePtySession): void {
+  // CUSTOM-HOOK: remote-mic — a key it took and gives back skips the check above.
+  const forwardTaken = (data: string): void => void session.transport.sendInput(data, 'driving')
   session.forwardPtyInput = (data: string, wasUserInput = false): void => {
     if (wasUserInput) {
       noteTerminalWebglAtlasTyping()
@@ -72,6 +75,14 @@ export function installPtyInputForward(session: ConnectPanePtySession): void {
       return
     }
     if (session.captureAgentPreReadyInput?.(data, wasUserInput)) {
+      session.clearPendingTerminalInputIntent()
+      return
+    }
+    // CUSTOM-HOOK: remote-mic
+    if (
+      wasUserInput &&
+      takeRemoteMicInput(session.pane.terminal, currentPtyId, data, forwardTaken)
+    ) {
       session.clearPendingTerminalInputIntent()
       return
     }

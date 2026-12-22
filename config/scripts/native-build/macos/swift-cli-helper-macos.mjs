@@ -47,6 +47,7 @@ const DEV_SWIFT_CLI_HELPERS = [
     'shifted Option composition stays conservative'
   ],
   ['process-footprint-macos', 'orca-process-footprint', 'memory panel falls back to top'],
+  ['remote-mic-macos', 'orca-remote-mic', 'a paired Mac cannot lend its microphone'],
   ['socket-owner-macos', 'orca-socket-owner', 'paired port forwards refuse to start']
 ]
 

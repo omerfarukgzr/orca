@@ -891,6 +891,12 @@ module.exports = {
         'orca-process-footprint',
         context.packager
       )
+      // CUSTOM-HOOK: remote-mic
+      await signMacStandaloneHelper(
+        join(resourcesDir, '..', 'MacOS', 'orca-remote-mic'),
+        'orca-remote-mic',
+        context.packager
+      )
       await signMacStandaloneHelper(
         join(resourcesDir, '..', 'MacOS', 'orca-socket-owner'),
         'orca-socket-owner',
@@ -1064,6 +1070,11 @@ module.exports = {
       {
         from: 'native/process-footprint-macos/.build/release/orca-process-footprint',
         to: 'MacOS/orca-process-footprint'
+      },
+      // CUSTOM-HOOK: remote-mic
+      {
+        from: 'native/remote-mic-macos/.build/release/orca-remote-mic',
+        to: 'MacOS/orca-remote-mic'
       },
       {
         from: 'native/socket-owner-macos/.build/release/orca-socket-owner',

@@ -15,6 +15,7 @@ import { GOOGLE_READ_METHODS } from './google-read'
 import { GOOGLE_FILES_METHODS } from './google-files'
 import { GOOGLE_WRITE_METHODS } from './google-write'
 import { SPEECH_METHODS } from './speech/speech'
+import { REMOTE_MIC_METHODS } from '../../../../custom/remote-mic/remote-mic-methods' // CUSTOM-HOOK: remote-mic
 import { EMULATOR_METHODS } from './emulator/emulator'
 import { GITLAB_METHODS } from './source-control/gitlab/gitlab'
 import { BITBUCKET_METHODS } from './source-control/bitbucket/bitbucket'
@@ -141,6 +142,7 @@ const SERVICE_RPC_METHODS = [
   ...GOOGLE_FILES_METHODS,
   ...GOOGLE_WRITE_METHODS,
   ...SPEECH_METHODS,
+  ...REMOTE_MIC_METHODS, // CUSTOM-HOOK: remote-mic
   ...EMULATOR_METHODS,
   ...GITLAB_METHODS,
   ...BITBUCKET_METHODS,

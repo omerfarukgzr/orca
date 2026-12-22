@@ -83,6 +83,7 @@ export const PRODUCTION_TEST_SEAM_SYMBOLS = [
   '__isFrameDrawnServerWorkspaceE2E',
 
   // Darwin socket owner E2E helper override (darwin-socket-owner-helper.ts)
+  'ORCA_E2E_REMOTE_MIC_HELPER',
   'ORCA_E2E_SOCKET_OWNER_HELPER',
 
   // E2E harness helper (tests/layout-owner-e2e/helpers/window-tab-main-start-harness.ts)
