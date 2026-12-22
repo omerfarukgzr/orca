@@ -4,7 +4,6 @@ import type { MenubarNotice, MenubarSnapshot } from './menubar-snapshot'
 
 export type PanelState = Omit<MenubarSnapshot, 'notices'> & {
   notices: (MenubarNotice & { ago: string })[]
-  voiceOn: boolean
   zoom: {
     size: number
     canUp: boolean

@@ -95,7 +95,7 @@ export const CUSTOM_FEATURES = [
     group: 'Görünüm ve sistem',
     title: 'Özel menü çubuğu',
     description:
-      'Menü çubuğunda Orca simgesinin yerine bildirimleri, Sesli modu ve Zoom’u gösteren kendi panelimizi koyar.',
+      'Menü çubuğunda Orca simgesinin yerine bildirimleri ve Zoom’u gösteren kendi panelimizi koyar.',
     defaultEnabled: true,
     applies: 'now',
     macOnly: true

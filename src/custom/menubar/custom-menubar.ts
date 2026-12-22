@@ -10,7 +10,6 @@ import { mainProcessState } from '../../main/startup/main-process-state'
 import { mainWindow } from '../../main/window/app-window-registry'
 import { createMenuBarPanel, type PanelState } from './panel-window'
 import type { PanelAction } from './panel-html'
-import { isVoiceModeOn, setVoiceMode } from './voice-mode'
 import {
   EMPTY_SNAPSHOT,
   MENUBAR_BRIDGE_KEY,
@@ -53,7 +52,6 @@ function readState(): PanelState {
   return {
     ...snapshot,
     notices: snapshot.notices.map((n) => ({ ...n, ago: noticeAgo(n.since, Date.now()) })),
-    voiceOn: isVoiceModeOn(),
     zoom: zoomView()
   }
 }
@@ -99,10 +97,6 @@ function noticeCall(verb: 'open' | 'clear', key: string): string | null {
 
 function handleAction(action: PanelAction): void {
   switch (action.kind) {
-    case 'voice':
-      setVoiceMode(action.on)
-      panel.refresh(readState())
-      return
     case 'settings':
       panel.hide()
       openSettingsFromSystemMenu()

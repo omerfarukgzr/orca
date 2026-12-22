@@ -1,8 +1,6 @@
 export const PANEL_WIDTH = 340
 
 const ICONS = {
-  voice:
-    '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
   zoom: '<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>',
   settings:
     '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
@@ -64,10 +62,6 @@ button.line:hover { background:var(--muted); }
 .clearall { display:flex; justify-content:flex-end; padding:6px 11px 0; }
 .clearall button { border:0; background:transparent; color:var(--muted-fg); font:inherit; font-size:12px; font-weight:500; }
 .clearall button:hover { color:var(--fg); }
-.switch { width:30px; height:18px; border-radius:9px; background:var(--accent); position:relative; flex:none; border:0; transition:background .12s; }
-.switch::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--fg); transition:transform .12s; }
-.switch[aria-checked="true"] { background:var(--primary); }
-.switch[aria-checked="true"]::after { transform:translateX(12px); background:var(--primary-fg); }
 .stepper { display:flex; align-items:center; gap:2px; }
 .stepper button { width:24px; height:22px; border:0; border-radius:6px; background:var(--muted); color:var(--fg); font:inherit; font-size:14px; }
 .stepper button:hover:not(:disabled) { background:var(--accent); }
@@ -106,9 +100,6 @@ window.render = (s) => {
     ).join('') + '</div>')
     parts.push('<div class="clearall"><button data-act="clear-all">Hepsini temizle</button></div>')
   }
-  parts.push('<div class="head">Sesli mod</div>')
-  parts.push('<div class="group"><div class="line">' + icon('voice') + '<span class="grow">Sesli mod</span>'
-    + '<button class="switch" role="switch" aria-checked="' + s.voiceOn + '" data-act="voice" data-arg="' + (!s.voiceOn) + '"></button></div></div>')
   if (s.zoom) {
     const z = s.zoom
     parts.push('<div class="head">Zoom</div>')
@@ -136,7 +127,6 @@ export function panelHtml(): string {
 }
 
 export type PanelAction =
-  | { kind: 'voice'; on: boolean }
   | { kind: 'zoom'; delta: 1 | -1 }
   | { kind: 'open'; key: string }
   | { kind: 'clear'; key: string }
@@ -159,8 +149,6 @@ export function parsePanelAction(url: string): PanelAction | null {
     return null
   }
   switch (verb) {
-    case 'voice':
-      return arg === 'true' || arg === 'false' ? { kind: 'voice', on: arg === 'true' } : null
     case 'zoom':
       return arg === '1' || arg === '-1' ? { kind: 'zoom', delta: arg === '1' ? 1 : -1 } : null
     case 'open':

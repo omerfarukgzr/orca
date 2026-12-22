@@ -101,7 +101,6 @@
     "../src/custom/menubar/panel-html.ts",
     "../src/custom/menubar/panel-window.ts",
     "../src/custom/menubar/tray-image.ts",
-    "../src/custom/menubar/voice-mode.ts",
     "../src/custom/notifications.ts",
     "../src/custom/orca-browser-claude-extension.ts",
     "../src/custom/orca-browser-claude-session.ts",
