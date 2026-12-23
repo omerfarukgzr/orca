@@ -4,7 +4,6 @@ import {
   normalizeBrowserNavigationUrl,
   redactKagiSessionToken
 } from '../../../../shared/browser/navigation/browser-url'
-import { noteLanding } from '../../../../custom/agent-pages/landed-urls' // CUSTOM-HOOK: agent-pages
 import { takeUpOpenPage } from '../../../../custom/agent-pages/open-page-route' // CUSTOM-HOOK: agent-pages
 import { createBrowserTabInRenderer } from './browser-tab-renderer-create'
 import type { RuntimeNavigationTarget } from '../../../../shared/remote-runtime/session-graph/runtime-navigation'
@@ -224,7 +223,6 @@ export class RuntimeBrowserTabCreation {
           reportEffects: false,
           awaitFirstLoad: true
         })
-        noteLanding(browserPageId, url, result.url) // CUSTOM-HOOK: agent-pages
         this.targets.notifyRendererNavigation(browserPageId, result.url, result.title)
         if (this.host.getAvailableAuthoritativeWindowId() === null && worktreeId) {
           this.host.notifyHeadlessBrowserSessionTabsChanged?.(worktreeId)

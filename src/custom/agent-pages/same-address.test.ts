@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { landingsOf, noteLanding } from './landed-urls'
 import { isSameAddress } from './same-address'
 
 const ARTIFACT = 'https://claude.ai/artifact/abc'
@@ -27,11 +26,4 @@ describe('isSameAddress', () => {
   ])('%s is not %s', (requested, open) => {
     expect(isSameAddress(requested, open)).toBe(false)
   })
-})
-
-it('remembers where a redirected address landed, per page', () => {
-  noteLanding('p1', 'https://a.test/app', 'https://a.test/login')
-  noteLanding('p2', 'https://a.test/other', 'https://a.test/other/')
-  expect(landingsOf('https://a.test/app/')).toEqual({ p1: 'https://a.test/login' })
-  expect(landingsOf('https://a.test/other')).toEqual({})
 })

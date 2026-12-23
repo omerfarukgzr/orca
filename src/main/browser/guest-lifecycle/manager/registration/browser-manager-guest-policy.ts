@@ -22,6 +22,7 @@ import { getBrowserPageIdleDiscard } from '../../browser-page-idle-discard'
 import { readBrowserMemoryPageDiscardProtection } from '../../browser-page-memory'
 import { isBrowserClientPageGuest } from '../../../client-pages/lifecycle/browser-client-page-memory-registry'
 import { installBrowserNavigationStallWatchdog } from '../navigation/browser-navigation-stall-watchdog'
+import { watchLandings } from '../../../../../custom/agent-pages/landed-urls' // CUSTOM-HOOK: agent-pages
 import { attachGuestFileProtocolRequestGate } from '../../../sessions/requests/browser-session-request-gate'
 
 export abstract class BrowserManagerGuestPolicy extends BrowserManagerGuestCleanup {
@@ -113,6 +114,8 @@ export abstract class BrowserManagerGuestPolicy extends BrowserManagerGuestClean
               state
             )
         })
+    // CUSTOM-HOOK: agent-pages
+    const disposeLandings = watchLandings(guest, () => this.tabIdByWebContentsId.get(guest.id))
     const forwardAudioState = (
       event: Electron.Event<Electron.WebContentsAudioStateChangedEventParams>
     ): void => {
@@ -148,6 +151,7 @@ export abstract class BrowserManagerGuestPolicy extends BrowserManagerGuestClean
         disposeDiscardProtection,
         disposeStallWatchdog,
         disposeMetadata,
+        disposeLandings, // CUSTOM-HOOK: agent-pages
         () => guest.off('did-stop-loading', invalidate),
         () => guest.off('did-navigate', invalidate),
         () => guest.off('did-navigate-in-page', inPageNavigation),

@@ -1,5 +1,5 @@
-// Fork: pages an agent opens with the real `orca` CLI carry its icon in the sidebar, stay when the agent
-// closes them, are reused by its next check, and survive a restart.
+// Fork: an address the project already has open is not opened again by the real `orca` CLI, also when the
+// site moves it on to another one; a page nobody looked at closes with its agent, a seen one stays.
 import { execFile } from 'node:child_process'
 import { createServer } from 'node:http'
 import path from 'node:path'
@@ -13,13 +13,15 @@ import { createSeededTestRepo } from '../workspaces/repository-fixtures/seeded-t
 
 const run = promisify(execFile)
 
-test('an agent’s pages carry its icon and stay open', async ({
-  browserName: _browser
-}, testInfo) => {
+test('an agent’s pages do not pile up', async ({ browserName: _browser }, testInfo) => {
   test.setTimeout(240_000)
   const server = createServer((request, response) => {
     response.writeHead(200, { 'Content-Type': 'text/html' })
-    response.end(`<title>${request.url}</title><h1>${request.url}</h1><button>Kaydet</button>`)
+    // Like Vue Router's `router.replace` once the page has asked its server where to go.
+    const moves = request.url?.startsWith('/cevap/')
+      ? `<script>setTimeout(() => history.replaceState(null, '', '/istek/1'), 1500)</script>`
+      : ''
+    response.end(`<title>${request.url}</title><h1>${request.url}</h1>${moves}`)
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const address = server.address()
@@ -75,73 +77,52 @@ test('an agent’s pages carry its icon and stay open', async ({
         } as never)
       }
     }, agents)
-    await page.evaluate(
-      ({ id, url }) =>
-        void window.__store!.getState().createBrowserTab(id, url, { activate: false }),
-      { id: worktreeId, url: `${origin}/benim` }
-    )
+    const pagesAt = (pathname: string) =>
+      page.evaluate(
+        (end) =>
+          Object.values(window.__store!.getState().browserPagesByWorkspace)
+            .flat()
+            .filter(({ url }) => url.endsWith(end))
+            .map(({ id }) => id),
+        pathname
+      )
 
-    const p1 = await open(first, '/kontrol-1')
-    await test.step('1+5: its icon on its page only, and the screen stays where it was', async () => {
+    const p1 = await open(first, '/kontrol')
+    await test.step('the same address is the same page, for any agent', async () => {
       await expect(rows(page, first)).toHaveCount(1)
-      await expect(rows(page, first)).toContainText('/kontrol-1')
+      expect(await open(second, '/kontrol')).toBe(p1)
+      expect(await pagesAt('/kontrol')).toEqual([p1])
       expect(await front(page)).toBe('terminal')
-      await open(second, '/ikinci')
-      await expect(rows(page, second)).toHaveCount(1)
-      await expect(rows(page, first)).toHaveCount(1)
     })
 
-    await test.step('2: the agent’s close leaves the page', async () => {
-      expect(await orca(first, 'tab', 'close', '--page', p1)).toContain('Tab closed')
-      await page.waitForTimeout(1000)
-      await expect(rows(page, first)).toHaveCount(1)
+    await test.step('a page nobody looked at closes with its agent', async () => {
+      await orca(first, 'tab', 'close', '--page', p1)
+      await expect(rows(page, first)).toHaveCount(0)
     })
 
-    await test.step('3: the next check goes on in it, with the earlier address behind it', async () => {
-      expect(await open(first, '/kontrol-2')).toBe(p1)
-      await expect(rows(page, first)).toHaveCount(1)
-      await expect(rows(page, first)).toContainText('/kontrol-2')
-      const at = async (expression: string) =>
-        await orca(first, 'eval', '--page', p1, '--expression', expression)
-      expect(await at('location.pathname')).toContain('/kontrol-2')
-      await orca(first, 'back', '--page', p1)
-      await expect.poll(() => at('location.pathname')).toContain('/kontrol-1')
+    await test.step('an address the site moves on finds its page, whoever opened it', async () => {
+      await page.evaluate(
+        ({ id, url }) =>
+          void window.__store!.getState().createBrowserTab(id, url, { activate: true }),
+        { id: worktreeId, url: `${origin}/cevap/1` }
+      )
+      await expect.poll(() => pagesAt('/istek/1'), { timeout: 20_000 }).toHaveLength(1)
+      const [mine] = await pagesAt('/istek/1')
+      expect(await open(first, '/cevap/1')).toBe(mine)
+      expect(await open(second, '/cevap/1')).toBe(mine)
+      await orca(first, 'tab', 'close', '--page', mine)
+      expect(await pagesAt('/istek/1')).toEqual([mine])
     })
 
-    await test.step('4: a page it did not close is left alone', async () => {
-      expect(await open(first, '/sana')).not.toBe(p1)
-      await expect(rows(page, first)).toHaveCount(2)
-    })
-
-    await test.step('5: watching it: the agent’s cursor shows over its click', async () => {
-      await rows(page, first).first().click()
-      await expect.poll(() => front(page)).toBe('browser')
-      const snapshot = await orca(first, 'snapshot', '--page', p1)
-      const ref =
-        /button "Kaydet" \[ref=(\w+)\]/.exec(snapshot)?.[1] ?? /ref=(\w+)/.exec(snapshot)![1]
-      await orca(first, 'click', '--page', p1, '--element', `@${ref}`)
-      await expect(page.getByTestId('browser-agent-cursor').first()).toBeAttached()
-      await page.screenshot({ path: testInfo.outputPath('sayfalar.png') })
-    })
-
-    await test.step('6: the icons come back after a restart', async () => {
+    await test.step('and still does after a restart', async () => {
+      const [mine] = await pagesAt('/istek/1')
       await page.waitForTimeout(1500)
       await session.close(launched.app)
       launched = await session.launch()
       page = launched.page
-      await expect(rows(page, first)).toHaveCount(2, { timeout: 30_000 })
-      await expect(rows(page, second)).toHaveCount(1)
-    })
-
-    await test.step('2+6: pages outlive their terminal, and × closes just the one', async () => {
-      await page.evaluate((id) => window.__store!.getState().closeTab(id), first)
-      await page.waitForTimeout(1000)
-      await expect(rows(page, first)).toHaveCount(2)
-      const row = rows(page, first).first()
-      await row.hover()
-      await row.locator('..').getByRole('button', { name: 'Sayfayı kapat' }).click()
-      await expect(rows(page, first)).toHaveCount(1)
-      await expect(rows(page, second)).toHaveCount(1)
+      await expect.poll(() => pagesAt('/istek/1'), { timeout: 30_000 }).toEqual([mine])
+      expect(await open(first, '/cevap/1')).toBe(mine)
+      expect(await pagesAt('/istek/1')).toEqual([mine])
     })
   } finally {
     await session.dispose(launched.app)
