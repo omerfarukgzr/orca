@@ -2,8 +2,27 @@
    card are separate virtual rows, so each paints its half. */
 [data-pv-head],
 [data-pv-card] {
-  --pv-surface: color-mix(in srgb, var(--worktree-sidebar-foreground) 9%, var(--worktree-sidebar));
+  --pv-lit: color-mix(in srgb, var(--worktree-sidebar-foreground) 9%, var(--worktree-sidebar));
+  --pv-shade: color-mix(in srgb, #000 6%, var(--pv-lit));
+  --pv-surface: var(--pv-lit);
   margin: 0 6px;
+}
+
+.dark [data-pv-head],
+.dark [data-pv-card] {
+  --pv-shade: color-mix(in srgb, #000 20%, var(--pv-lit));
+}
+
+/* The lit part is the one he is in: with a page in front the header and terminals take the shade. */
+[data-pv-head='open'][data-pv-front='pages'],
+[data-pv-card][data-pv-front='pages'] {
+  --pv-surface: var(--pv-shade);
+}
+
+/* Orca backs the header's hover buttons with the bare sidebar color; on the surface that reads as a patch. */
+[data-pv-head='open'] [data-repo-header-actions],
+[data-pv-head='alone'] [data-repo-header-actions] {
+  background: var(--pv-surface);
 }
 
 /* Orca sets the header's indent inline for a full-width row; part of it is the surface's margin now. */
@@ -22,20 +41,24 @@
   border-radius: 10px;
 }
 
+/* Covers the seam a fractional row height leaves above the card. Cast from the header, under the card: cast up
+   from the card it cut the bottom of the header's buttons. */
+[data-pv-head='open'] {
+  box-shadow: 0 4px 0 var(--pv-surface);
+}
+
 [data-pv-card] {
   margin-bottom: 6px;
   padding: 0 5px 5px;
 }
 
-/* The shadow covers the seam a fractional row height leaves under the header. */
 [data-pv-card][data-pv-active] {
   overflow: hidden;
   background: var(--pv-surface);
   border-radius: 0 0 10px 10px;
-  box-shadow: 0 -4px 0 var(--pv-surface);
 }
 
-/* Pages under terminals: a gap, and in the active project a darker foot of the same surface. */
+/* Pages under terminals: a gap, and in the active project a foot in the other tone of the surface. */
 [data-pv-pages='below'] {
   margin-top: 10px;
 }
@@ -43,11 +66,11 @@
 [data-pv-active] [data-pv-pages='below'] {
   margin: 5px -5px -5px;
   padding: 5px;
-  background: color-mix(in srgb, #000 6%, transparent);
+  background: var(--pv-shade);
 }
 
-.dark [data-pv-active] [data-pv-pages='below'] {
-  background: color-mix(in srgb, #000 20%, transparent);
+[data-pv-active][data-pv-front='pages'] [data-pv-pages='below'] {
+  background: var(--pv-lit);
 }
 
 [data-pv-single] [data-pv-row='front']:only-child {

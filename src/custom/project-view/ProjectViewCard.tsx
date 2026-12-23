@@ -12,7 +12,7 @@ import { agentAttentionTurnAt } from '@/attention/agent-attention-acknowledgemen
 import { CompactAgentRow } from '@/components/sidebar/workspace-card/activity/worktree-card-compact-agent-row'
 import { resolveUnifiedTabLabel } from '../../shared/workspace-layout/tab-groups/tab-title-resolution'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
-import { isBrowser, isTerminalLike } from './project-view-model'
+import { isBrowser, isTerminalLike, pagesInFront } from './project-view-model'
 import { useRowFacts } from '../host-menu/use-row-facts'
 import { HandoffBranch } from './HandoffBranch'
 import { useRegionHandoffRows, useTabAgentRows } from './region-handoff-rows'
@@ -62,6 +62,7 @@ function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
   useProjectRowSizeVars()
   const ids = useAppStore(useShallow((s) => projectWorktreeIds(s, repoId)))
   const active = useAppStore((s) => s.activeWorktreeId !== null && ids.includes(s.activeWorktreeId))
+  const pagesFront = useAppStore((s) => pagesInFront(s, ids))
   const tabCount = useAppStore((s) => countTabs(s, ids))
   if (tabCount === 0) {
     return null
@@ -71,6 +72,7 @@ function ProjectCard({ repoId }: { repoId: string }): React.JSX.Element | null {
       role="tree"
       data-pv-card=""
       data-pv-active={active ? '' : undefined}
+      data-pv-front={pagesFront ? 'pages' : undefined}
       // With one row the surface already says which one is front.
       data-pv-single={tabCount === 1 ? '' : undefined}
     >

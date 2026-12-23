@@ -47,6 +47,23 @@ export const isBrowser = (tab: Pick<Tab, 'contentType'>): boolean => tab.content
 export const isTerminalLike = (tab: Pick<Tab, 'contentType'>): boolean =>
   tab.contentType === 'terminal' || tab.contentType === 'agent-session'
 
+/** A page is on screen in a project that also has terminals: its pages are the lit part, the rest takes the shade. */
+export function pagesInFront(
+  state: {
+    activeWorktreeId: string | null
+    activeTabType: string
+    unifiedTabsByWorktree: Readonly<Record<string, readonly Tab[] | undefined>>
+  },
+  ids: readonly string[]
+): boolean {
+  return (
+    state.activeTabType === 'browser' &&
+    state.activeWorktreeId !== null &&
+    ids.includes(state.activeWorktreeId) &&
+    ids.some((id) => (state.unifiedTabsByWorktree[id] ?? []).some(isTerminalLike))
+  )
+}
+
 /** Tabs in tab-bar order (groups in order, tabs by each group's tabOrder). */
 export function orderedTabs(
   tabs: readonly Tab[] | undefined,

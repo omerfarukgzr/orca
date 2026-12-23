@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
-import { projectViewToggleUpdates, resolveSwapTarget } from './project-view-model'
+import { pagesInFront, projectViewToggleUpdates, resolveSwapTarget } from './project-view-model'
 
 const tab = (id: string, contentType: Tab['contentType'], lastFocusedAt: number): Tab => ({
   id,
@@ -38,6 +38,24 @@ describe('resolveSwapTarget', () => {
     expect(
       resolveSwapTarget({ open: [at(tab('t1', 'terminal', 1))], recent, frontIsBrowser: false })
     ).toEqual({ kind: 'create-browser' })
+  })
+})
+
+describe('pagesInFront', () => {
+  const state = {
+    activeWorktreeId: 'w',
+    activeTabType: 'browser',
+    unifiedTabsByWorktree: { w: [tab('b', 'browser', 1)], w2: [tab('t', 'terminal', 1)] }
+  }
+
+  it('lights the pages only in the active project, with a page on screen', () => {
+    expect(pagesInFront(state, ['w', 'w2'])).toBe(true)
+    expect(pagesInFront({ ...state, activeTabType: 'terminal' }, ['w', 'w2'])).toBe(false)
+    expect(pagesInFront(state, ['w2'])).toBe(false)
+  })
+
+  it('keeps one tone in a project that has only pages', () => {
+    expect(pagesInFront(state, ['w'])).toBe(false)
   })
 })
 

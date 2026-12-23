@@ -21,7 +21,7 @@ import {
 import { workspacePortScanKeyForTarget } from '@/lib/workspace-ports/workspace-port-scan-requests'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
-import { isProjectViewEnabled, isTerminalLike } from './project-view-model'
+import { isProjectViewEnabled, isTerminalLike, pagesInFront } from './project-view-model'
 import { projectWorktreeIds } from './project-groups'
 import { useProjectFolded } from './project-view-rows'
 
@@ -105,11 +105,13 @@ function MainWorktreeHeader({
   )
   const empty = useAppStore((s) => projectIsEmpty(s, repoId))
   const folded = useProjectFolded(repoId)
+  const pagesFront = useAppStore((s) => pagesInFront(s, projectWorktreeIds(s, repoId)))
   return (
     <div
       data-worktree-sleeping-dim={sleeping ? '' : undefined}
       // The active project's surface: closed at the bottom when no card carries it on.
       data-pv-head={active ? (folded || empty ? 'alone' : 'open') : ''}
+      data-pv-front={pagesFront ? 'pages' : undefined}
       // An empty project has nothing to fold; a click opens it the way Orca opens a workspace row.
       onClickCapture={(event) => {
         if (
