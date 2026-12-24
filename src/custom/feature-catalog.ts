@@ -91,21 +91,20 @@ export const CUSTOM_FEATURES = [
     macOnly: true
   },
   {
-    id: 'custom-menubar',
-    group: 'Görünüm ve sistem',
-    title: 'Özel menü çubuğu',
-    description:
-      'Menü çubuğunda Orca simgesinin yerine bildirimleri ve Zoom’u gösteren kendi panelimizi koyar.',
-    defaultEnabled: true,
-    applies: 'now',
-    macOnly: true
-  },
-  {
     id: 'project-view',
     group: 'Proje görünümü',
     title: 'Proje görünümü',
     description:
       'Sol barda worktree listesi yerine projeleri, terminallerini ve tarayıcı sayfalarını gösterir.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
+    id: 'read-only-opened',
+    group: 'Proje görünümü',
+    title: 'Yalnız açılan oturum görüldü sayılır',
+    description:
+      'Başka projedeki bir oturuma geçerken o projede son açık kalan oturumun yeşil “bitti” işareti silinmez; yalnız tıklanan oturum görüldü sayılır.',
     defaultEnabled: true,
     applies: 'now'
   },

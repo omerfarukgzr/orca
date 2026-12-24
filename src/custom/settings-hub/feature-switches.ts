@@ -16,8 +16,6 @@ import {
 
 type Settings = object
 
-const MENU_BAR_SETTING = 'customMenuBar'
-
 /** The settings as they read with "Hepsini kapat" off: what each switch itself is set to. */
 export function withoutSafeMode(settings: Settings): Settings {
   const state = readCustomFeatureState(settings)
@@ -43,13 +41,6 @@ export function isCustomFeatureOn(id: CustomFeatureId, settings: Settings): bool
   if (id === 'project-view') {
     return isProjectViewEnabled(settings)
   }
-  if (id === 'custom-menubar') {
-    return (
-      Reflect.get(settings, MENU_BAR_SETTING) === true &&
-      Reflect.get(settings, 'showMenuBarIcon') === false &&
-      isCustomFeatureEnabled(id, settings)
-    )
-  }
   return isCustomFeatureEnabled(id, settings)
 }
 
@@ -70,10 +61,6 @@ export function customFeatureSwitchUpdates(
       updates,
       isCustomSafeMode(settings) ? { [PROJECT_VIEW_SETTING]: on } : projectViewToggleUpdates(own)
     )
-  }
-  if (id === 'custom-menubar') {
-    // Our tray replaces Orca's icon; off gives Orca's icon back.
-    Object.assign(updates, { [MENU_BAR_SETTING]: on, showMenuBarIcon: !on })
   }
   return updates
 }

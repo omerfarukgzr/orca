@@ -6,6 +6,7 @@ import {
   onBrowserRemoteViewerChange
 } from '@/runtime/browser/ownership/browser-remote-viewer-store'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../shared/workspace/identity/floating-workspace-id'
+import { isPassingThrough, whenOpeningExpires } from '../project-view/opening-tab'
 import { getAgentPages, markPagesSeen, subscribeAgentPages } from './agent-pages-store'
 
 /** The tab each visible group shows. The active group can point at a page while a terminal is in front. */
@@ -40,6 +41,9 @@ function watchScreen(state: AppState, prev?: AppState): void {
   ) {
     return
   }
+  if (isPassingThrough(state)) {
+    return
+  }
   const pages = getAgentPages()
   const seen = tabsOnScreen(state).filter((id) => pages[id]?.unseen)
   if (seen.length > 0) {
@@ -55,6 +59,7 @@ function install(): void {
   watchScreen(useAppStore.getState())
   const stops = [
     useAppStore.subscribe(watchScreen),
+    whenOpeningExpires(() => watchScreen(useAppStore.getState())),
     // A page can be on screen before it is filed.
     subscribeAgentPages(() => watchScreen(useAppStore.getState())),
     onBrowserRemoteViewerChange((pageId) => {

@@ -4,6 +4,7 @@ import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-
 import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
+import { noteOpeningTab } from './opening-tab'
 
 /** Same steps as clicking the tab in Orca's tab bar (useTabGroupActivationCommands). */
 function showTab(worktreeId: string, tabId: string): void {
@@ -36,6 +37,7 @@ export async function openProjectTab(
   executionHostId?: ExecutionHostId
 ): Promise<void> {
   if (useAppStore.getState().activeWorktreeId !== worktreeId) {
+    noteOpeningTab(worktreeId, tabId, useAppStore.getState().settings)
     const waking = activateWorktreeFromSidebar(worktreeId, executionHostId)
     const opened = useAppStore.getState().activeWorktreeId === worktreeId
     await waking

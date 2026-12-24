@@ -15,6 +15,7 @@ import { getPtyExecutionHost } from '../../../../../../shared/terminal/pty/lifec
 import { dismissStaleAgentRowByKey } from '../../../terminal-pane/agent-status/stale-agent-row'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
+import { noteOpeningTab } from '../../../../../../custom/project-view/opening-tab' // CUSTOM-HOOK: read-only-opened
 
 export function useWorktreeAgentActivation(worktreeId: string, executionHostId?: ExecutionHostId) {
   return useCallback(
@@ -52,6 +53,7 @@ export function activateWorktreeAgentPane(
     ) {
       return
     }
+    noteOpeningTab(worktreeId, nativeTab.id, state.settings) // CUSTOM-HOOK: read-only-opened
     if (
       activateAndRevealWorkspace(worktreeId, {
         ...options,
@@ -93,6 +95,7 @@ export function activateWorktreeAgentPane(
   ) {
     return
   }
+  noteOpeningTab(worktreeId, tabId, state.settings) // CUSTOM-HOOK: read-only-opened
   // Use shared activation for cross-repo reveal and navigation history.
   if (activateAndRevealWorkspace(worktreeId, { ...options, executionHostId }) === false) {
     return

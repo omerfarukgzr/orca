@@ -1,36 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { isCustomMenuBarEnabled, isOrcaMenuBarIconShown } from '../menubar/menubar-owner'
 import { isProjectViewEnabled } from '../project-view/project-view-model'
 import { customFeatureSwitchUpdates, safeModeUpdates } from './feature-switches'
 
-// Both of our features running: they wrote Orca's own icon off and its links into Orca.
+// The project view running: it wrote Orca's links into Orca.
 const running = {
   customFeatures: { enabled: {} },
   customProjectView: true,
-  customMenuBar: true,
-  showMenuBarIcon: false,
   openLinksInApp: true,
   customProjectViewSavedOpenLinksInApp: false
 }
-
-describe('Hepsini kapat gives Orca its own menu-bar icon back', () => {
-  it('shows Orca icon only while ours does not run', () => {
-    expect(isCustomMenuBarEnabled(running)).toBe(true)
-    expect(isOrcaMenuBarIconShown(running)).toBe(false)
-    const safe = { ...running, ...safeModeUpdates(true, running) }
-    expect(isCustomMenuBarEnabled(safe)).toBe(false)
-    expect(isOrcaMenuBarIconShown(safe)).toBe(true)
-    const back = { ...safe, ...safeModeUpdates(false, safe) }
-    expect(isOrcaMenuBarIconShown(back)).toBe(false)
-  })
-
-  it('shows Orca icon when our switch is off, and keeps the user choice when both are off', () => {
-    const off = { ...running, customFeatures: { enabled: { 'custom-menubar': false } } }
-    expect(isOrcaMenuBarIconShown(off)).toBe(true)
-    expect(isOrcaMenuBarIconShown({ customMenuBar: false, showMenuBarIcon: false })).toBe(false)
-    expect(isOrcaMenuBarIconShown({})).toBe(true)
-  })
-})
 
 describe('Hepsini kapat gives links back to the user choice', () => {
   it('restores openLinksInApp in safe mode and sends links to Orca again after', () => {

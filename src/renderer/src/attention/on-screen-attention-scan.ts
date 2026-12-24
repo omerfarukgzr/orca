@@ -34,6 +34,7 @@ import { paneKeyTabId } from '@/store/slices/workspace-attention/workspace-live-
 import { chatPaneAddressTabId } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import { isOrcaWindowForegroundFocused } from '@/attention/orca-window-foreground-focus'
 import type { ClientWorkspaceViewReporter } from './client-workspace-view-report'
+import { isPassingThrough, whenOpeningExpires } from '../../../custom/project-view/opening-tab' // CUSTOM-HOOK: read-only-opened
 
 type ScanStore = {
   getState: () => AppState
@@ -108,6 +109,10 @@ export function startOnScreenAttentionScan(
     view?: StructuredSubjectRead
   }): void => {
     const s = store.getState()
+    // CUSTOM-HOOK: read-only-opened
+    if (isPassingThrough(s)) {
+      return
+    }
     // Why both edges: opening puts the floating tab on screen; closing moves the screen back.
     const floatingPanelVisible = selectFloatingWorkspacePanelVisible(s)
     const floatingPanelClosed = !floatingPanelVisible && lastFloatingPanelVisible
@@ -242,6 +247,7 @@ export function startOnScreenAttentionScan(
   maybeAck({ force: true })
   // Subscribe to all store changes; the ref-equality guard above skips unrelated updates.
   const unsubscribe = store.subscribe(() => maybeAck())
+  const stopOpening = whenOpeningExpires(() => maybeAck()) // CUSTOM-HOOK: read-only-opened
   const stopViews = env.subscribeStructuredViews((view) => maybeAck({ force: true, view }))
   const stopPresenceSignals = env.subscribePresenceSignals(
     () => maybeAck({ force: true }),
@@ -258,6 +264,7 @@ export function startOnScreenAttentionScan(
   return () => {
     presence.dispose()
     unsubscribe()
+    stopOpening() // CUSTOM-HOOK: read-only-opened
     stopViews()
     stopPresenceSignals()
     setPresenceGated(true)

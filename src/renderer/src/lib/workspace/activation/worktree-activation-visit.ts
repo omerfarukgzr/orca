@@ -1,3 +1,4 @@
+import { isPassedTab } from '../../../../../custom/project-view/opening-tab' // CUSTOM-HOOK: read-only-opened
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import type { AppState } from '@/store/types'
@@ -119,7 +120,8 @@ export function recordShownTabFocus(
   plainReselect: boolean
 ): void {
   const shown = state.getActiveTab(workspaceKey)
-  if (shown) {
+  // CUSTOM-HOOK: read-only-opened (isPassedTab)
+  if (shown && !isPassedTab(workspaceKey, shown)) {
     state.activateTab(shown.id, {
       worktreeId: workspaceKey,
       preservePreview: true,

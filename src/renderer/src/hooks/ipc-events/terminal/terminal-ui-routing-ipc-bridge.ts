@@ -1,3 +1,4 @@
+import { noteOpeningTab } from '../../../../../custom/project-view/opening-tab' // CUSTOM-HOOK: read-only-opened
 import type { SplitTerminalPaneDetail } from '@/constants/terminal'
 import type { RendererTerminalSplitRequest } from '../../../../../shared/workspace-layout/terminal-topology/renderer-terminal-split-request'
 import { requestBackgroundTerminalWorktreeMount } from '@/components/terminal/workspace-mounting/background-terminal-worktree-mount'
@@ -189,6 +190,7 @@ export function registerTerminalUiRoutingIpcBridge(unsubs: (() => void)[]): void
       }) => {
         const store = useAppStore.getState()
         endSidebarListKeyboardNavigation()
+        noteOpeningTab(worktreeId, tabId, store.settings) // CUSTOM-HOOK: read-only-opened
         revealWorkspaceSurface(store, worktreeId)
         store.setActiveTab(tabId)
         if (ackPaneKeyOnSuccess || flashFocusedPane || scrollToBottomIfOutputSinceLastView) {

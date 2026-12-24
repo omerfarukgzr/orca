@@ -23,7 +23,7 @@ export function showOnCurrentSpace(
     show()
     return
   }
-  // Without skipTransformProcessType Electron hides the Dock icon and the menu bar (see menubar/panel-window.ts).
+  // Without skipTransformProcessType Electron hides the Dock icon and the menu bar.
   customLog('window-current-space', 'pin before show', { windowId: win.id, ...windowPlace(win) })
   win.setVisibleOnAllWorkspaces(true, {
     visibleOnFullScreen: false,

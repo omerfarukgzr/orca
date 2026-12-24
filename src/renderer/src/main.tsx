@@ -33,7 +33,7 @@ import {
   trackPageFocusLossForTerminalIme,
   trackWindowMoveTerminalFocusRelease
 } from './components/terminal-pane/input/focus/regular-terminal-focus-ownership'
-import '../../custom/menubar/renderer/menubar-bridge' // CUSTOM-HOOK: custom-menubar
+import '../../custom/settings-hub/orca-menu-bar-icon-back' // CUSTOM-HOOK: settings-hub
 import '../../custom/reopen-agent-tab/register-resume-launcher' // CUSTOM-HOOK: reopen-agent-tab
 import '../../custom/file-icon-size/file-icon-size' // CUSTOM-HOOK: file-icon-size
 import '../../custom/feature-root-classes' // CUSTOM-HOOK: terminal-look, tab-create-menu
