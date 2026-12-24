@@ -1,6 +1,6 @@
 // Pages an agent opened with `orca tab create`: whose they are, and whether the user has seen them.
 // The agent's `orca tab close` closes a page nobody looked at; a page the user has seen stays for the
-// user to close.
+// user to close. When the agent's terminal closes, close-left-pages.ts closes the unseen ones it left.
 import type { AppState } from '../../renderer/src/store/types'
 import type { AgentType } from '../../shared/agent-status/contracts/agent-status-types'
 import { isCustomFeatureEnabled } from '../features'
@@ -12,6 +12,8 @@ export type AgentPage = {
   agent: AgentType
   /** Not on screen since it opened. Absent on a page seen, or filed before this was kept. */
   unseen?: true
+  /** Other agents' terminal tabs that asked for the address and were given this page. */
+  sharedWith?: readonly string[]
 }
 
 /** By browser tab id (a sidebar row's entityId). */
@@ -111,6 +113,17 @@ export function recordAgentPage(
   })
 }
 
+/** Another agent was given this page instead of a new one: it is that agent's too. */
+export function shareAgentPage(callerTabId: string, browserTabId: string): void {
+  const page = getAgentPages()[browserTabId]
+  if (page && page.callerTabId !== callerTabId && !page.sharedWith?.includes(callerTabId)) {
+    save({
+      ...getAgentPages(),
+      [browserTabId]: { ...page, sharedWith: [...(page.sharedWith ?? []), callerTabId] }
+    })
+  }
+}
+
 const tabOfPage = (state: PagesState, pageOrTabId: string): string | undefined =>
   Object.values(state.browserTabsByWorktree)
     .flat()
@@ -138,7 +151,7 @@ export function markPagesSeen(state: PagesState, pageOrTabIds: readonly string[]
 
 /** Only a page known to be unseen is not the user's. Orca also stamps `lastFocusedAt` on tabs it picked
  *  itself; such a page stays open rather than risk closing one the user reads. */
-function isSeen(state: PagesState, tabId: string): boolean {
+export function isSeen(state: PagesState, tabId: string): boolean {
   return (
     !getAgentPages()[tabId]?.unseen ||
     Object.values(state.unifiedTabsByWorktree)

@@ -11,7 +11,7 @@ import { projectTabs } from '../project-view/layer-swap'
 import { openProjectTab } from '../project-view/project-view-actions'
 import { isBrowser, lastSeen } from '../project-view/project-view-model'
 import { recentVisits } from '../project-view/visit-navigation'
-import { isAgentPagesEnabled } from './agent-pages-store'
+import { isAgentPagesEnabled, shareAgentPage } from './agent-pages-store'
 import { isSameAddress } from './same-address'
 
 type OpenPage = { worktreeId: string; tab: Tab; pageId: string; failed: boolean }
@@ -98,6 +98,7 @@ export function takeOpenPage(
   if (request.activate) {
     bringForward(state, open, worktreeId)
   }
+  shareAgentPage(callerTabId, open.tab.entityId)
   customLog('agent-pages', 'open page reused', {
     callerTabId,
     tabId: open.tab.entityId,

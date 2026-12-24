@@ -15,6 +15,7 @@
     "../src/custom/agent-pages/open-page.ts",
     "../src/custom/agent-pages/same-address.ts",
     "../src/custom/agent-pages/watch-seen-pages.ts",
+    "../src/custom/agent-pages/close-left-pages.ts",
     "../src/custom/agent-tab-group/caller-browser-group.ts",
     "../src/custom/app-rail-shortcuts/RailSettingsSections.tsx",
     "../src/custom/app-rail-shortcuts/SettingsNavShortcutMenu.tsx",

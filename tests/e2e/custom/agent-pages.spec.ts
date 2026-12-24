@@ -110,6 +110,33 @@ test('an agent’s pages do not pile up', async ({ browserName: _browser }, test
       await expect(rows(page, first)).toHaveCount(0)
     })
 
+    await test.step('pages an agent left close with its terminal, once no other agent has them', async () => {
+      const closeTerminal = (tabId: string) =>
+        page.evaluate((id) => window.__store!.getState().closeTab(id, { reason: 'user' }), tabId)
+      const third = await page.evaluate((id) => {
+        const s = window.__store!.getState()
+        const tab = s.createTab(id)
+        s.setAgentStatus(`${tab.id}:${crypto.randomUUID()}`, {
+          state: 'working',
+          prompt: 'x',
+          agentType: 'claude'
+        } as never)
+        s.setActiveTab(tab.id)
+        s.setActiveTabType('terminal', id)
+        return tab.id
+      }, worktreeId)
+      await page.waitForTimeout(1500)
+      await open(third, '/unutulan')
+      const shared = await open(third, '/ortak')
+      expect(await open(second, '/ortak')).toBe(shared)
+      await expect(rows(page, third)).toHaveCount(2)
+      await closeTerminal(third)
+      await expect.poll(() => pagesAt('/unutulan'), { timeout: 15_000 }).toEqual([])
+      expect(await pagesAt('/ortak')).toEqual([shared])
+      expect(await front(page)).toBe('terminal')
+      await orca(second, 'tab', 'close', '--page', shared)
+    })
+
     await test.step('an address the site moves on finds its page, whoever opened it', async () => {
       await page.evaluate(
         ({ id, url }) =>
