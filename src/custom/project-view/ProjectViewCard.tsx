@@ -176,7 +176,7 @@ function AgentRow({
     (s) => s.activeWorktreeId === worktreeId && s.activeTabType !== 'browser'
   )
   const acknowledgedAt = useAppStore((s) => s.acknowledgedAgentsByPaneKey[paneKey] ?? 0)
-  const { waiting, newHandoff } = useRowFacts(worktreeId, tab)
+  const { newHandoff } = useRowFacts(worktreeId, tab)
   if (!row) {
     return <TerminalRow tab={tab} worktreeId={worktreeId} />
   }
@@ -185,7 +185,6 @@ function AgentRow({
     <RowShell
       label="Terminali kapat"
       front={focused && terminalFront}
-      unread={unvisited || waiting}
       handoff={newHandoff}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
@@ -218,7 +217,6 @@ function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): Rea
     <RowShell
       label="Terminali kapat"
       front={front}
-      unread={waiting}
       handoff={newHandoff}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >

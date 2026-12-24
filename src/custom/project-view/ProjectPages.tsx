@@ -67,7 +67,6 @@ function PageRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.J
     <RowShell
       label="Sayfayı kapat"
       front={front}
-      unread={unread}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
       <div
