@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAgentPages, keepAgentPage, markPagesSeen, recordAgentPage } from './agent-pages-store'
 
+let clock = 0
 const log = vi.hoisted(() => vi.fn())
 vi.mock('../event-log/custom-log', () => ({ customLog: log }))
 
@@ -26,13 +27,33 @@ function state(more: { enabled?: boolean; focused?: string } = {}): State {
 }
 
 beforeEach(() => {
-  // Recording drops pages whose tab is gone: with no tabs open, that is all of them.
+  vi.useFakeTimers({ now: (clock += 600_000) })
+  // Recording drops pages whose tab is long gone: with no tabs open, that is all of them.
   recordAgentPage({ ...state(), browserTabsByWorktree: {} } as State, 'claude-1', 'gone')
+  vi.advanceTimersByTime(60_000)
   recordAgentPage(state(), 'claude-1', 'p1')
   log.mockClear()
 })
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('agent pages', () => {
+  it('keeps the filing of pages opened at once, before their tabs reach the store', () => {
+    const none = { ...state(), browserTabsByWorktree: {} } as State
+    recordAgentPage(none, 'claude-1', 'p2')
+    recordAgentPage(none, 'claude-1', 'last')
+    expect(keepAgentPage(state(), 'claude-1', 'p1')).toBe(false)
+    expect(keepAgentPage(state(), 'claude-1', 'p2')).toBe(false)
+  })
+
+  it('drops the filing of a page closed long ago', () => {
+    vi.advanceTimersByTime(60_000)
+    recordAgentPage({ ...state(), browserTabsByWorktree: {} } as State, 'claude-1', 'p2')
+    expect(Object.keys(getAgentPages())).toEqual(['p2'])
+  })
+
   it('files a page under its agent, not under a plain terminal', () => {
     expect(getAgentPages()).toEqual({
       p1: { callerTabId: 'claude-1', agent: 'claude', unseen: true }

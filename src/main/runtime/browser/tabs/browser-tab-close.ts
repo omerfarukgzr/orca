@@ -1,5 +1,8 @@
 import { closeBrowserMemoryPage } from '../../../browser/guest-lifecycle/browser-page-memory'
-import { withOpenPageTarget } from '../../../../custom/agent-pages/open-page-route' // CUSTOM-HOOK: agent-pages
+import {
+  PAGE_KEPT_REASON,
+  withOpenPageTarget
+} from '../../../../custom/agent-pages/open-page-route' // CUSTOM-HOOK: agent-pages
 import type { RuntimeBrowserTabQueries } from './browser-tab-queries'
 import {
   resolveClientPageToClose,
@@ -46,7 +49,7 @@ export class RuntimeBrowserTabClose {
     page?: string
     worktree?: string
     callerTabId?: string
-  }): Promise<{ closed: boolean }> {
+  }): Promise<{ closed: boolean; kept?: true; reason?: string }> {
     const params = await withOpenPageTarget(this.host, requested) // CUSTOM-HOOK: agent-pages
     const resolvedPage = params.page
       ? ((await resolveBrowserPageReference(this.host, params.page, params.worktree)) ??
@@ -191,7 +194,7 @@ export class RuntimeBrowserTabClose {
       if (tabId) {
         await bridge.resetViewport(worktreeId, tabId).catch(() => {})
       }
-      return { closed: true }
+      return { closed: false, kept: true, reason: PAGE_KEPT_REASON }
     }
     if (tabId) {
       closeBrowserMemoryPage(tabId)

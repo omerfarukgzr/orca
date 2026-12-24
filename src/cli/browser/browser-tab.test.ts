@@ -19,7 +19,10 @@ function runTabHandler(
   {
     result = { closed: true, browserPageId: 'page_1' },
     json = false
-  }: { result?: { closed: boolean; browserPageId?: string }; json?: boolean } = {}
+  }: {
+    result?: { closed: boolean; browserPageId?: string; kept?: true; reason?: string }
+    json?: boolean
+  } = {}
 ) {
   const response = { id: 'call', ok: true, result, _meta: { runtimeId: 'host' } }
   const call = vi.fn(async () => response)
@@ -65,6 +68,16 @@ it('still creates the tab in the default profile when --profile is omitted', asy
     expect.objectContaining({ profileId: undefined }),
     expect.anything()
   )
+})
+
+it('says why a page the user has seen stays open, without failing', async () => {
+  const { run, output } = runTabHandler('tab close', 'index', undefined, {
+    result: { closed: false, kept: true, reason: 'Tab left open' }
+  })
+  await run
+
+  expect(process.exitCode).toBeUndefined()
+  expect(output()).toBe('Tab left open')
 })
 
 const NO_TAB_CLOSED = { result: { closed: false } }

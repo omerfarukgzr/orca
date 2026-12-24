@@ -30,6 +30,11 @@ const STORAGE_KEY = 'orca-custom:agent-pages'
 const listeners = new Set<() => void>()
 let pages: AgentPages | null = null
 
+// A new tab reaches the store a moment after it is filed, so with several opened at once a missing tab
+// is not yet a closed one.
+const TAB_ARRIVES_WITHIN_MS = 60_000
+const filedAt = new Map<string, number>()
+
 function load(): AgentPages {
   try {
     const raw: unknown = JSON.parse(globalThis.localStorage?.getItem(STORAGE_KEY) ?? '{}')
@@ -87,8 +92,17 @@ export function recordAgentPage(
       .flat()
       .map((tab) => tab.id)
   )
+  const now = Date.now()
+  for (const [id, at] of filedAt) {
+    if (now - at >= TAB_ARRIVES_WITHIN_MS) {
+      filedAt.delete(id)
+    }
+  }
+  filedAt.set(browserTabId, now)
   save({
-    ...Object.fromEntries(Object.entries(getAgentPages()).filter(([id]) => open.has(id))),
+    ...Object.fromEntries(
+      Object.entries(getAgentPages()).filter(([id]) => open.has(id) || filedAt.has(id))
+    ),
     [browserTabId]: {
       callerTabId,
       agent,

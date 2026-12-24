@@ -6,6 +6,10 @@ import {
 } from '../../main/ipc/browser/browser-tab-registration-wait'
 import type { RuntimeBrowserCommandHost } from '../../main/runtime/browser/commands/browser-command-contracts'
 
+/** What `tab close` answers when the page stays, so the agent does not try again. */
+export const PAGE_KEPT_REASON =
+  'Tab left open: the user has looked at this page, so only the user closes it. Do not retry.'
+
 const routes = new Map<string, string>()
 
 /** `as-is` leaves the page alone; `retry` loads the address again on a page that failed to load it. */

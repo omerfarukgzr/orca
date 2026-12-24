@@ -117,18 +117,25 @@ export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
   'tab close': async ({ flags, client, cwd, json }) => {
     const index = getPresentNonNegativeIntegerFlag(flags, 'index')
     const target = await getBrowserCommandTarget(flags, cwd, client)
-    const result = await client.call<{ closed: boolean }>('browser.tabClose', {
-      index,
-      // CUSTOM-HOOK: agent-pages — the host keeps a page the user has seen open.
-      ...(process.env.ORCA_TAB_ID ? { callerTabId: process.env.ORCA_TAB_ID } : {}),
-      ...target
-    })
+    const result = await client.call<{ closed: boolean; kept?: true; reason?: string }>(
+      'browser.tabClose',
+      {
+        index,
+        // CUSTOM-HOOK: agent-pages — the host keeps a page the user has seen open.
+        ...(process.env.ORCA_TAB_ID ? { callerTabId: process.env.ORCA_TAB_ID } : {}),
+        ...target
+      }
+    )
     const closed = result.result.closed !== false
+    // CUSTOM-HOOK: agent-pages — a page left for the user is the expected outcome, not a failure.
+    const kept = result.result.kept === true
     printResult(result, json, () =>
-      closed ? 'Tab closed' : 'No tab closed: Orca found no browser tab to close.'
+      closed
+        ? 'Tab closed'
+        : (kept && result.result.reason) || 'No tab closed: Orca found no browser tab to close.'
     )
     // A headless host reports closed: false when it found no page, so `tab close && next` stops.
-    if (!closed) {
+    if (!closed && !kept) {
       process.exitCode = 1
     }
   },

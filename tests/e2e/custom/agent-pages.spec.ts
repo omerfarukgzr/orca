@@ -100,6 +100,16 @@ test('an agent’s pages do not pile up', async ({ browserName: _browser }, test
       await expect(rows(page, first)).toHaveCount(0)
     })
 
+    await test.step('pages opened at once all close with their agent', async () => {
+      const ids = await Promise.all(
+        Array.from({ length: 8 }, (_, index) => open(first, `/toplu/${index}`))
+      )
+      await expect(rows(page, first)).toHaveCount(8)
+      const answers = await Promise.all(ids.map((id) => orca(first, 'tab', 'close', '--page', id)))
+      expect(answers.map((answer) => answer.trim())).toEqual(ids.map(() => 'Tab closed'))
+      await expect(rows(page, first)).toHaveCount(0)
+    })
+
     await test.step('an address the site moves on finds its page, whoever opened it', async () => {
       await page.evaluate(
         ({ id, url }) =>
@@ -110,7 +120,7 @@ test('an agent’s pages do not pile up', async ({ browserName: _browser }, test
       const [mine] = await pagesAt('/istek/1')
       expect(await open(first, '/cevap/1')).toBe(mine)
       expect(await open(second, '/cevap/1')).toBe(mine)
-      await orca(first, 'tab', 'close', '--page', mine)
+      expect(await orca(first, 'tab', 'close', '--page', mine)).toContain('Tab left open')
       expect(await pagesAt('/istek/1')).toEqual([mine])
     })
 
