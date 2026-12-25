@@ -17,6 +17,7 @@ import {
 } from './program-status/hook-precedence'
 import { deferProgramStatusRecheck } from './program-status/program-status-recheck'
 import type { ProgramStatusFacet } from '../../../shared/program-status/facet'
+import { forkedClaudeAnswer } from '../../../custom/forked-claude-answer' // CUSTOM-HOOK: claude-notice
 
 const PROGRAM_STATUS_FACET_REPUBLISH_MS = 250
 
@@ -302,7 +303,7 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
         ? previous.payload.mainAgent
         : undefined)
     // Terminal observations cannot establish prompt-sent telemetry.
-    this.applyNormalizedStatus(
+    const applied = this.applyNormalizedStatus(
       {
         paneKey,
         tabId,
@@ -320,5 +321,7 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
       !preservedProviderSession,
       replacesEndedAgent
     )
+    // CUSTOM-HOOK: claude-notice
+    forkedClaudeAnswer(applied, (row, read) => this.followStopReply(recorded, row, read))
   }
 }

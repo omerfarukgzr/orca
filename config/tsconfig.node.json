@@ -74,6 +74,7 @@
     "../src/custom/claude-host-logins.ts",
     "../src/custom/claude-login-store.ts",
     "../src/custom/claude-notice.ts",
+    "../src/custom/forked-claude-answer.ts",
     "../src/custom/event-log/cli-log.ts",
     "../src/custom/event-log/custom-log.ts",
     "../src/custom/event-log/event-log-types.ts",
