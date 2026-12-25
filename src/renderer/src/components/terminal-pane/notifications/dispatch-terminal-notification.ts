@@ -50,6 +50,7 @@ import {
   readAgentAttentionNotificationSound
 } from '../../../attention/agent-attention-notification-delivery'
 import { recordAgentFinishDropped } from '@/attention/agent-finish-drop-breadcrumb'
+import { sendWithClaudeAnswer } from '../../../../../custom/claude-notice-wait' // CUSTOM-HOOK: claude-notice
 
 const AGENT_NOTIFICATION_SNAPSHOT_MAX_AGE_MS = 10_000
 
@@ -248,7 +249,8 @@ export function dispatchTerminalNotification(
     requested = true
     const owner = resolveTerminalNotificationOwner(state, worktreeId, event)
     const executionHost = notificationExecutionHostForOwner(owner)
-    deliverAgentAttentionNotification(
+    // CUSTOM-HOOK: claude-notice
+    sendWithClaudeAnswer(
       {
         source: event.source,
         ...(notificationId ? { notificationId } : {}),
@@ -262,8 +264,15 @@ export function dispatchTerminalNotification(
         isActiveWorktree: request.workspaceIsActive,
         ...agentSnapshot
       },
-      sound,
-      event.onDispatchResult
+      {
+        read: () =>
+          event.paneKey
+            ? useAppStore.getState().agentStatusByPaneKey.get(event.paneKey)
+            : undefined,
+        subscribe: (onChange) => useAppStore.subscribe(onChange)
+      },
+      state.settings,
+      (ready) => deliverAgentAttentionNotification(ready, sound, event.onDispatchResult)
     )
   }
 

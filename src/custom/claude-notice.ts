@@ -7,6 +7,7 @@ export type ClaudeNoticeInput = {
   agentState?: string
   agentTurnOutcome?: string
   agentLastAssistantMessage?: string
+  agentPrompt?: string
   agentToolName?: string
   agentToolInput?: string
   agentPendingPrompt?: { question: string } | { approval: true }
@@ -36,7 +37,7 @@ export function makeClaudeNotice(req: ClaudeNoticeInput): ClaudeNotice | null {
     (req.agentTurnOutcome === undefined || req.agentTurnOutcome === 'success')
   ) {
     head = '✅ Bitti'
-    body = lastAnswer(req.agentLastAssistantMessage) ?? 'Claude işini bitirdi.'
+    body = lastAnswer(req.agentLastAssistantMessage) ?? askedText(req) ?? 'Claude işini bitirdi.'
   } else {
     return null
   }
@@ -69,6 +70,12 @@ export function lastAnswer(text: string | undefined): string | null {
   const first = lines.find((l) => !l.startsWith('|')) ?? lines[0] ?? ''
   const s = clean(first)
   return s ? shorten(s, CLAUDE_NOTICE_BODY_LIMIT) : null
+}
+
+/** With no answer to quote, the notice says which request is done. */
+function askedText(req: ClaudeNoticeInput): string | null {
+  const asked = clean(req.agentPrompt ?? '')
+  return asked ? `İsteğin: ${shorten(asked, 90)}` : null
 }
 
 function pendingText(req: ClaudeNoticeInput): string | null {

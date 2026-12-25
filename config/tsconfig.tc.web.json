@@ -31,6 +31,7 @@
     "../src/custom/claude-chrome/chrome-note-types.ts",
     "../src/custom/claude-chrome/preload.ts",
     "../src/custom/claude-extension-page.ts",
+    "../src/custom/claude-notice-wait.ts",
     "../src/custom/cmd-click-plus/project-plus-cmd-click.ts",
     "../src/custom/cmd-click-plus/tab-plus-cmd-click.ts",
     "../src/custom/cmd-t-by-focus/cmd-t-by-focus.ts",

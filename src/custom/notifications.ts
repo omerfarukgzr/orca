@@ -36,7 +36,10 @@ export function formatCustomNotification<T extends { title: string; body: string
   const notice =
     request && isCustomFeatureEnabled('claude-notice') ? makeClaudeNotice(request) : null
   if (notice) {
-    customLog('claude-notice', 'notification', { title: notice.title })
+    customLog('claude-notice', 'notification', {
+      title: notice.title,
+      hasAnswer: Boolean(request?.agentLastAssistantMessage)
+    })
     // Electron shows `subtitle` on macOS; the notice has its own limits, so short-notifications skips it.
     return { ...options, ...notice }
   }

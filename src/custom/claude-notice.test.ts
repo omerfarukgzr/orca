@@ -36,6 +36,14 @@ describe('makeClaudeNotice', () => {
     expect(body?.endsWith('kelime…')).toBe(true)
   })
 
+  it('names the request when the answer never came', () => {
+    const finish = { ...base, agentState: 'done' }
+    expect(makeClaudeNotice({ ...finish, agentPrompt: 'raporu düzelt' })?.body).toBe(
+      'İsteğin: raporu düzelt'
+    )
+    expect(makeClaudeNotice(finish)?.body).toBe('Claude işini bitirdi.')
+  })
+
   it('names the waiting tool', () => {
     const notice = makeClaudeNotice({
       ...base,
