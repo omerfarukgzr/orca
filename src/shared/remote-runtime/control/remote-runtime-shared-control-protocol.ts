@@ -14,13 +14,9 @@ export function getSubscriptionId(result: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null
 }
 
-/** The stream's own end; a multiplex's end of one of its terminals (`streamId`) leaves it open. */
 export function isEndResult(result: unknown): boolean {
   return (
-    typeof result === 'object' &&
-    result !== null &&
-    (result as { type?: unknown }).type === 'end' &&
-    !('streamId' in result)
+    typeof result === 'object' && result !== null && (result as { type?: unknown }).type === 'end'
   )
 }
 

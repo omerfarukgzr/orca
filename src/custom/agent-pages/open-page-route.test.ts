@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { takeUpOpenPage, withOpenPageTarget } from './open-page-route'
 
-vi.mock('../../main/ipc/browser/browser-tab-registration-wait', () => ({
+vi.mock('../../main/browser/guest-lifecycle/browser-tab-registration-wait', () => ({
   waitForTabRegistration: async () => {},
   waitForTabFirstLoad: async () => {}
 }))

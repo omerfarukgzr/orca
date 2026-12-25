@@ -3,7 +3,7 @@
 import {
   waitForTabFirstLoad,
   waitForTabRegistration
-} from '../../main/ipc/browser/browser-tab-registration-wait'
+} from '../../main/browser/guest-lifecycle/browser-tab-registration-wait'
 import type { RuntimeBrowserCommandHost } from '../../main/runtime/browser/commands/browser-command-contracts'
 
 /** What `tab close` answers when the page stays, so the agent does not try again. */

@@ -33,6 +33,8 @@ export type WorkerEffect = {
   createdAt?: number
   /** JSON WorkerTerminalHostScope where a created worktree lives, so remote/SSH workspaces never match local ones. */
   hostScope?: string
+  /** Ref a created worktree's branch started from. */
+  baseRef?: string
   state?: string
   tabId?: string
   leafId?: string
@@ -87,9 +89,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
   launchPreferences?: AgentLaunchPreferences
   startupPrompt?: string
   onStartupPromptCarry?: (carried: boolean) => void
-  taskId: string
-  /** CUSTOM-HOOK: handoff-links — the Task's title, so the tab opens with it instead of worker-<task>. */
-  title?: string
+  title: string
   effects: WorkerEffect[]
   /** Whom the worker's tab is for (`workerTabPerson`): a teammate's joins their own workspace. */
   person: NewChatTabPerson
@@ -112,7 +112,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
     ...(args.startupPrompt ? { startupPrompt: args.startupPrompt } : {}),
     ...(args.onStartupPromptCarry ? { onStartupPromptCarry: args.onStartupPromptCarry } : {}),
     ...(args.launchPreferences ? { launchPreferences: args.launchPreferences } : {}),
-    title: args.title || `worker-${args.taskId}`, // CUSTOM-HOOK: handoff-links
+    title: args.title,
     // Worker creation is background work and must not pull the sidebar away.
     surfaceOwner: false
   })

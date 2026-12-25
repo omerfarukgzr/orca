@@ -51,7 +51,9 @@ export function answerRemoteCliBrowserScope(
 }
 
 export function createRequestedBrowserTab(
-  data: IpcEventPayload<UiApi['onRequestTabCreate']>
+  data: IpcEventPayload<UiApi['onRequestTabCreate']>,
+  /** The active workspace when the request arrived. */
+  requestedFromWorktreeId: string | null
 ): void {
   if (data.clientHostedSourcePageId) {
     void createClientHostedTabBesideBrowserPage({
@@ -74,13 +76,17 @@ export function createRequestedBrowserTab(
   }
   try {
     const store = useAppStore.getState()
+    const isKnownWorkspace = (id: string): boolean =>
+      store.getKnownWorktreeById(id) !== undefined ||
+      (isFloatingWorkspaceId(id) && store.settings?.floatingTerminalEnabled === true)
+    const activeWorktreeId =
+      requestedFromWorktreeId && isKnownWorkspace(requestedFromWorktreeId)
+        ? requestedFromWorktreeId
+        : store.activeWorktreeId
     // Why the fallback last: an extension's tab goes where its profile was last used only when
     // nothing is active, and only to a workspace this window still knows.
     const fallbackWorktreeId =
-      data.fallbackWorktreeId &&
-      (store.getKnownWorktreeById(data.fallbackWorktreeId) ||
-        (isFloatingWorkspaceId(data.fallbackWorktreeId) &&
-          store.settings?.floatingTerminalEnabled === true))
+      data.fallbackWorktreeId && isKnownWorkspace(data.fallbackWorktreeId)
         ? data.fallbackWorktreeId
         : null
     // CUSTOM-HOOK: agent-tab-in-caller-group — the terminal that ran the CLI decides, not the screen.
@@ -96,7 +102,7 @@ export function createRequestedBrowserTab(
       data.worktreeId ??
       callerPlacement.worktreeId ??
       (data.split ? splitCallerWorktreeId(store, data.splitFromTabId) : undefined) ??
-      store.activeWorktreeId ??
+      activeWorktreeId ??
       fallbackWorktreeId
     if (!worktreeId) {
       window.api.ui.replyTabCreate({
@@ -212,7 +218,7 @@ export function createRequestedBrowserTab(
     recordAgentPage(useAppStore.getState(), data.callerTabId, workspace.id) // CUSTOM-HOOK: agent-pages
     // Why: registerGuest fires with the page ID, not the workspace ID; return it so waitForTabRegistration can correlate.
     const pages = useAppStore.getState().browserPagesByWorkspace[workspace.id] ?? []
-    // A layout-owner build draws the page once main's frame lands: answer the id it was opened under.
+    // The page is drawn once main's frame lands: answer the id it was opened under.
     const browserPageId =
       naming.browserPageId ?? pages[0]?.id ?? workspace.activePageId ?? workspace.id
     acquireBrowserAutomationBootstrapLease(worktreeId, browserPageId)

@@ -1,4 +1,4 @@
-import { mirrorBrowserAgentPageActive } from '@/components/browser-pane/agent-cursor/browser-agent-activity-state'
+import { mirrorBrowserAgentPageActive } from '@/lib/browser/agent-activity/browser-agent-activity-state'
 import { getBrowserPageRemoteOwnerEnvironmentId } from '../../browser/ownership/remote-browser-tab-ownership'
 import type { RuntimeMobileSessionTabsResult } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { toWebTerminalSurfaceTabId } from '../../../../../shared/workspace-layout/terminal-surface-id'
@@ -9,6 +9,11 @@ import {
 } from '../agent-status/agent-status-primitives'
 import { collectCollidingRetractionPaneKeys } from '../agent-status/retraction-pane-ownership'
 import { hostPageNamesPatch } from '../../../../../custom/host-menu/page-names' // CUSTOM-HOOK: host-menu
+import {
+  buildClosedMirrorSessionRecordsPatch,
+  endedMirrorTabIds
+} from '../agent-status/closed-mirror-session-records'
+import { closedHostTabIds } from '../../hosted-terminals/recovery/surfaces/web-session-terminal-orphan-recovery-surface-index'
 import { replacePendingBrowserActivity } from './frame-drawn-browser-activity'
 import { adoptFrameDrawnClientHostedBrowserHandles } from './frame-drawn-desktop-browser-handles'
 import { buildFrameDrawnWorkspaceFollowPatch } from './frame-drawn-workspace-follow'
@@ -71,7 +76,7 @@ export function buildFrameDrawnWorkspaceStatusPatch(
 
   const retractionPaneKeys = collectCollidingRetractionPaneKeys(
     state,
-    retractedTabIds,
+    [...retractedTabIds, ...endedMirrorTabIds(state, snapshot)],
     environmentId,
     worktreeId,
     batchContext
@@ -112,6 +117,18 @@ export function buildFrameDrawnWorkspaceStatusPatch(
         retractionPaneKeys,
         batchContext
       )
+  // Nothing confirms an omission here, so only the host's closed record retires a mirror's records.
+  const closedTabIds = new Set([...closedHostTabIds(snapshot)].map(toWebTerminalSurfaceTabId))
+  const sessionRecordsPatch = removalFrame
+    ? null
+    : buildClosedMirrorSessionRecordsPatch(
+        state,
+        agentStatusPatch,
+        sweepTabsByWorktree,
+        snapshot,
+        retractedTabIds.filter((tabId) => closedTabIds.has(tabId)),
+        retractionPaneKeys
+      )
   const remirroredClosedTabLiftPatch = buildRemirroredClosedTabMarkerLiftPatch(
     retractedTabSweepPatch?.recentlyClosedAgentStatusTabIds ??
       state.recentlyClosedAgentStatusTabIds,
@@ -144,6 +161,7 @@ export function buildFrameDrawnWorkspaceStatusPatch(
     ...hostPageNamesPatch(state, environmentId, [worktreeId]), // CUSTOM-HOOK: host-menu
     ...agentStatusPatch,
     ...retractedTabSweepPatch,
+    ...sessionRecordsPatch,
     ...remirroredClosedTabLiftPatch,
     ...(nextUnreadTerminalTabs !== state.unreadTerminalTabs
       ? { unreadTerminalTabs: nextUnreadTerminalTabs }

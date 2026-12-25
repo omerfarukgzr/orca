@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store/index'
 import { useLiveTabLabel } from '@/store/keyed-subscriptions/use-keyed-store-hooks'
 import { useWorktreeAgentRow } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
-import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
+import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
 import { getAgentRowPrimaryText } from '../../shared/agent-status/presentation/agent-row-primary-text'
 import { resolveUnifiedTabLabel } from '../../shared/workspace-layout/tab-groups/tab-title-resolution'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'

@@ -50,7 +50,7 @@ export function markVisited(
   workspaceId: string,
   previous: PreviousActive,
   nextHostId?: ExecutionHostId | null,
-  /** 'user-open': the user's own open, which may start a stopped WSL distro (E9). */
+  /** 'user-open': the user's own open, which may start a stopped WSL distro. */
   navigationIntent?: 'user-open'
 ): void {
   noteUserWorkspaceOpen(workspaceId, navigationIntent)
@@ -82,11 +82,16 @@ function stampActivationVisits(
 export function buildActivationStateTransition(
   state: VisitState & Pick<AppState, 'activeRepoId' | 'isNavigatingHistory'>,
   worktreeId: string,
-  args: { repoId: string; stampsVisit: boolean; nextHostId: ExecutionHostId | null }
+  args: {
+    repoId: string
+    stampsVisit: boolean
+    nextHostId: ExecutionHostId | null
+    preferredActiveUnifiedTabId?: string
+  }
 ): { stateTransition: ActiveWorktreeStateTransition } | undefined {
-  const { stampsVisit, nextHostId } = args
+  const { stampsVisit, nextHostId, preferredActiveUnifiedTabId } = args
   const repoId = args.repoId === state.activeRepoId ? null : args.repoId
-  if (repoId === null && !stampsVisit) {
+  if (repoId === null && !stampsVisit && preferredActiveUnifiedTabId === undefined) {
     return undefined
   }
   const previousActive = readPreviousActive(state)
@@ -95,6 +100,7 @@ export function buildActivationStateTransition(
   return {
     stateTransition: (current) => ({
       activate: true,
+      ...(preferredActiveUnifiedTabId ? { preferredActiveUnifiedTabId } : {}),
       patch: {
         ...(repoId !== null ? { activeRepoId: repoId } : {}),
         ...(stampsVisit

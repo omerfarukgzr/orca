@@ -23,7 +23,7 @@ const PROGRAM_STATUS_FACET_REPUBLISH_MS = 250
 
 export abstract class AgentHookServerIngestTerminal extends AgentHookServerIngestLaunch {
   ingestProgramStatusFacet(event: { paneKey: string; facet: ProgramStatusFacet | null }): void {
-    const paneKey = this.resolvePaneKeyAlias(event.paneKey.trim())
+    const paneKey = this.paneKeyAliases.resolve(event.paneKey.trim())
     if (
       paneKey.length > MAX_PANE_KEY_LEN ||
       (!parsePaneKey(paneKey) && !parseLegacyNumericPaneKey(paneKey))
@@ -70,7 +70,7 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
     lapsesProgramStatusChildHold?: true
   }): void {
     const physicalPaneKey = event.paneKey.trim()
-    let paneKey = this.resolvePaneKeyAlias(physicalPaneKey)
+    let paneKey = this.paneKeyAliases.resolve(physicalPaneKey)
     const parsedPaneKey = parsePaneKey(paneKey)
     const legacyPaneKey = parseLegacyNumericPaneKey(paneKey)
     if (paneKey.length === 0) {
@@ -98,7 +98,7 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
       typeof event.connectionId === 'string' && event.connectionId.trim().length > 0
         ? event.connectionId.trim()
         : null
-    const worktreeId = this.filedHookWorkspace(
+    const worktreeId = this.rowFiling.workspaceFor(
       paneKey,
       event.worktreeId?.trim() || undefined,
       connectionId
@@ -111,10 +111,9 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
       connectionId
     })
     const newRun = event.origin === 'process' && event.payload.state === 'working'
-    const allowRetainedOwner =
-      this.restartedStatusLaunchTokenHashByPaneKey.get(paneKey)?.allowRetainedOwner === true
+    const allowRetainedOwner = this.paneGate.restartTokens.get(paneKey)?.allowRetainedOwner === true
     // Process-lifetime working proves a new run, like a hook turn boundary.
-    const disposition = this.getAgentStatusDisposition(
+    const disposition = this.paneGate.decide(
       paneKey,
       newRun
         ? { processNewTurn: true, ...(allowRetainedOwner ? { retainedLaunchTokenHash } : {}) }
@@ -167,7 +166,7 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
           authorityVerified: true,
           emitStatusRowMutation: false
         })
-        paneKey = this.resolvePaneKeyAlias(paneKey)
+        paneKey = this.paneKeyAliases.resolve(paneKey)
       }
     }
     const recorded = this.state.lastStatusByPaneKey.get(paneKey) as
@@ -205,7 +204,7 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
           this.commitStatusRowMutation(mutationBefore, previous)
         }
         this.dropStatusEntry(paneKey)
-        this.emitPaneStatusCleared({ paneKey, programStatusRemoved: true })
+        this.subscribers.emitPaneCleared({ paneKey, programStatusRemoved: true })
       }
       return
     }
@@ -255,13 +254,13 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
         this.emitEnrichedStatus(previous)
       }
       if (hookOwnsAgent && previous) {
-        this.settleClaudePromptBlocked(previous)
+        this.interrupts.settleClaudePromptBlocked(previous)
       }
       return
     }
     const preserveActiveTurnStamp =
       previous?.payload.turnCompletedAt !== undefined &&
-      previous.payload.turnCompletedAt === this.activeHookTurnCompletedAtByPaneKey.get(paneKey)
+      previous.payload.turnCompletedAt === this.rowTiming.turnCompletedAt(paneKey)
     if (
       !previous?.restoredUnconfirmed &&
       previous?.connectionId === connectionId &&
@@ -322,6 +321,9 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
       replacesEndedAgent
     )
     // CUSTOM-HOOK: claude-notice
-    forkedClaudeAnswer(applied, (row, read) => this.followStopReply(recorded, row, read))
+    forkedClaudeAnswer(applied, (row, read) => {
+      const body = { payload: { transcript_path: read.stopTranscriptPath } }
+      this.stopReplyReads.follow('claude', body, recorded, row, read)
+    })
   }
 }

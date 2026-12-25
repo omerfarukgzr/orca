@@ -56,11 +56,15 @@ it(
       }
     )
     await vi.waitFor(() =>
-      expect(events).toEqual([{ type: 'ready' }, { type: 'end', streamId: 3, verdict: 'exited' }])
+      expect(events).toEqual([
+        { type: 'ready' },
+        { type: 'terminal-ended', ended: { streamId: 3, verdict: 'exited' } }
+      ])
     )
 
     expect(stream.sendBinary(Uint8Array.of(7))).toBe(true)
-    await vi.waitFor(() => expect(echoed).toEqual([7]))
+    // Before the echo comes the host's end for older windows, as a binary error frame.
+    await vi.waitFor(() => expect(echoed.at(-1)).toBe(7))
     expect(released).not.toHaveBeenCalled()
 
     stream.sendBinary(Uint8Array.of(0))
