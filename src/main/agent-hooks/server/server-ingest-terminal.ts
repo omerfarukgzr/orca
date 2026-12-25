@@ -17,7 +17,7 @@ import {
 } from './program-status/hook-precedence'
 import { deferProgramStatusRecheck } from './program-status/program-status-recheck'
 import type { ProgramStatusFacet } from '../../../shared/program-status/facet'
-import { forkedClaudeAnswer } from '../../../custom/forked-claude-answer' // CUSTOM-HOOK: claude-notice
+import { isMovedClaudeRow, readForkedClaudeAnswer } from '../../../custom/forked-claude-answer' // CUSTOM-HOOK: claude-notice
 
 const PROGRAM_STATUS_FACET_REPUBLISH_MS = 250
 
@@ -209,8 +209,9 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
       return
     }
     const helpersIdleAt = this.state.antigravityChildWorkByPaneKey.get(paneKey)?.helpersIdleAt
+    // CUSTOM-HOOK: claude-notice. No hook ever settles a moved conversation's row, so its terminal does.
     const yieldEndsAt =
-      event.fromProgramStatus === true
+      event.fromProgramStatus === true && !isMovedClaudeRow(previous)
         ? programStatusHookYieldEndsAt(
             previous,
             payload,
@@ -321,9 +322,6 @@ export abstract class AgentHookServerIngestTerminal extends AgentHookServerInges
       replacesEndedAgent
     )
     // CUSTOM-HOOK: claude-notice
-    forkedClaudeAnswer(applied, (row, read) => {
-      const body = { payload: { transcript_path: read.stopTranscriptPath } }
-      this.stopReplyReads.follow('claude', body, recorded, row, read)
-    })
+    readForkedClaudeAnswer(this.stopReplyReads, recorded, applied)
   }
 }
