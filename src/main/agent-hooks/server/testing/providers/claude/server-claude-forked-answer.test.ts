@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { AgentHookEventPayload } from '../../../../../../shared/agent-hook-listener/listener-event'
 import { AgentHookServer } from '../../../agent-hook-server'
 import { buildBody, PANE, postHookEvent } from '../../server.test-fixtures'
 
@@ -129,6 +130,22 @@ it('hears the terminal after an interrupt that left a background shell running',
   // The first session's shell still holds the row Orca restated.
   expect(row()).toMatchObject({ state: 'working', mainAgent: { state: 'done' } })
   terminal('working')
+  terminal('done', 'success')
+  await vi.waitFor(() => expect(row()?.lastAssistantMessage).toContain('Short line.'))
+  expect(row()?.state).toBe('done')
+})
+
+it('takes the answer when the row lost its owner after the move', async () => {
+  await moveToJob()
+  terminal('working')
+  const inside = server as unknown as {
+    state: { lastStatusByPaneKey: ReadonlyMap<string, AgentHookEventPayload> }
+    writeLegacyStatusRow(row: AgentHookEventPayload): boolean
+  }
+  const stored = () => inside.state.lastStatusByPaneKey.get(PANE)!
+  expect(stored().agentPresence?.session).toBe(FIRST)
+  inside.writeLegacyStatusRow({ ...stored(), agentPresence: undefined })
+  expect(stored().agentPresence).toBeUndefined()
   terminal('done', 'success')
   await vi.waitFor(() => expect(row()?.lastAssistantMessage).toContain('Short line.'))
   expect(row()?.state).toBe('done')

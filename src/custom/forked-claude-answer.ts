@@ -7,20 +7,25 @@ import { isCustomFeatureEnabled } from './features'
 
 type FinishedRow = Pick<
   AgentHookEventPayload,
-  'payload' | 'providerSession' | 'agentPresence' | 'connectionId'
+  'payload' | 'providerSession' | 'agentPresence' | 'hostTurn' | 'connectionId'
 >
 
 /** The pane's owner keeps the first session's id; the row points at the background job's. */
-export function isMovedClaudeRow(
-  row: Pick<FinishedRow, 'payload' | 'providerSession' | 'agentPresence'> | undefined
-): boolean {
+export function isMovedClaudeRow(row: Omit<FinishedRow, 'connectionId'> | undefined): boolean {
+  const firstSession = row && (row.agentPresence?.session ?? lastHookSession(row))
   return (
     row?.payload.agentType === 'claude' &&
-    row.agentPresence?.session !== undefined &&
+    firstSession !== undefined &&
     row.providerSession !== undefined &&
-    row.providerSession.id !== row.agentPresence.session &&
+    row.providerSession.id !== firstSession &&
     isCustomFeatureEnabled('claude-notice')
   )
+}
+
+/** A row can lose its owner after the move; its turn record still names the last session a hook spoke for. */
+function lastHookSession(row: Pick<FinishedRow, 'hostTurn'>): string | undefined {
+  const [source, session] = row.hostTurn?.owner.split(':') ?? []
+  return source === 'claude' && session ? session : undefined
 }
 
 /** Reads the answer from the transcript when a moved conversation finished without it. */
