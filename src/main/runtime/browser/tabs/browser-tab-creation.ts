@@ -5,6 +5,8 @@ import {
   redactKagiSessionToken
 } from '../../../../shared/browser/navigation/browser-url'
 import { takeUpOpenPage } from '../../../../custom/agent-pages/open-page-route' // CUSTOM-HOOK: agent-pages
+import { withConversationTab } from '../../../../custom/agent-tab-group/moved-caller' // CUSTOM-HOOK: agent-tab-in-caller-group
+import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
 import { checkedBrowserCommandSignal } from '../../desktop-browser-bridge/remote-cli-browser-scope'
 import { createBrowserTabInRenderer } from './browser-tab-renderer-create'
 import type { RuntimeNavigationTarget } from '../../../../shared/remote-runtime/session-graph/runtime-navigation'
@@ -89,9 +91,14 @@ export class RuntimeBrowserTabCreation {
 
   async browserTabCreate(
     // CUSTOM-HOOK: agent-tab-in-caller-group — callerTabId is the CLI's terminal tab.
-    requested: BrowserTabCreateRequest & { callerTabId?: string; worktreeFromCwd?: boolean },
+    asked: BrowserTabCreateRequest & {
+      callerTabId?: string
+      callerSessionId?: string
+      worktreeFromCwd?: boolean
+    },
     caller?: BrowserTabCreateCaller
   ): Promise<{ browserPageId: string }> {
+    const requested = withConversationTab(asked, () => agentHookServer.getStatusSnapshot())
     // A host with no window has no layout to split: its tab opens plain, here or on a paired desktop.
     const params =
       requested.split &&

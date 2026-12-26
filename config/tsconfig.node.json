@@ -103,6 +103,7 @@
     "../src/custom/remote-mic/remote-mic-player.ts",
     "../src/custom/remote-mic/remote-mic-types.ts",
     "../src/custom/phone-push-owner.ts",
+    "../src/custom/agent-tab-group/moved-caller.ts",
     "../src/custom/lsp/lsp-types.ts",
     "../src/custom/lsp/main/lsp-connection.ts",
     "../src/custom/lsp/main/lsp-go-workspace.ts",

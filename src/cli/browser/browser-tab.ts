@@ -21,6 +21,7 @@ import { RuntimeClientError, RuntimeRpcFailureError } from '../runtime/connectio
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
 import { isBrowserTabSplitDirection } from '../../shared/browser/workspaces/browser-tab-split-direction'
 import { getBrowserWorktreeSelector } from '../workspace-selection/workspace-selector'
+import { callerSession } from '../../custom/agent-tab-group/caller-session' // CUSTOM-HOOK: agent-tab-in-caller-group
 import { getBrowserCommandTarget, getScopedBrowserWorktreeSelector } from './browser-command-target'
 
 export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
@@ -103,7 +104,7 @@ export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
         profileId,
         ...(split ? { split, ...(callerTabId ? { splitFromTabId: callerTabId } : {}) } : {}),
         // CUSTOM-HOOK: agent-tab-in-caller-group — the host opens the tab in this terminal's group.
-        ...(callerTabId ? { callerTabId } : {}),
+        ...(callerTabId ? { callerTabId, ...callerSession() } : {}),
         // A workspace read from the folder yields to the caller's terminal; --worktree does not.
         ...(callerTabId && !flags.has('worktree') ? { worktreeFromCwd: true } : {}),
         ...(flags.has('headless') ? { placement: { kind: 'server' } } : {}),
@@ -122,7 +123,9 @@ export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
       {
         index,
         // CUSTOM-HOOK: agent-pages — the host keeps a page the user has seen open.
-        ...(process.env.ORCA_TAB_ID ? { callerTabId: process.env.ORCA_TAB_ID } : {}),
+        ...(process.env.ORCA_TAB_ID
+          ? { callerTabId: process.env.ORCA_TAB_ID, ...callerSession() }
+          : {}),
         ...target
       }
     )

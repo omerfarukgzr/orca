@@ -3,6 +3,8 @@ import {
   PAGE_KEPT_REASON,
   withOpenPageTarget
 } from '../../../../custom/agent-pages/open-page-route' // CUSTOM-HOOK: agent-pages
+import { withConversationTab } from '../../../../custom/agent-tab-group/moved-caller' // CUSTOM-HOOK: agent-tab-in-caller-group
+import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
 import type { RuntimeBrowserTabQueries } from './browser-tab-queries'
 import {
   resolveClientPageToClose,
@@ -44,12 +46,14 @@ export class RuntimeBrowserTabClose {
     >
   ) {}
 
-  async browserTabClose(requested: {
+  async browserTabClose(asked: {
     index?: number
     page?: string
     worktree?: string
     callerTabId?: string
+    callerSessionId?: string
   }): Promise<{ closed: boolean; kept?: true; reason?: string }> {
+    const requested = withConversationTab(asked, () => agentHookServer.getStatusSnapshot())
     const params = await withOpenPageTarget(this.host, requested) // CUSTOM-HOOK: agent-pages
     const resolvedPage = params.page
       ? ((await resolveBrowserPageReference(this.host, params.page, params.worktree)) ??

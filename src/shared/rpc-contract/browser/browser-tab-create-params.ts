@@ -24,6 +24,7 @@ export const BrowserTabCreateParams = lazyZodSchema(() =>
     splitFromTabId: OptionalString,
     // CUSTOM-HOOK: agent-tab-in-caller-group — the terminal tab that ran the command (ORCA_TAB_ID).
     callerTabId: OptionalString,
+    callerSessionId: OptionalString,
     worktreeFromCwd: z.boolean().optional(),
     // Layout owner: the server tab the page joins, else the one a new tab follows. Older hosts drop both.
     browserTabId: OptionalString,

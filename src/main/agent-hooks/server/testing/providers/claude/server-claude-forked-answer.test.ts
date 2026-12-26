@@ -138,6 +138,7 @@ it('hears the terminal after an interrupt that left a background shell running',
 it('takes the answer when the row lost its owner after the move', async () => {
   await moveToJob()
   terminal('working')
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: both members exist on the server; the test writes the row a lost owner leaves behind.
   const inside = server as unknown as {
     state: { lastStatusByPaneKey: ReadonlyMap<string, AgentHookEventPayload> }
     writeLegacyStatusRow(row: AgentHookEventPayload): boolean

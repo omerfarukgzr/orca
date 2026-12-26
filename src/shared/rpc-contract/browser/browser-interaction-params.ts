@@ -115,7 +115,8 @@ export const TabClose = lazyZodSchema(() =>
     page: OptionalString,
     worktree: OptionalString,
     // CUSTOM-HOOK: agent-pages — the terminal tab that ran the command (ORCA_TAB_ID).
-    callerTabId: OptionalString
+    callerTabId: OptionalString,
+    callerSessionId: OptionalString
   })
 )
 
