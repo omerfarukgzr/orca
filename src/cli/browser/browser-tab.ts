@@ -21,7 +21,7 @@ import { RuntimeClientError, RuntimeRpcFailureError } from '../runtime/connectio
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
 import { isBrowserTabSplitDirection } from '../../shared/browser/workspaces/browser-tab-split-direction'
 import { getBrowserWorktreeSelector } from '../workspace-selection/workspace-selector'
-import { callerSession } from '../../custom/agent-tab-group/caller-session' // CUSTOM-HOOK: agent-tab-in-caller-group
+import { callerSession } from './browser-caller-session' // CUSTOM-HOOK: agent-tab-in-caller-group
 import { getBrowserCommandTarget, getScopedBrowserWorktreeSelector } from './browser-command-target'
 
 export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
