@@ -33,6 +33,8 @@ import {
   type PushTarget
 } from './push-target-registry'
 
+import { ownedPhonePushes } from '../../../custom/phone-push-owner' // CUSTOM-HOOK: phone-push-owner
+
 export {
   dropDeadPushRegistrations,
   livePushTargets,
@@ -113,7 +115,8 @@ export class PushDispatcher {
 
   async coveredTokenDigests(request: PushCoverageRequest): Promise<PushCoverageResult> {
     return !this.stopped && this.deliveryMode !== 'disabled'
-      ? this.slots.coveredDigests(this.registry, request)
+      ? (ownedPhonePushes(this.registry, request) ?? // CUSTOM-HOOK: phone-push-owner
+          this.slots.coveredDigests(this.registry, request))
       : { coveredTokenDigests: [] }
   }
 

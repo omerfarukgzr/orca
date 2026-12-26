@@ -44,6 +44,7 @@
     "../src/custom/event-log/renderer/describe-input.ts",
     "../src/custom/event-log/renderer/install.ts",
     "../src/custom/event-log/renderer/layout-diff.ts",
+    "../src/custom/feature-catalog-notices.ts",
     "../src/custom/feature-catalog-remote.ts",
     "../src/custom/feature-catalog-types.ts",
     "../src/custom/feature-catalog.ts",
