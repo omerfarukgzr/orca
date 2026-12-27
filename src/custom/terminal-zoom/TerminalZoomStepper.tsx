@@ -1,6 +1,6 @@
 // Status bar: Orca's own terminal font size (Settings › Terminal) with − and +, beside the voice button.
 import React from 'react'
-import { Minus, Plus, Type } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { useAppStore } from '@/store/index'
@@ -41,7 +41,6 @@ export function TerminalZoomStepper(): React.JSX.Element | null {
           className="inline-flex shrink-0 items-center gap-0.5 text-muted-foreground"
           {...keepPaneFocusPressProps}
         >
-          <Type className="size-3" />
           <button
             type="button"
             aria-label="Terminal yazısını küçült"
