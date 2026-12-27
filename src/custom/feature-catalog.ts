@@ -246,6 +246,15 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
+    id: 'terminal-zoom-stepper',
+    group: 'Görünüm ve sistem',
+    title: 'Alt çubukta terminal yazı boyutu',
+    description:
+      'Alttaki çubukta Sesli düğmesinin yanında − ve + ile bütün terminallerin yazısını küçültüp büyütür.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'fork-build-chip',
     group: 'Görünüm ve sistem',
     keepInSafeMode: true,

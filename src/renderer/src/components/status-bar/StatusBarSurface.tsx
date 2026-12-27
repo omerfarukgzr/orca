@@ -21,6 +21,7 @@ import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
 import { ForkBuildChip } from '../../../../custom/fork-build/ForkBuildChip' // CUSTOM-HOOK: fork-build-chip
+import { TerminalZoomStepper } from '../../../../custom/terminal-zoom/TerminalZoomStepper' // CUSTOM-HOOK: terminal-zoom-stepper
 
 const PetStatusSegment = lazyWithPreload(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -142,6 +143,8 @@ export function StatusBarSurface({
           {!isPairedWebClientWindow() ? (
             <>
               <PluginStatusBarItems alignment="right" />
+              {/* CUSTOM-HOOK: terminal-zoom-stepper */}
+              <TerminalZoomStepper />
               <CaffeinateStatusSegment />
             </>
           ) : null}

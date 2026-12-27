@@ -124,6 +124,8 @@
     "../src/custom/settings-hub/orca-menu-bar-icon-back.ts",
     "../src/custom/settings-hub/right-sidebar-tabs-menu.tsx",
     "../src/custom/tab-create-menu/CustomizerFooterItems.tsx",
+    "../src/custom/terminal-zoom/TerminalZoomStepper.tsx",
+    "../src/custom/terminal-zoom/step-terminal-font.ts",
     "../src/custom/weekly-usage-headline.ts",
     "../src/preload/api-types.ts",
     "../src/preload/api/**/*",
