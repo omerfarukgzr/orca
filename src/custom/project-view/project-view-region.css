@@ -25,6 +25,12 @@
   background: var(--pv-surface);
 }
 
+/* The same for the fade beside them, which softens a long name's end. */
+[data-pv-head='open'] [data-repo-header-actions]::before,
+[data-pv-head='alone'] [data-repo-header-actions]::before {
+  background-image: linear-gradient(to right, transparent, var(--pv-surface));
+}
+
 /* Orca sets the header's indent inline for a full-width row; part of it is the surface's margin now. */
 [data-pv-head] [data-repo-header-id] {
   margin-left: -2px;
