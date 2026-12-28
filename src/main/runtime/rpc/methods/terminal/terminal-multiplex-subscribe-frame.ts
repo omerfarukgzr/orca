@@ -1,5 +1,5 @@
-import { decodeTerminalStreamJson } from '../../../../../shared/terminal/stream/terminal-stream-protocol'
-import { errorMessage } from '../../../../../shared/errors/error-message'
+import { decodeTerminalStreamJson } from '#shared/terminal/stream/terminal-stream-protocol'
+import { errorMessage } from '#shared/errors/error-message'
 import { TerminalMultiplexSubscribeFrame } from './stream-schemas'
 import type { TerminalMultiplexConnection } from './terminal-multiplex-connection'
 import { canonicalMobileViewportClient } from './terminal-input-delivery'
@@ -36,7 +36,8 @@ export function installMultiplexSubscribeFrame(state: TerminalMultiplexConnectio
       endSubscribeStep('no-terminal') // CUSTOM-HOOK: event-log
       return
     }
-    const incarnationId = state.runtime.getPtyExecutionHostMetadata(ptyId).incarnationId
+    const incarnationId =
+      state.runtime.parts.launches.getPtyExecutionHostMetadata(ptyId).incarnationId
     let stream: TerminalMultiplexStream | null = null
     let installedStream: TerminalMultiplexStream | null = null
     try {

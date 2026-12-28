@@ -7,7 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { AgentStateDot, agentStateLabel } from '@/components/agent/status/AgentStateDot'
+import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
+import { agentStateLabel } from '@/lib/agent-status/presentation/agent-state-label'
 import { useTerminalTabActivity } from '@/components/tab-bar/terminal-tabs/use-terminal-tab-activity'
 import {
   terminalTabActivityToAgentDotState,

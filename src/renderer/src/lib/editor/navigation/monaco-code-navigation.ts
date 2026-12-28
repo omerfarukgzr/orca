@@ -1,7 +1,7 @@
 import type * as Monaco from 'monaco-editor'
 import { useAppStore } from '@/store/index'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
-import { lineRevealNeedsSourceView } from '@/components/editor/view-mode/markdown-preview-controls'
+import { lineRevealNeedsSourceView } from '@/lib/editor/view-state/markdown-view-modes'
 import { areSameFilePaths } from './definition-candidate-ranking'
 import { extractImportSpecifierAtColumn } from './import-path-resolver'
 import {
@@ -15,7 +15,6 @@ import {
   registerNavigationModelContext,
   rememberCrossFileTarget,
   resolveModelNavContext,
-  type NavigationModelContext,
   type PendingCrossFileTarget
 } from './monaco-navigation-context'
 import {
@@ -40,7 +39,7 @@ import { resolveSymbolDefinitions } from './symbol-definition-resolver'
 import { MAX_PARSE_BYTES } from './tree-sitter-runtime'
 import { customLspOwns } from '../../../../../custom/lsp/renderer/custom-lsp-owner' // CUSTOM-HOOK: lsp
 
-export { getNavigationModelContext, registerNavigationModelContext, type NavigationModelContext }
+export { getNavigationModelContext, registerNavigationModelContext }
 
 function cachedDefinitionPreview(
   model: Monaco.editor.ITextModel,
@@ -75,6 +74,8 @@ function openCrossFileDefinition(
     mode: 'edit'
   })
 
+  // References and Peek can open another line of the file than the one remembered.
+  const lineContent = line === target.line ? target.lineContent : undefined
   const language = detectLanguage(target.relativePath)
   const opened = state.openFile(
     {
@@ -105,7 +106,11 @@ function openCrossFileDefinition(
       line,
       column,
       matchLength,
-      lfPosition: true
+      lfPosition: true,
+      diskMatch:
+        lineContent === undefined
+          ? undefined
+          : { match: { line, column, matchLength, lineContent } }
     })
   }
   if (typeof opened === 'string') {
@@ -232,7 +237,10 @@ export function installMonacoCodeNavigation(monaco: typeof Monaco): () => void {
                 line: target.line,
                 column: target.column,
                 matchLength:
-                  target.line === target.endLine ? Math.max(0, target.endColumn - target.column) : 0
+                  target.line === target.endLine
+                    ? Math.max(0, target.endColumn - target.column)
+                    : 0,
+                lineContent: target.lineContent
               })
               // Peek resolves locations through Monaco's model registry.
               if (!monaco.editor.getModel(targetUri)) {

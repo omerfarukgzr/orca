@@ -6,7 +6,7 @@ import type { AppState } from '@/store/types'
 import { useTranslate } from '@/i18n/use-translate'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import WorktreeContextMenu from '@/components/sidebar/workspace-actions/context-menu/WorktreeContextMenu'
-import { useIsSleepingWorktree } from '@/components/sidebar/workspace-actions/sleep/use-worktree-sleep-state'
+import { useIsSleepingWorktree } from '@/lib/workspace/sleep/use-worktree-sleep-state'
 import {
   WorktreeCardPortsDetails,
   WorktreeCardPortsTrigger

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
-import { hydrateShellPath } from '../../../main/startup/shell-environment/hydrate-shell-path'
+import { hydrateShellPath } from '../../../main/shell-environment/hydrate-shell-path'
 
 function nvmBinDirs(): string[] {
   const root = join(homedir(), '.nvm', 'versions', 'node')

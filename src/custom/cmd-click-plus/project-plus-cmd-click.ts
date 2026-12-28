@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useAppStore } from '@/store/index'
-import { submitFolderWorkspaceCreate } from '@/components/sidebar/workspace-creation/folder/folder-workspace-composer-submit'
+import { submitFolderWorkspaceCreate } from '@/lib/workspace/creation/folder/folder-workspace-composer-submit'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import type { ProjectGroup } from '../../shared/project/groups/project-group-types'

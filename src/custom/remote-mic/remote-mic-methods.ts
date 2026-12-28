@@ -19,12 +19,13 @@ const host = new RemoteMicHost({
 function terminalOf(runtime: OrcaRuntimeService, handle: string): RemoteMicTerminal {
   return {
     send: (text) =>
-      runtime.sendTerminal(
+      runtime.parts.input.sendTerminal(
         handle,
         { text, enter: false, interrupt: false },
         { inputKind: 'driving', inputSource: 'desktop' }
       ),
-    readScreen: async () => (await runtime.readTerminal(handle, { screen: true })).tail
+    readScreen: async () =>
+      (await runtime.parts.queries.readTerminal(handle, { screen: true })).tail
   }
 }
 
@@ -33,6 +34,7 @@ export const REMOTE_MIC_METHODS = [
     name: 'remoteMic.start',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: RemoteMicStart,
     handler: async (params, { runtime }): Promise<RemoteMicStartResult> =>
       process.platform === 'darwin' && isCustomFeatureEnabled('remote-mic')
@@ -43,6 +45,7 @@ export const REMOTE_MIC_METHODS = [
     name: 'remoteMic.chunk',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: RemoteMicChunk,
     handler: (params) => host.chunk(params.micId, params.seq, params.audioBase64)
   }),
@@ -50,6 +53,7 @@ export const REMOTE_MIC_METHODS = [
     name: 'remoteMic.finish',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: RemoteMicHandle,
     handler: (params) => host.finish(params.micId)
   }),
@@ -57,6 +61,7 @@ export const REMOTE_MIC_METHODS = [
     name: 'remoteMic.cancel',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: RemoteMicHandle,
     handler: async (params) => {
       await host.cancel(params.micId, 'viewer')

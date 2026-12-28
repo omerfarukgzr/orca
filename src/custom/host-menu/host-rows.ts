@@ -81,3 +81,21 @@ export function withHostMenu(
   })
   return tabs.some((row, i) => row !== frame.tabs[i]) ? { ...frame, tabs } : frame
 }
+
+type RowLists = {
+  mobileSessionTabsByWorktree: Iterable<
+    readonly [string, { tabs: readonly RuntimeMobileSessionSnapshotTab[] }]
+  >
+  republishMobileSessionTabsSnapshot(worktreeId: string): void
+}
+
+/** Paired clients drop a same-version frame, so a changed row needs a new one. */
+export function republishRows(lists: RowLists, tabIds: ReadonlySet<string>): void {
+  // Collected first: republishing writes to the same map.
+  const holding = Array.from(lists.mobileSessionTabsByWorktree).filter(([, { tabs }]) =>
+    tabs.some((tab) => tabIds.has(menuRowId(tab) ?? ''))
+  )
+  for (const [worktreeId] of holding) {
+    lists.republishMobileSessionTabsSnapshot(worktreeId)
+  }
+}

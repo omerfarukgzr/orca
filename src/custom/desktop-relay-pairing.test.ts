@@ -10,7 +10,7 @@ import {
   runtimeRelayEndpoint,
   runtimeRelayPairingTestSwitchOn
 } from '../shared/remote-runtime/pairing/runtime-relay-endpoint'
-import { remoteRuntimeOneLinkAllowed } from '../main/ipc/runtime-environments/connections/runtime-environment-one-link'
+import { remoteRuntimeOneLinkAllowed } from '../main/runtime/environments/connections/runtime-environment-one-link'
 import { CUSTOM_FEATURES_SETTING, setCustomSettingsSource } from './features'
 
 const credential = { kind: 'token' as const, deviceToken: 'token' }

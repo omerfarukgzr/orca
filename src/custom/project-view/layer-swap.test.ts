@@ -51,7 +51,7 @@ vi.mock('@/lib/workspace/activation/sidebar-worktree-activation', () => ({
 vi.mock('@/lib/workspace/tabs/workspace-tab-commands', () => ({
   dispatchWorkspaceTabCommand: vi.fn()
 }))
-vi.mock('@/components/terminal-pane/input/focus/focus-terminal-tab-surface', () => ({
+vi.mock('@/lib/pane-manager/pane-focus/focus-terminal-tab-surface', () => ({
   focusTerminalTabSurface: vi.fn()
 }))
 vi.mock('@/lib/agent-session/structured-agent-session-tab-activation', () => ({
@@ -64,10 +64,10 @@ vi.mock('@/lib/overlay-interaction/visible-overlay', () => ({ isModalBackdropSho
 vi.mock('@/lib/workspace/creation/worktree-creation-surface', () => ({
   selectWorktreeCreationSurfaceShown: () => false
 }))
-vi.mock('@/components/browser-pane/host-guest/metadata/browser-guest-metadata-cache', () => ({
+vi.mock('@/lib/browser/guest/browser-guest-metadata-cache', () => ({
   issueBrowserGuestNavigation: vi.fn()
 }))
-vi.mock('@/components/browser-pane/host-guest/webview-registry', () => ({
+vi.mock('@/lib/browser/guest/webview-registry', () => ({
   webviewRegistry: new Map()
 }))
 vi.mock('../event-log/custom-log', () => ({ customLog: fake.log }))

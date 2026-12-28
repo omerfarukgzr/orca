@@ -34,7 +34,10 @@ export abstract class RemoteRuntimeTerminalBinarySnapshots extends RemoteRuntime
       const requestId = stream.snapshotInfo?.requestId
       stream.snapshotTarget =
         typeof requestId === 'number' ||
-        (stream.initialSnapshotReceived && stream.pendingSnapshotRequest)
+        // An image the host pushed after dropping output never answers our request.
+        (stream.initialSnapshotReceived &&
+          stream.pendingSnapshotRequest &&
+          !stream.snapshotInfo?.pushedAfterOverflow)
           ? 'request'
           : stream.initialSnapshotReceived
             ? 'recovery'
@@ -94,6 +97,7 @@ export abstract class RemoteRuntimeTerminalBinarySnapshots extends RemoteRuntime
           alternateScreen: info?.alternateScreen,
           terminalOwner: info?.terminalOwner,
           lastTitle: info?.lastTitle,
+          mode2031Subscribed: info?.mode2031Subscribed,
           // Replay at host grid dimensions because wraps/cursor moves depend on it; pushes must carry the same dimensions as requests.
           cols: info?.cols,
           rows: info?.rows,

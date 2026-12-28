@@ -7,8 +7,11 @@ import {
   readLocalRuntimeCapabilitiesOrUnknown
 } from '@/runtime/hosts/capabilities/local-runtime-capabilities'
 import { selectVisibleAgentOrchestration } from '@/runtime/agent-orchestration/visible-agent-orchestration'
-import { selectWorktreeAgentOrchestration } from '@/components/sidebar/workspace-card/activity/worktree-agent-orchestration-index'
-import type { AgentStatusOrchestrationContext } from '../../../../shared/agent-status/contracts/agent-status-types'
+import { selectWorktreeAgentOrchestration } from '@/runtime/agent-orchestration/worktree-agent-orchestration-index'
+import {
+  isRestoredLineage,
+  type AgentStatusOrchestrationContext
+} from '../../../../shared/agent-status/contracts/agent-status-types'
 import { useAppStore } from '@/store/index'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import {
@@ -64,7 +67,8 @@ async function hostKeepsWorkersOpen(target: RuntimeClientTarget): Promise<boolea
 
 export function readWorkerAutoClose(
   target: RuntimeClientTarget,
-  subject: WorkerAutoCloseSubject
+  subject: WorkerAutoCloseSubject,
+  options: { background?: boolean } = {}
 ): Promise<WorkerAutoCloseState | null> {
   return hostKeepsWorkersOpen(target)
     .then((supported) =>
@@ -73,7 +77,7 @@ export function readWorkerAutoClose(
             target,
             'orchestration.workerAutoClose',
             hostWorkerSubject(target, subject),
-            RPC_OPTIONS
+            { ...RPC_OPTIONS, background: options.background }
           )
         : null
     )
@@ -124,14 +128,16 @@ const subscribeWorkerActivity = (listener: () => void) =>
 // Changes when the pane's Dispatch or agent moves on, so the host is asked right then; null for non-workers.
 function workerActivity(state: ActivityState, paneKey: string, worktreeId?: string): string | null {
   const context = selectVisibleAgentOrchestration(state)[paneKey]
-  if (context) {
+  if (context && !isRestoredLineage(context)) {
     return dispatchActivity(state, paneKey, context)
   }
   if (!worktreeId) {
     return null
   }
   // Any other terminal where a worker runs may be bound to it (its setup or a startup tab); the host knows.
-  const workers = Object.entries(selectWorktreeAgentOrchestration(state, worktreeId))
+  const workers = Object.entries(selectWorktreeAgentOrchestration(state, worktreeId)).filter(
+    ([, worker]) => !isRestoredLineage(worker)
+  )
   return workers.length > 0
     ? workers
         .map(([workerPaneKey, worker]) => dispatchActivity(state, workerPaneKey, worker))
@@ -182,7 +188,8 @@ export function useWorkerAutoClose(
       return
     }
     return pollWorkerAutoClose(
-      () => readWorkerAutoClose(target, subject),
+      // A worker pane left open is no use of an idle WSL host.
+      () => readWorkerAutoClose(target, subject, { background: true }),
       (next) => publishWorkerAutoClose(key, next)
     )
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- key covers target and subject by value.

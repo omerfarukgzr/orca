@@ -2,7 +2,7 @@
 // a server's entry once its pairing is removed or replaced.
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { listEnvironments } from '../../shared/remote-runtime/host-store/runtime-environment-store'
-import { onRuntimeEnvironmentRemoved } from '../../main/ipc/runtime-environments/catalog/runtime-environment-removal-hooks'
+import { onRuntimeEnvironmentRemoved } from '../../main/runtime/environments/catalog/runtime-environment-removal-hooks'
 import { pruneRelayResume, setRelayResumeUserDataPath } from './relay-resume-store'
 
 export function startRelayResumeStore(): void {

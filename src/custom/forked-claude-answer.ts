@@ -1,8 +1,8 @@
 // Claude Code can move a pane's conversation into a background job. Orca declines that job's hooks and
 // learns of its finish from the terminal, which carries no answer. The job's transcript has it.
 import type { AgentHookEventPayload } from '../shared/agent-hook-listener/listener-event'
-import type { EnrichedAgentHookEventPayload } from '../main/agent-hooks/server/server-types'
-import type { StopReplyReads } from '../main/agent-hooks/server/stop-reply-reads'
+import type { EnrichedAgentHookEventPayload } from '../main/agent-hooks/server/rows/status-row-types'
+import type { StopReplyReads } from '../main/agent-hooks/server/turns/stop-reply-reads'
 import { isCustomFeatureEnabled } from './features'
 
 type FinishedRow = Pick<

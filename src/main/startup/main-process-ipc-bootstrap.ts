@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import { registerCustomLsp } from '../../custom/lsp/main/register-custom-lsp' // CUSTOM-HOOK: lsp
 import { registerHandoffLinks } from '../../custom/handoff-links/main' // CUSTOM-HOOK: handoff-links
+import { republishRows } from '../../custom/host-menu/host-rows' // CUSTOM-HOOK: host-menu
 import { registerHostMenu } from '../../custom/host-menu/main' // CUSTOM-HOOK: host-menu
 import { registerEventLog } from '../../custom/event-log/main' // CUSTOM-HOOK: event-log
 import { setClaudeChromeFollower } from '../../custom/claude-account-switch' // CUSTOM-HOOK: claude-chrome-follow
@@ -8,7 +9,7 @@ import {
   followClaudeChrome,
   installClaudeChromeFollow
 } from '../../custom/claude-chrome/chrome-session-switch' // CUSTOM-HOOK: claude-chrome-follow
-import { logStartupMilestone } from './diagnostics/startup-diagnostics'
+import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
 import { mainProcessState as state } from './main-process-state'
 import { parseOpenInMainWindowRequest } from '../../shared/window-ownership/main-window-view-request'
 import { registerDesktopCoreOwnerIpcHandlers } from '../ipc/desktop-core-owner-setting-ipc'
@@ -29,7 +30,13 @@ import { subscribeAgentSessionUploadRemoval } from '../native-chat/agent-session
 export function registerMainProcessIpcHandlers(): void {
   registerCustomLsp() // CUSTOM-HOOK: lsp
   registerHandoffLinks() // CUSTOM-HOOK: handoff-links
-  registerHostMenu((ids) => state.core.runtime?.republishWorktreesHoldingTabs(ids)) // CUSTOM-HOOK: host-menu
+  // CUSTOM-HOOK: host-menu
+  registerHostMenu((ids) => {
+    const tabs = state.core.runtime?.parts.tabs
+    if (tabs) {
+      republishRows(tabs, ids)
+    }
+  })
   registerEventLog() // CUSTOM-HOOK: event-log
   // CUSTOM-HOOK: claude-chrome-follow
   setClaudeChromeFollower({ install: installClaudeChromeFollow, follow: followClaudeChrome })
@@ -49,7 +56,7 @@ export function registerMainProcessIpcHandlers(): void {
       state.firstWindowStartupServicesReady,
       state.managedWslCliStartupBarrierReady
     ])
-    await state.core.runtime?.prepareStructuredAgentSessionStartupRestoration()
+    await state.core.runtime?.parts.chats.prepareStructuredAgentSessionStartupRestoration()
   })
   // Only hosts holding a saved/new structured chat have local rows for the renderer to mirror.
   ipcMain.handle('app:holdsStructuredAgentSessions', () => structuredAgentSessionsHeld())
@@ -72,8 +79,8 @@ export function registerMainProcessIpcHandlers(): void {
       localPtyProviderStartupReady: state.localPtyProviderStartupReady,
       reconcile: async () => {
         try {
-          await state.core.runtime?.refreshRestoredOrchestrationAuthority()
-          return await state.core.runtime?.reconcileLegacyWorkerTerminals({
+          await state.core.runtime?.parts.recovery.refreshRestoredOrchestrationAuthority()
+          return await state.core.runtime?.parts.recovery.reconcileLegacyWorkerTerminals({
             materializeRenderer: true
           })
         } finally {
@@ -81,7 +88,7 @@ export function registerMainProcessIpcHandlers(): void {
 
           const { placeUnshownLiveTerminalsBestEffort } =
             await import('../runtime/terminal/adoption/unshown-live-terminal-placement')
-          await placeUnshownLiveTerminalsBestEffort(state.core.runtime)
+          await placeUnshownLiveTerminalsBestEffort(state.core.runtime?.parts.queries)
         }
       },
       onDeferredRecoveryError: (error) => {
@@ -91,7 +98,7 @@ export function registerMainProcessIpcHandlers(): void {
       // Only the pass after terminal reconnect leaves every restored worker terminal resolvable.
       if (options?.afterReconnect === true) {
         state.core.runtime?.startupWorkerAuthority.finish()
-        void state.core.runtime?.reportWorkerStopsAcrossRestartOnce()
+        void state.core.runtime?.parts.recovery.reportWorkerStopsAcrossRestartOnce()
       }
     })
   })

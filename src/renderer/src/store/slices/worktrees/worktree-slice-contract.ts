@@ -119,6 +119,8 @@ export type WorktreeSlice = {
   hasHydratedWorktreePurge: boolean
   /** Startup owns the initial all-host refresh; sidebar repo-change refreshes stay gated until it finishes. */
   startupWorktreeRefreshCompleted: boolean
+  /** Session-only. This computer's project list, SSH hosts included, was read again after startup applied the saved session. */
+  startupLocalProjectsRead: boolean
   /** Session-only. False until startup applies the saved session; before then a null active workspace means not restored yet, not nothing to open. */
   startupSessionHydrated: boolean
   fetchDetectedWorktrees: (repoId: string) => Promise<DetectedWorktreeListResult | null>
@@ -162,7 +164,11 @@ export type WorktreeSlice = {
   ) => Promise<void>
   createWorktree: (call: CreateWorktreeCall) => Promise<CreatedWorktreeResult>
   /** Register an in-flight background creation and make it the active surface. */
-  beginPendingWorktreeCreation: (entry: PendingWorktreeCreation) => void
+  beginPendingWorktreeCreation: (
+    entry: PendingWorktreeCreation,
+    /** `select: false` leaves what the user is looking at. */
+    options?: { select?: boolean }
+  ) => void
   /** Merge a status patch into an existing pending entry. */
   updatePendingWorktreeCreation: (
     creationId: string,

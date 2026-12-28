@@ -40,7 +40,7 @@ export function workerSurfaceFactory(
   onStartupPromptCarry: ((carried: boolean) => void) | undefined
 ): AgentLaunchSurfaceFactory {
   const recordSurfaceStage = (worktreeId: string): void => {
-    args.db.recordWorkerStage({
+    args.db.workerStages.recordWorkerStage({
       dispatchId: args.dispatchId,
       stage: 'terminal_creating',
       worktreeId,
@@ -50,7 +50,7 @@ export function workerSurfaceFactory(
   return {
     createStructuredSession: async ({ worktreeId }) => {
       recordSurfaceStage(worktreeId)
-      const dispatch = args.db.getDispatchContextById(args.dispatchId)
+      const dispatch = args.db.dispatches.getDispatchContextById(args.dispatchId)
       const session = await createStructuredWorkerSessionForWorktree({
         runtime: args.runtime,
         worktreeId,
@@ -70,7 +70,7 @@ export function workerSurfaceFactory(
     },
     createTerminalAgent: async ({ worktreeId }) => {
       recordSurfaceStage(worktreeId)
-      const dispatch = args.db.getDispatchContextById(args.dispatchId)
+      const dispatch = args.db.dispatches.getDispatchContextById(args.dispatchId)
       const terminal = await createExistingWorktreeWorkerTerminal({
         runtime: args.runtime,
         worktreeId,
@@ -79,14 +79,16 @@ export function workerSurfaceFactory(
         ...(startupPrompt ? { startupPrompt } : {}),
         ...(onStartupPromptCarry ? { onStartupPromptCarry } : {}),
         // CUSTOM-HOOK: handoff-links
-        title: handoffTaskTitle(dispatch && args.db.getTask(dispatch.task_id)?.task_title) || args.terminalTitle,
+        title:
+          handoffTaskTitle(dispatch && args.db.tasks.getTask(dispatch.task_id)?.task_title) ||
+          args.terminalTitle,
         effects: args.effects,
         person: workerTabPerson(args.runtime.bots.list(), dispatch, worktreeId)
       })
       onTerminalCreation(terminal)
       // CUSTOM-HOOK: handoff-links — hang the tab under its starter now, not after worker-start returns.
       void linkWorkerTabToCreator(terminal.tabId, dispatch?.creator_handle, (h) =>
-        args.runtime.showTerminal(h)
+        args.runtime.parts.queries.showTerminal(h)
       )
       return {
         handle: terminal.handle,

@@ -65,6 +65,7 @@ export function SectionHeaderActions({
       {row.repo && ctx.groupBy === 'repo' ? (
         <ProjectRepoButtons // CUSTOM-HOOK: project-new-tab (Orca's RepoHeaderRepoButtons when off)
           repo={row.repo}
+          iconRepo={row.iconRepo}
           hostRepos={row.hostRepos}
           label={label}
           pinHost={isSingleHostProjectHeader(row)}
