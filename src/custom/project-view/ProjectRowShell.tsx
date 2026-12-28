@@ -40,8 +40,8 @@ export function RowShell({
         handoff && HANDOFF_ROW,
         fold &&
           (fold.folded
-            ? '[&>:first-child]:!pr-10 [&>:first-child]:group-hover/pv-row:!pr-[60px]'
-            : '[&>:first-child]:!pr-6 [&>:first-child]:group-hover/pv-row:!pr-11')
+            ? '[&>:first-child]:!pr-10 [&>:first-child]:group-hover/pv-row:!pr-[62px]'
+            : '[&>:first-child]:!pr-6 [&>:first-child]:group-hover/pv-row:!pr-[62px]')
       )}
       data-pv-row={front ? 'front' : ''}
     >
@@ -50,7 +50,10 @@ export function RowShell({
       <button
         type="button"
         aria-label={label}
-        className="absolute right-[3px] top-1/2 hidden size-[18px] -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-worktree-sidebar-accent hover:text-foreground group-hover/pv-row:flex"
+        className={cn(
+          'absolute top-1/2 hidden size-[18px] -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-worktree-sidebar-accent hover:text-foreground group-hover/pv-row:flex',
+          fold ? 'right-[41px]' : 'right-[3px]'
+        )}
         onClick={(e) => {
           e.stopPropagation()
           onClose()

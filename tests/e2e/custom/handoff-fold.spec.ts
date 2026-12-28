@@ -76,9 +76,16 @@ test('handoffs fold in the sidebar and list down from the tab', async ({ orcaPag
   const shot = (name: string) => page.screenshot({ path: test.info().outputPath(`${name}.png`) })
   await shot('open')
 
+  // × once slid under the pointer on its way to the fold and closed the tab.
+  await page.mouse.move(900, 600)
+  const resting = await fold.boundingBox()
+  await fold.hover()
+  expect(await fold.boundingBox()).toEqual(resting)
+  await shot('hover')
   await fold.click()
   await expect(branch).toHaveCount(0)
   await expect(fold).toHaveText('3')
+  expect(await fold.boundingBox()).toEqual(resting)
   expect(await frontTab(page)).toBe(opener.tabId)
   await shot('folded')
 
