@@ -209,12 +209,22 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
+    id: 'handoff-fold',
+    group: 'Proje görünümü',
+    requires: 'project-view',
+    title: 'Sol menüde devirleri daralt',
+    description:
+      'Devir açan satırın sağındaki ok altındaki devirleri gizler, yerine sayıları kalır. İçinde olduğun ve sana soru soran devir gizlenmez.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'handoff-strip',
     group: 'Proje görünümü',
     requires: 'project-view',
     title: 'Devirler sekme çubuğunda kapsül',
     description:
-      'Devredilen sekmeler ayrı sekme olarak değil, açan sekmenin içinde sağ bölmede durum simgesi ve sayıyla durur; tıklayınca liste açılır, açık devir açan sekmeyle tek kapsül olur.',
+      'Devredilen sekmeler ayrı sekme olarak durmaz, açan sekmede yalnız sayıları görünür; sayıya basınca liste aşağı açılır. Bir devir açıkken açan sekme seçili görünür.',
     defaultEnabled: true,
     applies: 'now'
   },

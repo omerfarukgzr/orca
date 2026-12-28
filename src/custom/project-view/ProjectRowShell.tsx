@@ -2,6 +2,7 @@ import React from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { HANDOFF_ROW } from './HandoffBranch'
+import { HandoffFoldToggle, type HandoffFold } from './HandoffFoldToggle'
 
 /** The front row sits on the active project's surface, so it takes a stronger wash and bold text. */
 const FRONT_ROW =
@@ -18,6 +19,7 @@ export function RowShell({
   label,
   front,
   handoff = false,
+  fold,
   onClose,
   children
 }: {
@@ -25,6 +27,8 @@ export function RowShell({
   front: boolean
   /** Opened by orca-devret and not opened by him yet: the title in Cave's "in use" blue. */
   handoff?: boolean
+  /** Set on a row that opened handoffs. */
+  fold?: HandoffFold
   onClose: () => void
   children: React.ReactNode
 }): React.JSX.Element {
@@ -33,11 +37,16 @@ export function RowShell({
       className={cn(
         'group/pv-row relative min-w-0 rounded-[6px] [&_.compact-agent-row]:text-[length:var(--pv-row-text,13px)] [&_.compact-agent-row]:rounded-[6px] [&_.compact-agent-row]:px-1.5 [&_.compact-agent-row>.min-w-6]:hidden [&>:first-child]:group-hover/pv-row:pr-7',
         front && FRONT_ROW,
-        handoff && HANDOFF_ROW
+        handoff && HANDOFF_ROW,
+        fold &&
+          (fold.folded
+            ? '[&>:first-child]:!pr-10 [&>:first-child]:group-hover/pv-row:!pr-[60px]'
+            : '[&>:first-child]:!pr-6 [&>:first-child]:group-hover/pv-row:!pr-11')
       )}
       data-pv-row={front ? 'front' : ''}
     >
       {children}
+      {fold ? <HandoffFoldToggle {...fold} /> : null}
       <button
         type="button"
         aria-label={label}

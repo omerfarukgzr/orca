@@ -1,60 +1,11 @@
-/* Handoff capsule: an opener tab carries its followed handoffs in a right-hand segment. While one handoff is open,
-   the capsule reads as the active tab and that handoff is marked in its list. */
+/* Handoff capsule: an opener tab carries the number of its followed handoffs, listed in a menu below. While one
+   handoff is open, the opener reads as the active tab. */
 
-[data-handoff-divider] {
-  width: 1px;
-  height: 14px;
-  margin-inline: 6px 2px;
-  flex-shrink: 0;
-  background-color: var(--tab-strip-divider);
-}
-
-[data-handoff-segment] {
-  flex-shrink: 0;
-  margin-inline-end: 4px;
-}
-
-[data-handoff-segment] button {
-  color: inherit;
-}
-
-[data-handoff-segment] button:hover {
-  background-color: var(--color-pill-hover-bg);
-}
-
-[data-handoff-segment='open'] [data-handoff-item] {
-  color: var(--color-muted-foreground);
-}
-
-[data-handoff-count] {
-  color: var(--color-muted-foreground);
-}
-
-/* A handoff waiting for an answer turns only the segment amber; the opener stays calm. */
-[data-handoff-segment='closed']:has([data-handoff-attention]) > [data-handoff-toggle],
-[data-handoff-segment='open'] [data-handoff-item]:has([data-handoff-attention]) {
+/* A handoff waiting for an answer turns only the number amber; the opener stays calm. */
+[data-handoff-toggle][data-handoff-attention] {
   background-color: color-mix(in srgb, var(--annotation-highlight) 18%, transparent);
 }
 
-/* Another tab is active: the capsule keeps a thin outline, its handoffs dimmed but readable. */
-[data-handoff-role='opener'][data-active='false'] {
-  border-color: var(--tab-strip-divider);
-}
-
-[data-handoff-role='opener'][data-active='false']:not(:hover) [data-handoff-segment] {
-  opacity: 0.75;
-}
-
-/* The capsule needs more room than a plain tab. */
-[data-tab-strip-slot]:has([data-handoff-segment]) > * {
-  max-width: 380px;
-}
-
-[data-tab-strip-slot]:has([data-handoff-segment='open']) > * {
-  max-width: none;
-}
-
-/* One of its handoffs is open: the capsule reads as the active tab, the open handoff marked in its list. */
 [data-handoff-role='holder'] {
   background-color: var(--tab-active);
   color: var(--foreground);
@@ -68,9 +19,4 @@
 
 [data-unfocused-split-group] [data-handoff-role='holder'] {
   background-color: var(--color-pill-active-bg-unfocused-group);
-}
-
-[data-handoff-segment='open'] [data-handoff-item][data-handoff-current] {
-  background-color: color-mix(in srgb, currentColor 14%, transparent);
-  color: var(--foreground);
 }

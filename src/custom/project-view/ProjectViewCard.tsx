@@ -15,6 +15,7 @@ import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import { isBrowser, isTerminalLike, pagesInFront } from './project-view-model'
 import { useRowFacts } from '../host-menu/use-row-facts'
 import { HandoffBranch } from './HandoffBranch'
+import type { HandoffFold } from './HandoffFoldToggle'
 import { useRegionHandoffRows, useTabAgentRows } from './region-handoff-rows'
 import { WorktreePages } from './ProjectPages'
 import { ICON_BOX, ROW_CLASS, RowShell } from './ProjectRowShell'
@@ -112,12 +113,17 @@ function RegionTerminals({ ids }: { ids: readonly string[] }): React.JSX.Element
   }
   return (
     <div className="flex flex-col gap-px">
-      {rows.map(({ tab, depth, last }) => {
+      {rows.map(({ tab, depth, last, handoffs, folded }) => {
         const worktreeId = owner.get(tab)
         return worktreeId ? (
           <HandoffBranch key={tab.id} depth={depth} last={last}>
             <WorktreeRows worktreeId={worktreeId}>
-              <TerminalTabRows tab={tab} worktreeId={worktreeId} now={now} />
+              <TerminalTabRows
+                tab={tab}
+                worktreeId={worktreeId}
+                now={now}
+                fold={handoffs > 0 ? { openerId: tab.entityId, handoffs, folded } : undefined}
+              />
             </WorktreeRows>
           </HandoffBranch>
         ) : null
@@ -129,19 +135,21 @@ function RegionTerminals({ ids }: { ids: readonly string[] }): React.JSX.Element
 function TerminalTabRows({
   tab,
   worktreeId,
-  now
+  now,
+  fold
 }: {
   tab: Tab
   worktreeId: string
   now: number
+  fold: HandoffFold | undefined
 }): React.JSX.Element {
   const { keys, focusedPaneKey, onActivate } = useTabAgentRows(tab, worktreeId)
   if (keys.length === 0) {
-    return <TerminalRow tab={tab} worktreeId={worktreeId} />
+    return <TerminalRow tab={tab} worktreeId={worktreeId} fold={fold} />
   }
   return (
     <>
-      {keys.map((key) => (
+      {keys.map((key, i) => (
         <AgentRow
           key={key}
           paneKey={key}
@@ -150,6 +158,8 @@ function TerminalTabRows({
           focused={key === focusedPaneKey}
           onActivate={onActivate}
           now={now}
+          // A split tab draws several rows; the last one meets the branch.
+          fold={i === keys.length - 1 ? fold : undefined}
         />
       ))}
     </>
@@ -162,7 +172,8 @@ function AgentRow({
   worktreeId,
   focused,
   onActivate,
-  now
+  now,
+  fold
 }: {
   paneKey: string
   tab: Tab
@@ -170,6 +181,7 @@ function AgentRow({
   focused: boolean
   onActivate: (tabId: string, paneKey: string) => void
   now: number
+  fold: HandoffFold | undefined
 }): React.JSX.Element | null {
   const row = useAgentRowWithTabLabel(paneKey, tab)
   const terminalFront = useAppStore(
@@ -178,7 +190,7 @@ function AgentRow({
   const acknowledgedAt = useAppStore((s) => s.acknowledgedAgentsByPaneKey[paneKey] ?? 0)
   const { newHandoff } = useRowFacts(worktreeId, tab)
   if (!row) {
-    return <TerminalRow tab={tab} worktreeId={worktreeId} />
+    return <TerminalRow tab={tab} worktreeId={worktreeId} fold={fold} />
   }
   const unvisited = row.rowSource === 'live' && acknowledgedAt < agentAttentionTurnAt(row.entry)
   return (
@@ -186,6 +198,7 @@ function AgentRow({
       label="Terminali kapat"
       front={focused && terminalFront}
       handoff={newHandoff}
+      fold={fold}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
       <CompactAgentRow
@@ -201,7 +214,15 @@ function AgentRow({
   )
 }
 
-function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): React.JSX.Element {
+function TerminalRow({
+  tab,
+  worktreeId,
+  fold
+}: {
+  tab: Tab
+  worktreeId: string
+  fold: HandoffFold | undefined
+}): React.JSX.Element {
   const generatedTitles = useAppStore((s) => s.settings?.tabAutoGenerateTitle === true)
   const label = useLiveTabLabel(tab.id, resolveUnifiedTabLabel(tab, generatedTitles, 'Terminal'))
   const { waiting, newHandoff } = useRowFacts(worktreeId, tab)
@@ -218,6 +239,7 @@ function TerminalRow({ tab, worktreeId }: { tab: Tab; worktreeId: string }): Rea
       label="Terminali kapat"
       front={front}
       handoff={newHandoff}
+      fold={fold}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
       <div
