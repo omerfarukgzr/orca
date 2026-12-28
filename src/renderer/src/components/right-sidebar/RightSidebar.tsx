@@ -61,6 +61,11 @@ import { useRightSidebarTabRouting } from './activity-bar/use-right-sidebar-tab-
 import { useRightSidebarPanelWidth } from './layout/use-right-sidebar-panel-width'
 import { selectPendingCreationShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { appStoreActions } from '@/store/actions'
+import {
+  pressRightPanelIcon,
+  useRightPanelFolded,
+  useRightPanelFoldReset
+} from '../../../../custom/right-panel-fold/right-panel-fold' // CUSTOM-HOOK: right-panel-fold
 
 const RIGHT_SIDEBAR_POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 5 } }
 // Stable props keep one member's catalog update from re-rendering every probe.
@@ -80,6 +85,9 @@ function RightSidebarInner(): React.JSX.Element {
   })
   const rightSidebarShortcut = useShortcutLabel('sidebar.right.toggle')
   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const folded = useRightPanelFolded() // CUSTOM-HOOK: right-panel-fold
+  useRightPanelFoldReset(rightSidebarOpen) // CUSTOM-HOOK: right-panel-fold
+  const stripShown = rightSidebarOpen || folded // CUSTOM-HOOK: right-panel-fold
   const rightSidebarTab = useAppStoreKey('rightSidebarTab')
   const routeRequestId = useAppStoreKey('rightSidebarRouteRequestId')
   const routeFocusesVaultSearch = useAppStoreKey('rightSidebarRouteFocusesVaultSearch')
@@ -97,7 +105,7 @@ function RightSidebarInner(): React.JSX.Element {
   const activityBarPosition = useAppStoreKey('activityBarPosition')
   const setActivityBarPosition = appStoreActions.setActivityBarPosition
   const [topActivityStripWidth, setTopActivityStripWidth] = useState<number | null>(null)
-  const items = useRightSidebarBotActivityItems({ rightSidebarOpen })
+  const items = useRightSidebarBotActivityItems({ rightSidebarOpen: stripShown }) // CUSTOM-HOOK: right-panel-fold
   const { visibleItems: availableItems, botBadgeSource, groupMembers, showsHomeTab } = items
   const { effectiveTab, selectActivityTab } = useRightSidebarTabRouting(items)
 
@@ -163,8 +171,9 @@ function RightSidebarInner(): React.JSX.Element {
   const resizeHandleRef = useRef<HTMLDivElement | null>(null)
   const announceDraftWidth = useWidthReadout(resizeHandleRef)
   const { containerRef, isResizing, onResizeStart } = useSidebarResize<HTMLDivElement>({
-    isOpen: rightSidebarOpen,
-    width: renderedRightSidebarWidth,
+    isOpen: stripShown, // CUSTOM-HOOK: right-panel-fold
+    // The seam line keeps its 1px, so the icons never move.
+    width: folded ? 1 : renderedRightSidebarWidth, // CUSTOM-HOOK: right-panel-fold
     minWidth: RIGHT_SIDEBAR_MIN_WIDTH,
     maxWidth,
     deltaSign: -1,
@@ -247,8 +256,11 @@ function RightSidebarInner(): React.JSX.Element {
       key={item.id}
       item={item}
       layout="side"
-      active={effectiveTab === item.id}
-      onClick={(fromKeyboard) => selectActivityTab(item.id, fromKeyboard)}
+      active={!folded && effectiveTab === item.id} // CUSTOM-HOOK: right-panel-fold
+      onClick={(fromKeyboard) =>
+        // CUSTOM-HOOK: right-panel-fold
+        pressRightPanelIcon(item.id, effectiveTab, () => selectActivityTab(item.id, fromKeyboard))
+      }
       statusIndicator={item.id === 'checks' ? checksStatus : null}
     />
   ))
@@ -322,7 +334,7 @@ function RightSidebarInner(): React.JSX.Element {
       <div
         ref={containerRef}
         // main.css [data-shell-card] lets the open panel reach the window's right edge.
-        data-right-sidebar-open={rightSidebarOpen ? '' : undefined}
+        data-right-sidebar-open={stripShown ? '' : undefined} // CUSTOM-HOOK: right-panel-fold
         className={cn(
           'relative flex-shrink-0 flex flex-row',
           // Allow the open resize handle to overflow; at width zero, clip mounted content and icons.
@@ -385,7 +397,10 @@ function RightSidebarInner(): React.JSX.Element {
                     <TopActivityOverflowMenu
                       items={[hiddenActiveItem]}
                       activeTab={effectiveTab}
-                      onSelect={selectActivityTab}
+                      onSelect={(tab, fromKeyboard) => {
+                        selectActivityTab(tab, fromKeyboard)
+                        appStoreActions.setRightSidebarOpen(true) // CUSTOM-HOOK: right-panel-fold
+                      }}
                       checksStatus={checksStatus}
                       arrangementItems={orderedItems}
                       activityBarPosition={activityBarPosition}

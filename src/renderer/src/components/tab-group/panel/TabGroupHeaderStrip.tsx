@@ -16,6 +16,7 @@ import type { ClientHostedBrowserRow } from '../../../../../shared/browser/clien
 import { useClientHostedBrowserRows } from '@/runtime/browser/client-hosting/client-hosted-browser-row-state'
 import { resolveClientHostedBrowserRowStripGroupId } from '../../tab-bar/browser-tabs/client-hosted-browser-row-strip-placement'
 import { holdTabStripPointerGestureUntilRelease } from '../../tab-bar/strip/tab-strip-pointer-gesture'
+import { useRightPanelFolded } from '../../../../../custom/right-panel-fold/right-panel-fold' // CUSTOM-HOOK: right-panel-fold
 
 const EMPTY_GROUPS: readonly TabGroup[] = []
 const EMPTY_CLIENT_HOSTED_ROWS: readonly ClientHostedBrowserRow[] = []
@@ -58,7 +59,9 @@ export function TabGroupHeaderStrip({
 }: TabGroupHeaderStripProps): React.JSX.Element {
   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
   const sidebarOpen = useAppStoreKey('sidebarOpen')
-  const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
+  const rightPanelFolded = useRightPanelFolded() // CUSTOM-HOOK: right-panel-fold
+  const reserveRightTitlebarSpace =
+    reserveClosedExplorerToggleSpace && !rightSidebarOpen && !rightPanelFolded
   const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
   const {
     activeTab,

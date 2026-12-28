@@ -83,6 +83,7 @@
     "../src/custom/lsp/renderer/lsp-open-location.ts",
     "../src/custom/lsp/renderer/lsp-preview-models.ts",
     "../src/custom/lsp/renderer/lsp-warmup.ts",
+    "../src/custom/right-panel-fold/right-panel-fold.ts",
     "../src/custom/project-view/HandoffBranch.tsx",
     "../src/custom/project-view/HandoffFoldToggle.tsx",
     "../src/custom/project-view/handoff-fold.ts",

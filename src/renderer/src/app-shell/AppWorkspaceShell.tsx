@@ -40,6 +40,7 @@ import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
 import { CustomBottomPanel } from '../../../custom/bottom-panel/CustomBottomPanel' // CUSTOM-HOOK: bottom-panel
+import { useRightPanelFolded } from '../../../custom/right-panel-fold/right-panel-fold' // CUSTOM-HOOK: right-panel-fold
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { LeftSidebarStyleVariables } from './appearance/left-sidebar-appearance'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
@@ -260,14 +261,17 @@ export function AppWorkspaceShell(props: {
   // never cross the card edge; the rounded card starts cleanly below the header row.
   const cardBelowHeader = layout.appRailWidth > 0 && layout.leftTitlebarChromeLayout.isFloating
   // Keep the workspace panel flush against the open right sidebar's 1px seam instead of separating them.
-  const connectedToRightSidebar = layout.showRightSidebarControls && layout.rightSidebarOpen
+  const rightPanelFolded = useRightPanelFolded() // CUSTOM-HOOK: right-panel-fold
+  const connectedToRightSidebar =
+    layout.showRightSidebarControls && (layout.rightSidebarOpen || rightPanelFolded)
   // Defer fetching RightSidebar until opened, then retain it when closed so plugin panels survive toggles.
   const [hasOpenedRightSidebar, setHasOpenedRightSidebar] = useState(layout.rightSidebarOpen)
   if (layout.rightSidebarOpen && !hasOpenedRightSidebar) {
     setHasOpenedRightSidebar(true)
   }
   const shouldMountRightSidebar =
-    layout.showRightSidebarControls && (layout.rightSidebarOpen || hasOpenedRightSidebar)
+    layout.showRightSidebarControls &&
+    (layout.rightSidebarOpen || rightPanelFolded || hasOpenedRightSidebar)
 
   return (
     // Avoid active-worktree reset keys that remount whole surfaces during wake.

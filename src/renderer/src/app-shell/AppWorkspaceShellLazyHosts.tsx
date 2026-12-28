@@ -40,6 +40,7 @@ import {
   getRightSidebarTabLabel,
   RightSidebarPanelLoadingState
 } from '@/components/right-sidebar/RightSidebarPanelLoadingState'
+import { useRightPanelFolded } from '../../../custom/right-panel-fold/right-panel-fold' // CUSTOM-HOOK: right-panel-fold
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import { useGitHubInstallMountWanted } from '@/lib/bot-github-install-presence'
 
@@ -263,9 +264,10 @@ export function RightSidebarLazyHost({
     RightSidebar.isLoaded?.() === false ? 'loading' : 'ready'
   )
   const [isFallbackResizing, setIsFallbackResizing] = useState(false)
+  const needsSidebar = useRightPanelFolded() || layout.rightSidebarOpen // CUSTOM-HOOK: right-panel-fold
 
   useLayoutEffect(() => {
-    if (status !== 'loading' || !layout.rightSidebarOpen) {
+    if (status !== 'loading' || !needsSidebar) {
       return
     }
     let active = true
@@ -284,7 +286,7 @@ export function RightSidebarLazyHost({
     return () => {
       active = false
     }
-  }, [layout.rightSidebarOpen, status])
+  }, [needsSidebar, status])
 
   if (status !== 'ready' || isFallbackResizing) {
     return layout.rightSidebarOpen ? (

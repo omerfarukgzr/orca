@@ -247,6 +247,15 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
+    id: 'right-panel-fold',
+    group: 'Paneller',
+    title: 'Sağ paneli simgesiyle daralt',
+    description:
+      'Simgeler yandayken açık sekmenin simgesine basınca panel kapanır, simgeler yerinde kalır; tekrar basınca açılır. Sağ üstteki düğme eskisi gibi hepsini gizler.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'terminal-look',
     group: 'Görünüm ve sistem',
     title: 'iTerm usulü terminal alt çizgisi',
