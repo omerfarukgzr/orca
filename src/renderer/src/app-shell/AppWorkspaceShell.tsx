@@ -397,9 +397,9 @@ export function AppWorkspaceShell(props: {
                     <SharedBotPendingPageHost />
                   </div>
                 </div>
+                {/* CUSTOM-HOOK: bottom-panel — inside the content column; its parent lays children side by side. */}
+                <CustomBottomPanel visible={layout.terminalWorkbenchVisible} />
               </div>
-              {/* CUSTOM-HOOK: bottom-panel */}
-              <CustomBottomPanel visible={layout.terminalWorkbenchVisible} />
             </div>
           </div>
         </div>
