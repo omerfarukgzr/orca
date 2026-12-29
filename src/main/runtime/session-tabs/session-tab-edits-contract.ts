@@ -64,5 +64,9 @@ export type SessionTabEditsDeps = {
   chatHost: Late<StructuredChatHost, 'ensureStructuredAgentSessionHost'>
   restoredPanes: Late<RestoredPanes, 'ensureRestoredPaneStarted' | 'paneStarter'>
   resume: Late<AgentResume, 'paneOwnedResume'>
-  mobileTerminals: Late<MobileTerminals, 'createMobileSessionTerminal'>
+  // CUSTOM-HOOK: reopen-agent-tab resumes a closed tab's conversation.
+  mobileTerminals: Late<
+    MobileTerminals,
+    'createMobileSessionTerminal' | 'resumeAgentSessionInWorkspace'
+  >
 }

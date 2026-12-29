@@ -146,6 +146,7 @@
     "../src/custom/project-view/main/project-view-keybindings.ts",
     "../src/custom/project-view/main/project-view-swipe.ts",
     "../src/custom/project-view/project-view-model.ts",
+    "../src/custom/reopen-agent-tab/host-reopen.ts",
     "../src/custom/relay-resume/main.ts",
     "../src/custom/relay-resume/relay-resume-store.ts",
     "../src/custom/window-current-space.ts",

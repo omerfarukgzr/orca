@@ -1,5 +1,6 @@
 // Main's closed-tab stack for reopen: in memory only, never saved, no TTL (closed-tab tombstones are a different record).
 
+import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { CommandOf } from '../../../../shared/workspace-layout/workspace-layout-command-types'
 import type { LayoutEditorView } from '../../../../shared/workspace-layout/editor-tabs/layout-editor-view'
 import { editorTabFile } from '../../../../shared/workspace-layout/editor-tabs/workspace-layout-editor-tab-file'
@@ -24,7 +25,12 @@ type ClosedTabFields = {
 /** Terminals reopen as a fresh shell at their old folder, never the old terminal or its output. */
 export type ClosedTabRecord = ClosedTabFields &
   (
-    | { kind: 'terminal'; startupCwd?: string; shellOverride?: string }
+    | {
+        kind: 'terminal'
+        startupCwd?: string
+        shellOverride?: string
+        agentResume?: SleepingAgentSessionRecord // CUSTOM-HOOK: reopen-agent-tab
+      }
     | {
         kind: 'editor'
         contentType: CommandOf<'openEditorTab'>['contentType']

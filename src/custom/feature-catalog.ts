@@ -183,7 +183,7 @@ export const CUSTOM_FEATURES = [
     group: 'Sekmeler ve kısayollar',
     title: '⌘⇧T ajanı geri getirir',
     description:
-      'Claude, Gemini ya da Codex çalışan bir sekmeyi kapatıp ⌘⇧T ile geri açınca boş shell yerine aynı konuşma kaldığı yerden açılır.',
+      'Claude, Gemini ya da Codex çalışan bir sekmeyi kapatıp ⌘⇧T ile geri açınca boş shell yerine aynı konuşma kaldığı yerden açılır. Eşli Mac’in sekmesinde de böyledir.',
     defaultEnabled: true,
     applies: 'now'
   },

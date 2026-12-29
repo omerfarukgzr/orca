@@ -1,3 +1,4 @@
+import { closingAgentOf, resumeClosedAgent } from '../../../../custom/reopen-agent-tab/host-reopen' // CUSTOM-HOOK: reopen-agent-tab
 import type { WorkspaceLayout } from '#shared/workspace-layout/workspace-layout-model'
 import { findSavedBrowserPage } from '../../browser/headless/serve-browser-tab-layout'
 import type { ClientTabNavigation } from '../../client/navigation/client-tab-navigation'
@@ -40,6 +41,11 @@ export function closedTabReopenSources(
         : undefined
     },
     applyLayoutCommand: (command) => layout.applyLayoutCommand(command),
+    // CUSTOM-HOOK: reopen-agent-tab
+    closingAgentOf: (worktreeId, tabId) =>
+      closingAgentOf(sessions.getWorkspaceSessionForWorktree(worktreeId), tabId),
+    resumeAgent: (worktreeId, record) =>
+      resumeClosedAgent(deps.mobileTerminals(), worktreeId, record),
     ...tabCreates(deps, caller),
     showToCaller: async (worktreeId, tabId) => {
       if (!caller.pairedDeviceId) {

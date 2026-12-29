@@ -1,6 +1,7 @@
 // Records user-closed tabs of main-owned workspaces and reopens them through the existing create/open paths.
 
 import { randomUUID } from 'node:crypto'
+import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { LayoutApplyReply } from '../../../../shared/workspace-layout/workspace-layout-command-types'
 import type { WindowLayoutCommand } from '../../terminal/layout/runtime-layout-apply'
 import type { WorkspaceLayout } from '../../../../shared/workspace-layout/workspace-layout-model'
@@ -32,6 +33,12 @@ export type ClosedTabReopenHost = {
     worktreeId: string,
     terminal: { cwd?: string; shellOverride?: string; groupId?: string }
   ) => Promise<string>
+  // CUSTOM-HOOK: reopen-agent-tab — the conversation a closing terminal tab runs, and its resume in a new tab.
+  closingAgentOf: (
+    worktreeId: string,
+    tabId: string
+  ) => { agentResume?: SleepingAgentSessionRecord }
+  resumeAgent: (worktreeId: string, record: SleepingAgentSessionRecord) => Promise<string | null>
   /** Opens a page; answers its browser tab's entity id. */
   createBrowser: (
     worktreeId: string,
@@ -59,7 +66,11 @@ function closingRecord(
       ? undefined
       : (host.browserPageOf(worktreeId, tab.entityId) ??
         (closedPageUrl ? { url: closedPageUrl } : undefined))
-  return closedTabRecordOf(workspace, tab.id, page)
+  const record = closedTabRecordOf(workspace, tab.id, page)
+  // CUSTOM-HOOK: reopen-agent-tab
+  return record?.kind === 'terminal'
+    ? { ...record, ...host.closingAgentOf(worktreeId, tab.entityId) }
+    : record
 }
 
 /** Runs main's closeTabs and records each tab a user close took (terminal closes from any client end here). */
@@ -183,11 +194,15 @@ async function createFor(
   // The group only: moveTab then puts the tab at its index.
   const at = place ? { groupId: place.groupId } : {}
   if (record.kind === 'terminal') {
-    const entityId = await host.createTerminal(worktreeId, {
-      ...at,
-      ...(record.startupCwd ? { cwd: record.startupCwd } : {}),
-      ...(record.shellOverride ? { shellOverride: record.shellOverride } : {})
-    })
+    // CUSTOM-HOOK: reopen-agent-tab
+    const resumedId = record.agentResume && (await host.resumeAgent(worktreeId, record.agentResume))
+    const entityId =
+      resumedId ||
+      (await host.createTerminal(worktreeId, {
+        ...at,
+        ...(record.startupCwd ? { cwd: record.startupCwd } : {}),
+        ...(record.shellOverride ? { shellOverride: record.shellOverride } : {})
+      }))
     return host.tabIdOf(worktreeId, 'terminal', entityId)
   }
   if (record.kind === 'browser') {
