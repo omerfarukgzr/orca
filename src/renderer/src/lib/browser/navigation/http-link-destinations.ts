@@ -13,6 +13,7 @@ import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-rou
 import type { BrowserLinkOpenContext } from './browser-link-destination'
 import type { HttpLinkBrowserRequestFields } from './http-link-browser-placement'
 import type { Translate } from '@/i18n/use-translate'
+import { opensInChrome } from '../../../../../custom/chrome-links/opens-in-chrome' // CUSTOM-HOOK: chrome-links
 
 export type OpenHttpLinkOptions = {
   worktreeId?: string | null
@@ -86,7 +87,9 @@ export function httpLinkActionDestinationsFor(
   if (!canSourceOwnerOpenInOrca(sourceOwner, canOpenOwnedBrowser)) {
     return { primary: 'system' }
   }
-  return settings?.openLinksInApp === true || isRemoteLoopbackHttpLink(url, sourceOwner, worktreeId)
+  // CUSTOM-HOOK: chrome-links
+  return (settings?.openLinksInApp === true && !opensInChrome(url, settings)) ||
+    isRemoteLoopbackHttpLink(url, sourceOwner, worktreeId)
     ? { primary: 'orca', alternate: 'system' }
     : { primary: 'system', alternate: 'orca' }
 }

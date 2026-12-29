@@ -1,12 +1,24 @@
 #!/bin/bash
 # `open` ara betiği (~/.local/bin/open, PATH'te /usr/bin'den önce gelir).
-# Orca terminalinde çalışan bir program (Claude Code'un artifact'ı kendiliğinden
-# açması, gh --web, vite --open…) tek bir web adresi açmak isterse adres Chrome'a
-# değil, o terminalin projesindeki Orca tarayıcısına gider. Odak kullanıcıda kalır.
-# Orca dışında, dosya/uygulama açarken ya da bayrak verilince gerçek open çalışır.
-# Chrome'da açmak gerekirse: /usr/bin/open <url>
+# Orca terminalinde çalışan bir program tek bir web adresi açmak isterse claude.ai
+# sayfası (artifact, tasarım tuvali) ve yerel sunucu, o terminalin projesindeki Orca
+# tarayıcısına gider; odak kullanıcıda kalır. Öbür siteler (GitHub, Google…) Chrome'da
+# arkada açılır, çünkü girişler orada. Orca dışında, dosya/uygulama açarken ya da bayrak
+# verilince gerçek open çalışır.
+# Aynı liste Orca'da tıklanan linkler için: src/custom/chrome-links/opens-in-chrome.ts
+
+orcada_kalir() {
+  local h="${1#*://}"
+  h="${h%%[/?#]*}"
+  h="${h##*@}"
+  [[ "$h" == \[* ]] && return 0
+  h="$(printf %s "${h%%:*}" | tr '[:upper:]' '[:lower:]')"
+  [[ "$h" != *.* || "$h" =~ (^|\.)(localhost|local|test|claude\.ai)$ ]] && return 0
+  [[ "$h" =~ ^((127|10)\.[0-9]+|192\.168|172\.(1[6-9]|2[0-9]|3[01])|0\.0)\.[0-9]+\.[0-9]+$ ]]
+}
 
 if [ -n "${ORCA_TERMINAL_HANDLE-}" ] && [ $# -eq 1 ] && [[ "$1" =~ ^https?:// ]]; then
+  orcada_kalir "$1" || exec /usr/bin/open -g "$1"
   orca="${ORCA_CLI_BIN_DIR:-/Applications/Orca.app/Contents/Resources/bin}/orca"
   if [ -x "$orca" ]; then
     # Önce terminalin kendi projesi, olmazsa çalışılan klasörün projesi.

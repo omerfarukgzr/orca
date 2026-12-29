@@ -274,6 +274,15 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
+    id: 'chrome-links',
+    group: 'Görünüm ve sistem',
+    title: 'Giriş isteyen siteler Chrome’da',
+    description:
+      'Tıklanan GitHub, Google ve öbür dış site linkleri Chrome’da açılır, çünkü girişler orada. claude.ai sayfaları (artifact, tasarım tuvali) ve yerel sunucular Orca’da kalır.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'fork-build-chip',
     group: 'Görünüm ve sistem',
     keepInSafeMode: true,

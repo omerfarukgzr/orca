@@ -35,6 +35,7 @@ import { opensLinksAsTab } from '../../../../../shared/browser/navigation/browse
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { OpenHttpLinkOptions, WorkspaceHttpLinkBrowserOpener } from './http-link-destinations'
 import { settleHttpLinkBrowserOpen } from './http-link-browser-completion'
+import { opensInChrome } from '../../../../../custom/chrome-links/opens-in-chrome' // CUSTOM-HOOK: chrome-links
 
 export type HttpLinkSourceOwner =
   | { kind: 'local' }
@@ -187,7 +188,7 @@ function executeHttpLink(
   const openLinksInApp = state?.settings?.openLinksInApp === true
   // A client fallback tab browses from this desktop, so it cannot reach the owner's loopback either.
   const prefersOrca =
-    openLinksInApp ||
+    (openLinksInApp && !opensInChrome(url, state?.settings)) || // CUSTOM-HOOK: chrome-links
     (!opts.allowClientBrowserFallback &&
       isRemoteLoopbackHttpLink(url, effectiveSourceOwner, worktreeId))
   const modifier = resolveModifierRouting(

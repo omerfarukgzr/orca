@@ -25,6 +25,7 @@
     "../src/custom/app-rail-shortcuts/use-app-rail-settings-shortcuts.tsx",
     "../src/custom/bottom-panel/CustomBottomPanel.tsx",
     "../src/custom/bottom-panel/bottom-panel-store.ts",
+    "../src/custom/chrome-links/opens-in-chrome.ts",
     "../src/custom/claude-account-switch-view.ts",
     "../src/custom/claude-chrome/ClaudeChromeBridgeRow.tsx",
     "../src/custom/claude-chrome/ClaudeChromeNote.tsx",
