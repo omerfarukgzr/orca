@@ -169,9 +169,16 @@ test('tabs join, leave and move in groups', async ({ orcaPage: page }) => {
   await pick(page, tab(page, 'C'), /Gruptan çıkar/)
   await expect.poll(() => strip(page)).toMatch(/\[Hatalar\] A\* B\* E\*/)
   await page.screenshot({ path: test.info().outputPath('open.png') })
+  // Sent to another workspace it leaves its group, which stays with the rest.
+  await pick(page, tab(page, 'B'), /Move to Workspace|Çalışma Alanına Taşı/)
+  await page.getByRole('dialog').getByRole('option').first().click()
+  await expect.poll(() => tabCount(page, worktreeId)).toBe(4)
+  await expect.poll(() => strip(page)).toMatch(/B(?!\*)/)
+  expect(await strip(page)).not.toContain('Hatalar')
+  await page.evaluate((id) => window.__store!.getState().setActiveWorktree(id), worktreeId)
+  await expect.poll(() => strip(page)).toMatch(/\[Hatalar\] A\* E\*/)
   await pick(page, label(page, 'Hatalar'), /Grubu çöz/)
   await expect.poll(() => strip(page)).not.toContain('[')
-  await expect.poll(() => tabCount(page, worktreeId)).toBe(5)
 })
 
 test('a paired Mac shows the groups and follows a change', async ({ orcaPage: host }, testInfo) => {

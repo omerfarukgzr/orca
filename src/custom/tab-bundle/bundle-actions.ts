@@ -11,7 +11,7 @@ import { publishedRows, subscribePublishedMenus } from '../host-menu/published-m
 import type { HostMenuFacts } from '../host-menu/types'
 import { bundleAfter, type BundleEdit } from './bundle-edit'
 import { applyBundleEdit, findTab } from './bundle-order'
-import { bundleOf, useBundleStore, type Bundle } from './bundle-store'
+import { bundleOf, setTabBundle, useBundleStore, type Bundle } from './bundle-store'
 
 /** The host's rows follow its answer a moment later; until then the edit keeps being drawn from here. */
 const ROWS_FOLLOW_MS = 3000
@@ -79,6 +79,18 @@ export function moveToBundle(tabId: string, bundle: Bundle | null): void {
     return
   }
   editBundles(tab.worktreeId, { do: 'join', tab: tab.entityId, bundle })
+}
+
+/** A tab sent to another workspace leaves its bundle behind; the strip it is drawn in may not have it yet. */
+export function leaveBundle(tab: Tab): void {
+  if (!bundleOfTab(tab)) {
+    return
+  }
+  if (pairedTarget(tab.worktreeId)) {
+    editBundles(tab.worktreeId, { do: 'join', tab: tab.entityId, bundle: null })
+  } else {
+    setTabBundle(tab.entityId, null)
+  }
 }
 
 /** The next tab opened in this pane joins the bundle; opening one takes a moment and may fail. */

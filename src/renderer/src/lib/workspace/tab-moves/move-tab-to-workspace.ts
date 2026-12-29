@@ -34,6 +34,7 @@ import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floati
 import { blockedFolderWorkspace } from './folder-workspace-taking-tabs'
 import { moveEditorTabToWorkspace } from './move-editor-tab-to-workspace'
 import { noteTabSentToOtherWindow } from './tabs-sent-to-other-windows'
+import { leaveBundle } from '../../../../../custom/tab-bundle/bundle-actions' // CUSTOM-HOOK: tab-bundle
 
 export type TabMoveFailure = WindowRefusalCode | 'unsaved_elsewhere' | 'already_open'
 
@@ -142,6 +143,7 @@ export async function moveTabToWorkspace(
     toast.error(failureText(moved.failed))
     return false
   }
+  leaveBundle(tab) // CUSTOM-HOOK: tab-bundle
   if (inOtherWindow && tab.contentType !== 'editor') {
     noteTabSentToOtherWindow(
       tab.contentType === 'agent-session' ? chatPaneAddressTabId(tab.entityId) : tab.entityId,
