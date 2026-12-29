@@ -1,4 +1,5 @@
 import { AgentHookAttributionDiagnostics } from '#shared/agent-hook-listener/state/agent-hook-attribution-diagnostics'
+import { BackgroundShellStatus } from '../../../../custom/background-shell-status' // CUSTOM-HOOK: background-shell-status
 import type { PaneStatusParts } from '../panes/pane-status-parts'
 import { RetainedLaunches } from '../panes/retained-launches'
 import type { StatusRowParts } from '../rows/status-row-parts'
@@ -152,7 +153,15 @@ export function createStatusIngestParts(rowParts: StatusRowParts, paneParts: Pan
     publisher,
     applier
   })
-  const terminalStatus = new TerminalStatusIngest({
+  // CUSTOM-HOOK: background-shell-status
+  const shellStatus = new BackgroundShellStatus({
+    rows: () => [...rows.entries()].map(([, row]) => row),
+    row: (paneKey) => rows.get(paneKey),
+    ingest: (event) => terminalStatus.ingest(event),
+    runsClaude: async (paneKey) =>
+      Boolean(await terminals.lifecycle?.readForegroundCommandLine?.(paneKey, 'claude'))
+  })
+  const terminalStatus: TerminalStatusIngest = new TerminalStatusIngest({
     rows,
     aliases,
     rowFiling,
@@ -191,7 +200,8 @@ export function createStatusIngestParts(rowParts: StatusRowParts, paneParts: Pan
     publisher,
     subscribers,
     attributionDiagnostics,
-    stopReplyReads // CUSTOM-HOOK: claude-notice
+    stopReplyReads, // CUSTOM-HOOK: claude-notice
+    shellStatus // CUSTOM-HOOK: background-shell-status
   })
   const structuredStatus = new StructuredStatusIngest({
     rows,
@@ -243,6 +253,7 @@ export function createStatusIngestParts(rowParts: StatusRowParts, paneParts: Pan
     spool,
     launchIdentity,
     terminalStatus,
+    shellStatus, // CUSTOM-HOOK: background-shell-status
     structuredStatus,
     structuredChildWork,
     relayedHooks,

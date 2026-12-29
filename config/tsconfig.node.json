@@ -77,6 +77,7 @@
     "../src/custom/agent-pages/landed-urls.ts",
     "../src/custom/agent-pages/open-page-route.ts",
     "../src/custom/agent-pages/same-address.ts",
+    "../src/custom/background-shell-status.ts",
     "../src/custom/claude-account-switch.ts",
     "../src/custom/claude-chrome/bridge-extension-path.ts",
     "../src/custom/claude-chrome/bridge-extension-sync.ts",

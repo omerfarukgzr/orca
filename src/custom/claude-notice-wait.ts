@@ -2,6 +2,7 @@
 // nothing to say. Hold that notice for a moment and send it with the text.
 import type { AgentStatusEntry } from '../shared/agent-status/contracts/agent-status-types'
 import type { NotificationDispatchRequest } from '../shared/notifications/notification-settings-types'
+import { mainAgentState } from '../shared/agent-status/lifecycle/main-agent-status'
 import { customLog } from './event-log/custom-log'
 import { isCustomFeatureEnabled } from './features'
 
@@ -10,7 +11,10 @@ export const ANSWER_WAIT_MS = 4000
 
 type RowSource = {
   read: () =>
-    | Pick<AgentStatusEntry, 'state' | 'lastAssistantMessage' | 'lastAssistantMessageIsToolOutput'>
+    | Pick<
+        AgentStatusEntry,
+        'state' | 'mainAgent' | 'lastAssistantMessage' | 'lastAssistantMessageIsToolOutput'
+      >
     | undefined
   subscribe: (onChange: () => void) => () => void
 }
@@ -56,7 +60,7 @@ export function sendWithClaudeAnswer(
   }
   const check = (): void => {
     const current = row.read()
-    if (current && current.state !== 'done') {
+    if (current && mainAgentState(current) !== 'done') {
       // The next turn began; its text is not this finish's answer.
       finish()
     } else if (

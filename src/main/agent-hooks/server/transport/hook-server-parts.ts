@@ -58,7 +58,8 @@ export function createHookServerParts(
     localHookIngest,
     transcriptPrefetch,
     spool,
-    claudeStatusLine
+    claudeStatusLine,
+    shellStatus // CUSTOM-HOOK: background-shell-status
   } = ingestParts
   const runtimeEnv = new HookServerRuntimeEnv({
     transport: () => run.transport,
@@ -135,7 +136,8 @@ export function createHookServerParts(
     requests,
     helperKills,
     transcriptPolls,
-    openCodeSessionBinding
+    openCodeSessionBinding,
+    shellStatus // CUSTOM-HOOK: background-shell-status
   })
 
   const forgetCanonicalStatus = (): void => {
@@ -167,6 +169,7 @@ export function createHookServerParts(
     programStatus.clear()
     pendingReads.cancelAllTranscriptWork()
     childWorkExpiry.clear()
+    shellStatus.stop() // CUSTOM-HOOK: background-shell-status
     runtimeEnv.reset()
     identities.setStatusFilePath(null)
     persistence.close()

@@ -4,6 +4,7 @@ import {
   AgentHookStartup,
   listenForAgentHooks
 } from '#shared/agent-hook-listener/transport/agent-hook-startup'
+import type { BackgroundShellStatus } from '../../../../custom/background-shell-status' // CUSTOM-HOOK: background-shell-status
 import type { PaneClaudeAgentViews } from '../claude/pane-claude-agent-views'
 import type { LocalHookAdmission } from '../ingest/local-hook-admission'
 import type { OpenCodeSessionBindingLoop } from '../ingest/opencode-session-binding-loop'
@@ -37,6 +38,7 @@ export class HookServerLifecycle {
       helperKills: Pick<ClaudeHelperKills, 'activate'>
       transcriptPolls: Pick<HookTranscriptPolls, 'scheduleReplayed' | 'dropReplays'>
       openCodeSessionBinding: Pick<OpenCodeSessionBindingLoop, 'start'>
+      shellStatus: Pick<BackgroundShellStatus, 'followRestored'> // CUSTOM-HOOK: background-shell-status
     }
   ) {}
 
@@ -99,6 +101,7 @@ export class HookServerLifecycle {
         () => {
           run.takePort(server.address())
           this.parts.helperKills.activate()
+          this.parts.shellStatus.followRestored() // CUSTOM-HOOK: background-shell-status
           this.parts.runtimeEnv.writeEndpointFile()
           this.parts.transcriptPolls.scheduleReplayed()
         },

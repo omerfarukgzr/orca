@@ -43,6 +43,15 @@ export const CUSTOM_FEATURES = [
     macOnly: true
   },
   {
+    id: 'background-shell-status',
+    group: 'Claude',
+    title: 'Arka plandaki komutu beklerken nabız çizgisi',
+    description:
+      'Arka plana geçmiş bir Claude konuşmasında cevap bitip yalnız terminal komutu beklenirken sekmede dönen simge yerine nabız çizgisi durur, komut bitene kadar da kaybolmaz. Yardımcı ajan çalışıyorsa simge dönmeye devam eder.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'weekly-usage-headline',
     group: 'Claude',
     title: 'Kullanımda hep haftalık',

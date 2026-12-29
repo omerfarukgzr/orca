@@ -4,6 +4,7 @@ import type { AgentStatusObservationSequencer } from '#shared/agent-status/contr
 import { sameAgentStatusTerminalOwner } from '#shared/agent-status/identity/agent-status-terminal-owner'
 import { parseLegacyNumericPaneKey, parsePaneKey } from '#shared/workspace-layout/stable-pane-id'
 import { isMovedClaudeRow, readForkedClaudeAnswer } from '../../../../custom/forked-claude-answer' // CUSTOM-HOOK: claude-notice
+import type { BackgroundShellStatus } from '../../../../custom/background-shell-status' // CUSTOM-HOOK: background-shell-status
 import type { AgentExits } from '../exits/agent-exits'
 import type { PaneAgents } from '../panes/pane-agents'
 import type { PaneKeyAliases } from '../panes/pane-key-aliases'
@@ -74,11 +75,16 @@ export class TerminalStatusIngest {
       subscribers: Pick<StatusSubscribers, 'emitPaneCleared'>
       attributionDiagnostics: AgentHookAttributionDiagnostics
       stopReplyReads: Pick<StopReplyReads, 'follow'> // CUSTOM-HOOK: claude-notice
+      shellStatus: Pick<BackgroundShellStatus, 'follow' | 'outranks'> // CUSTOM-HOOK: background-shell-status
     }
   ) {}
 
   readonly ingest = (event: TerminalStatusEvent): void => {
     const address = this.addressOf(event)
+    // CUSTOM-HOOK: background-shell-status
+    if (address && this.parts.shellStatus.outranks(address.paneKey, event)) {
+      return
+    }
     const admission = address && this.admit(address, event)
     if (!address || !admission) {
       return
@@ -333,6 +339,7 @@ export class TerminalStatusIngest {
       }
     )
     readForkedClaudeAnswer(this.parts.stopReplyReads, recorded, applied) // CUSTOM-HOOK: claude-notice
+    this.parts.shellStatus.follow(applied) // CUSTOM-HOOK: background-shell-status
   }
 }
 

@@ -3,6 +3,7 @@
 import type { AgentHookEventPayload } from '../shared/agent-hook-listener/listener-event'
 import type { EnrichedAgentHookEventPayload } from '../main/agent-hooks/server/rows/status-row-types'
 import type { StopReplyReads } from '../main/agent-hooks/server/turns/stop-reply-reads'
+import { isLeadDoneUnderMonitoring } from '../shared/agent-status/lifecycle/agent-lead-status-fold'
 import { isCustomFeatureEnabled } from './features'
 
 type FinishedRow = Pick<
@@ -18,7 +19,7 @@ export function isMovedClaudeRow(row: Omit<FinishedRow, 'connectionId'> | undefi
     firstSession !== undefined &&
     row.providerSession !== undefined &&
     row.providerSession.id !== firstSession &&
-    isCustomFeatureEnabled('claude-notice')
+    (isCustomFeatureEnabled('claude-notice') || isCustomFeatureEnabled('background-shell-status'))
   )
 }
 
@@ -45,7 +46,8 @@ function forkedAnswerPath(row: FinishedRow): string | undefined {
   const { payload, providerSession } = row
   return row.connectionId === null &&
     isMovedClaudeRow(row) &&
-    payload.state === 'done' &&
+    isCustomFeatureEnabled('claude-notice') &&
+    (payload.state === 'done' || isLeadDoneUnderMonitoring(payload)) &&
     payload.sessionBoundary !== true &&
     payload.interrupted !== true &&
     (payload.mainAgent?.outcome === undefined || payload.mainAgent.outcome === 'success') &&

@@ -19,7 +19,14 @@ export function isClaudeSessionId(value: unknown): value is string {
   return typeof value === 'string' && CLAUDE_SESSION_ID.test(value)
 }
 
-type JobState = { linkScanPath: unknown; resumeSessionId: unknown }
+type JobState = {
+  linkScanPath: unknown
+  resumeSessionId: unknown
+  // CUSTOM-HOOK: background-shell-status
+  tempo?: unknown
+  inFlight?: unknown
+  lastTerminalAt?: unknown
+}
 
 /** <config>/projects/<cwd slug>/<id>.jsonl → <config>/jobs/<first 8 of id>/state.json, when it is this session's job. */
 export async function readJobState(
@@ -38,6 +45,13 @@ export async function readJobState(
     return undefined
   }
   return state?.sessionId === sessionId
-    ? { linkScanPath: state.linkScanPath, resumeSessionId: state.resumeSessionId }
+    ? {
+        linkScanPath: state.linkScanPath,
+        resumeSessionId: state.resumeSessionId,
+        // CUSTOM-HOOK: background-shell-status
+        tempo: state.tempo,
+        inFlight: state.inFlight,
+        lastTerminalAt: state.lastTerminalAt
+      }
     : undefined
 }

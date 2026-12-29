@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { AgentHookEventPayload } from '../../../../../../shared/agent-hook-listener/listener-event'
 import { AgentHookServer } from '../../../agent-hook-server'
+import type { HookStatusRows } from '../../../rows/hook-status-rows'
 import { buildBody, PANE, postHookEvent } from '../../server.test-fixtures'
 
 vi.mock('../../../../../telemetry/client', () => ({ track: vi.fn() }))
@@ -138,14 +138,13 @@ it('hears the terminal after an interrupt that left a background shell running',
 it('takes the answer when the row lost its owner after the move', async () => {
   await moveToJob()
   terminal('working')
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: both members exist on the server; the test writes the row a lost owner leaves behind.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the member exists on the server; the test writes the row a lost owner leaves behind.
   const inside = server as unknown as {
-    state: { lastStatusByPaneKey: ReadonlyMap<string, AgentHookEventPayload> }
-    writeLegacyStatusRow(row: AgentHookEventPayload): boolean
+    parts: { rows: HookStatusRows }
   }
-  const stored = () => inside.state.lastStatusByPaneKey.get(PANE)!
+  const stored = () => inside.parts.rows.get(PANE)!
   expect(stored().agentPresence?.session).toBe(FIRST)
-  inside.writeLegacyStatusRow({ ...stored(), agentPresence: undefined })
+  inside.parts.rows.write({ ...stored(), agentPresence: undefined })
   expect(stored().agentPresence).toBeUndefined()
   terminal('done', 'success')
   await vi.waitFor(() => expect(row()?.lastAssistantMessage).toContain('Short line.'))
