@@ -20,6 +20,7 @@ import {
 } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { useGitPanelHost } from '../../../../../custom/git-panel-host/use-git-panel-host' // CUSTOM-HOOK: git-panel-host
 
 type PluginPanelProps = {
   tabKey: string
@@ -62,7 +63,9 @@ function PluginPanel({
     () => (panelShell ? fillPluginPanelShell(panelShell) : null),
     [panelShell]
   )
-  const panelFrameKey = entry.status === 'ready' ? `${tabKey}:${entry.revision}` : null
+  const gitHost = useGitPanelHost(panel, frameRef) // CUSTOM-HOOK: git-panel-host
+  const panelFrameKey =
+    entry.status === 'ready' ? `${tabKey}:${entry.revision}${gitHost.hostKey}` : null
   // A hidden panel is kept only while it is ready with the document it showed; anything else
   // (an error, a suspension, a new revision) closes it, so showing it again loads it fresh.
   // The frame key last rendered while shown; adjusted during render, so no ref is read here.
@@ -83,6 +86,7 @@ function PluginPanel({
     sessionToken: entry.status === 'ready' ? entry.sessionToken : null,
     onUnresponsive: markUnresponsive,
     onGuestGone,
+    callHostMethod: gitHost.callHostMethod, // CUSTOM-HOOK: git-panel-host
     visible
   })
 
@@ -191,15 +195,18 @@ function PluginPanel({
   }
 
   return (
-    <PluginFrameView
-      key={panelFrameKey}
-      frameRef={frameRef}
-      guest={guest}
-      name={`${PLUGIN_PANEL_FRAME_NAME_PREFIX}${tabKey}`}
-      srcDoc={panelDocument ?? ''}
-      onLoad={onFrameLoad}
-      title={panel.title}
-    />
+    <>
+      {gitHost.offlineNotice /* CUSTOM-HOOK: git-panel-host */}
+      <PluginFrameView
+        key={panelFrameKey}
+        frameRef={frameRef}
+        guest={guest}
+        name={`${PLUGIN_PANEL_FRAME_NAME_PREFIX}${tabKey}`}
+        srcDoc={panelDocument ?? ''}
+        onLoad={onFrameLoad}
+        title={panel.title}
+      />
+    </>
   )
 }
 

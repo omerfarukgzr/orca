@@ -7,6 +7,7 @@ export function isLongWaitRuntimeMethod(method: string): boolean {
     method === 'agentSession.modelCatalog' ||
     method === 'usage.call' ||
     method === 'aiVault.listSessions' ||
+    method === 'plugins.panelAction' || // CUSTOM-HOOK: git-panel-host, its poll waits up to 25 s
     GIT_NETWORK_RPC_METHODS.has(method)
   )
 }

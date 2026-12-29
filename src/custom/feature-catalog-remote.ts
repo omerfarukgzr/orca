@@ -20,5 +20,14 @@ export const REMOTE_FEATURES = [
     defaultEnabled: true,
     applies: 'now',
     macOnly: true
+  },
+  {
+    id: 'git-panel-host',
+    group: 'Görünüm ve sistem',
+    title: 'Git paneli projenin olduğu Mac’te çalışır',
+    description:
+      'Eşli Mac’teki bir projeye bakarken Git paneli o Mac’in deposunu gösterir; commit, pull ve push orada koşar. Dosyalar bu pencerede, farklar panelin içinde açılır. Eklenti iki Mac’te de açık olmalı.',
+    defaultEnabled: true,
+    applies: 'now'
   }
 ] as const satisfies readonly CustomFeature[]
