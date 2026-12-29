@@ -28,6 +28,7 @@ import {
 } from './indentation'
 import { FolderPathStatusIndicator } from './FolderPathStatusIndicator'
 import { ProjectHeaderIndicators } from '../../../../../../custom/project-view/ProjectViewCard' // CUSTOM-HOOK: project-view
+import { startsHostProjects } from '../../../../../../custom/project-view/host-line' // CUSTOM-HOOK: project-view
 import * as HeaderShell from '../../../../../../custom/project-view/ProjectHeaderShell' // CUSTOM-HOOK: project-view
 import { FolderGroupWslBridgeOfflineIndicator } from './FolderGroupWslBridgeOfflineIndicator'
 import {
@@ -144,7 +145,12 @@ export function renderWorktreeSectionHeaderRow(
         (args.hasStickyHost ? HOST_STICKY_PINNED_HEIGHT : 0) + GROUP_HEADER_ROW_HEIGHT
       )}
     >
-      <HeaderShell.ProjectHeaderTooltip repo={row.repo} label={label} context={hostContext}>
+      <HeaderShell.ProjectHeaderTooltip
+        repo={row.repo}
+        startsHost={startsHostProjects(row)} // CUSTOM-HOOK: project-view
+        label={label}
+        context={hostContext}
+      >
         <RepoHeaderMenuScope
           repo={HeaderShell.orcaHeaderMenuRepo(ctx.groupBy === 'repo' ? row.repo : null)} // CUSTOM-HOOK: project-view
           iconRepo={row.iconRepo}

@@ -12,6 +12,7 @@ import {
   WorktreeCardPortsTrigger
 } from '@/components/sidebar/workspace-card/details/WorktreeCardPorts'
 import { ProjectHeaderHostTooltip } from '@/components/sidebar/worktree-list/rows/ProjectHeaderHostLabel'
+import type { ProjectHeaderHostContext } from '../../renderer/src/components/sidebar/worktree-list/rows/project-header-host-context'
 import { isRepoHeaderActionTarget } from '@/components/sidebar/worktree-list/drag/project-header-drag-contract'
 import { activateWorktreeFromSidebar } from '@/lib/workspace/activation/sidebar-worktree-activation'
 import {
@@ -42,15 +43,27 @@ function projectIsEmpty(state: AppState, repoId: string): boolean {
 /** SectionHeader hook: Orca's host tooltip, inside the main worktree's menu when listed by project. */
 export function ProjectHeaderTooltip({
   repo,
+  startsHost,
   ...tooltip
-}: { repo: Repo | undefined } & React.ComponentProps<
-  typeof ProjectHeaderHostTooltip
->): React.JSX.Element {
+}: {
+  repo: Repo | undefined
+  startsHost: boolean
+  context: ProjectHeaderHostContext | undefined
+  label: string
+  children: React.JSX.Element
+}): React.JSX.Element {
   const enabled = useAppStore((s) => isProjectViewEnabled(s.settings))
   return (
     <>
       {/* Room between projects, in the header rows that carry Orca's inter-group spacer (`pt-1`). */}
-      {enabled ? <div aria-hidden className="hidden h-[5px] [.pt-1>&]:block" /> : null}
+      {enabled ? (
+        <div aria-hidden className="hidden [.pt-1>&]:block">
+          {startsHost ? (
+            <div data-pv-host-line className="mt-1 h-px bg-worktree-sidebar-section-divider" />
+          ) : null}
+          <div className={startsHost ? 'h-2' : 'h-[5px]'} />
+        </div>
+      ) : null}
       <ProjectHeaderShell repo={repo}>
         <ProjectHeaderHostTooltip {...tooltip} />
       </ProjectHeaderShell>

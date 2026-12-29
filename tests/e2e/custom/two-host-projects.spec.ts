@@ -62,6 +62,21 @@ test('a repository on two Macs shows both, and picking a host shows one', async 
     await page.evaluate(() => window.__store!.getState().setWorkspaceHostScope('all'))
     const headers = page.locator('[data-repo-header-id]').filter({ hasText: 'shared' })
     await expect(headers).toHaveCount(2, { timeout: 60_000 })
+    // This Mac's projects come first, one line parts them from the other Mac's.
+    const line = page.locator('[data-pv-host-line]')
+    await expect(line).toHaveCount(1)
+    await expect(headers.first()).toContainText(/Yerel Mac|Local Mac/)
+    const tops = await Promise.all(
+      [headers.first(), line, headers.last()].map(async (it) => (await it.boundingBox())?.y ?? -1)
+    )
+    expect(tops).toEqual([...tops].sort((a, b) => a - b))
+    // The line makes its header taller; the rows below must move down with it. Every header runs 3.5px over.
+    const overlap = (): Promise<number> =>
+      page.locator('[data-worktree-virtual-row]').evaluateAll((rows) => {
+        const boxes = rows.map((row) => row.getBoundingClientRect()).sort((x, y) => x.top - y.top)
+        return Math.max(0, ...boxes.slice(1).map((box, i) => boxes[i].bottom - box.top))
+      })
+    await expect.poll(overlap).toBeLessThan(4)
     await page.screenshot({ path: testInfo.outputPath('all-hosts.png') })
 
     const pick = async (name: RegExp): Promise<void> => {
@@ -78,6 +93,7 @@ test('a repository on two Macs shows both, and picking a host shows one', async 
       client.environmentId
     )
     await expect(headers).toHaveCount(1)
+    await expect(line).toHaveCount(0)
     await pick(/^(Yerel Mac|Local Mac)/)
     await expect.poll(() => shownHosts(page)).toEqual(['local'])
     await expect(headers).toHaveCount(1)

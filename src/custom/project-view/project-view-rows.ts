@@ -5,6 +5,7 @@ import type {
   PinnedWorktreeDisplayPolicy,
   WorktreeGroupBy
 } from '../../shared/sidebar-list/row-types'
+import { rowsByHost } from './host-line'
 import { installProjectViewLayerKeeper } from './layer-keeper'
 import { installProjectViewHotkey } from './layer-swap'
 import { foldProjectRows, isProjectViewEnabled, layerTabItems } from './project-view-model'
@@ -30,7 +31,7 @@ export function useProjectFolded(repoId: string): boolean {
 }
 
 function foldRows<R extends { type: string }>(rows: R[]): R[] {
-  const folded = foldProjectRows(rows, projectCards)
+  const folded = rowsByHost(foldProjectRows(rows, projectCards))
   cardedRepoIds = new Set(folded.flatMap((row) => projectCards.get(row) ?? []))
   queueMicrotask(() => cardListeners.forEach((listener) => listener()))
   return folded
