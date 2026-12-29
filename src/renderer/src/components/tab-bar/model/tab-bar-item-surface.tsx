@@ -10,6 +10,8 @@ import type { TabBarRuntimeModel } from './use-tab-bar-runtime-model'
 import type { TabBarItemActions } from './use-tab-bar-item-actions'
 import TabBarItemRow from './TabBarItemRow'
 import { projectStripOwner } from '../../../../../custom/project-view/project-strip' // CUSTOM-HOOK: project-view
+import { BundledRow } from '../../../../../custom/tab-bundle/BundledRow' // CUSTOM-HOOK: tab-bundle
+import { bundleRole } from '../../../../../custom/tab-bundle/bundle-strip-items' // CUSTOM-HOOK: tab-bundle
 import { computeTabStripGapWidthPx, type TabStripSegment } from '../strip/tab-strip-window'
 
 export type TabBarItemSurfaceProps = Pick<
@@ -137,7 +139,10 @@ export function renderTabBarItems({
     }
     const terminalDisambiguation =
       item.type === 'terminal' ? disambiguatedTerminalTitles?.get(item.id) : undefined
-    return (
+    const dropIndicator = dropIndicatorByVisibleId.get(item.id) ?? null
+    // CUSTOM-HOOK: tab-bundle
+    const role = bundleRole(item)
+    const renderTab = (indicator: DropIndicator): React.ReactNode => (
       <TabBarItemRow
         key={item.id}
         item={item}
@@ -162,7 +167,7 @@ export function renderTabBarItems({
         isExpanded={item.type === 'terminal' && expandedPaneByTabId[item.id] === true}
         displayTitleOverride={terminalDisambiguation?.label}
         displayTitleBase={terminalDisambiguation?.baseTitle}
-        dropIndicator={dropIndicatorByVisibleId.get(item.id) ?? null}
+        dropIndicator={indicator}
         canToggleViewMode={canToggleViewMode}
         isChatView={isChatView}
         viewModeTabId={viewModeTabId}
@@ -172,6 +177,20 @@ export function renderTabBarItems({
           item.type === 'editor' ? resolveEditorTabGitStatus(item.data, statusByRelativePath) : null
         }
       />
+    )
+    return role ? (
+      <BundledRow
+        key={item.id}
+        role={role}
+        item={item}
+        worktreeId={worktreeId}
+        groupId={resolvedGroupId}
+        indicator={dropIndicator}
+        actions={actions}
+        renderTab={renderTab}
+      />
+    ) : (
+      renderTab(dropIndicator)
     )
   }
 

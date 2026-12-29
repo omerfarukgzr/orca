@@ -32,7 +32,10 @@ const same = (a: HostMenuFacts = {}, b: HostMenuFacts = {}): boolean =>
   a.openerTabId === b.openerTabId &&
   a.agent === b.agent &&
   a.waitingSince === b.waitingSince &&
-  a.unopened === b.unopened
+  a.unopened === b.unopened &&
+  a.bundle?.id === b.bundle?.id &&
+  a.bundle?.name === b.bundle?.name &&
+  a.bundle?.color === b.bundle?.color
 
 function update(): Set<string> {
   const previous = joined

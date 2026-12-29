@@ -13,6 +13,15 @@ export {
 export const CUSTOM_FEATURES = [
   ...NOTICE_FEATURES,
   {
+    id: 'tab-bundle',
+    group: 'Sekmeler ve kısayollar',
+    title: 'Sekme grupları',
+    description:
+      'Sekmeye sağ tıklayıp “Gruba ekle” deyince renkli adı olan bir grup açılır. Ada basınca grup kapanır ve sekme sayısı kalır. Sekme, iki üyenin arasına ya da grubun adına bırakılınca gruba girer; addan tutunca bütün grup taşınır. Eşli Mac’te gruplar görünür ama oradan düzenlenmez.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'claude-account-switch',
     group: 'Claude',
     title: 'Claude hesap geçişi Orca’da',

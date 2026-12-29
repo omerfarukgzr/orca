@@ -3,6 +3,9 @@
 // Safe for main, preload and renderer.
 import type { AgentType } from '../../shared/agent-status/contracts/agent-status-types'
 
+/** Here, not in the store that keeps them: main reads this type. */
+export type Bundle = { id: string; name: string; color: string }
+
 export type HostMenuFacts = {
   /** The terminal tab this handoff or page was opened from (that host's own id). */
   openerTabId?: string
@@ -12,6 +15,8 @@ export type HostMenuFacts = {
   waitingSince?: number
   /** Never opened on its host. */
   unopened?: true
+  /** The tab group it stands in (tab-bundle). */
+  bundle?: Bundle
 }
 
 /** By the host's tab entity id. Every tab the window holds is listed, an empty entry for a plain one. */

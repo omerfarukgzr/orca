@@ -1,12 +1,13 @@
 export type DropIndicator = 'left' | 'right' | null
 
+// CUSTOM-HOOK: tab-bundle, the bar takes a bundle's color inside it (--bundle-drop).
 // Center the 2px blue insertion bar in the inter-pill gap (offset from the 1px border's padding box).
 export function getDropIndicatorClasses(dropIndicator: DropIndicator): string {
   if (dropIndicator === 'left') {
-    return "before:absolute before:inset-y-0 before:left-[calc(-1*(var(--tab-strip-gap)/2_+_2px))] before:w-[2px] before:rounded-full before:bg-blue-500 before:z-20 before:content-['']"
+    return "before:absolute before:inset-y-0 before:left-[calc(-1*(var(--tab-strip-gap)/2_+_2px))] before:w-[2px] before:rounded-full before:bg-(--bundle-drop,var(--color-blue-500)) before:z-20 before:content-['']"
   }
   if (dropIndicator === 'right') {
-    return "after:absolute after:inset-y-0 after:right-[calc(-1*(var(--tab-strip-gap)/2_+_2px))] after:w-[2px] after:rounded-full after:bg-blue-500 after:z-20 after:content-['']"
+    return "after:absolute after:inset-y-0 after:right-[calc(-1*(var(--tab-strip-gap)/2_+_2px))] after:w-[2px] after:rounded-full after:bg-(--bundle-drop,var(--color-blue-500)) after:z-20 after:content-['']"
   }
   return ''
 }

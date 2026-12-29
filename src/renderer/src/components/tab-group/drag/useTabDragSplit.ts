@@ -27,6 +27,7 @@ import { resolveTabDragCollisions } from './tab-drag-collision'
 import { useHeldTabDragEnd } from './use-held-tab-drag-end'
 import { useTabWindowDrag } from './use-tab-window-drag'
 import { appStoreActions } from '@/store/actions'
+import { commitBundleDrop, isBundleDragEvent } from '../../../../../custom/tab-bundle/bundle-drag' // CUSTOM-HOOK: tab-bundle
 
 // Allow click jitter because tab activation waits until pointerup.
 export const TAB_DRAG_ACTIVATION_DISTANCE_PX = 12
@@ -207,22 +208,30 @@ export function useTabDragSplit({
 
   const onDragMove = useCallback(
     (event: DragMoveEvent) => {
+      // CUSTOM-HOOK: tab-bundle
+      if (isBundleDragEvent(event)) {
+        tabInsertion.update(event)
+        return
+      }
       // A missed-end cleanup can run before dnd-kit delivers its last move.
       if (!tabDragActiveRef.current) {
         return
       }
       handleDragUpdate(event)
     },
-    [handleDragUpdate]
+    [handleDragUpdate, tabInsertion]
   )
 
-  const onDragOver = useCallback((_event: DragOverEvent) => {
-    // onDragMove already resolves split/insertion targets; avoid duplicate work in the same frame.
-  }, [])
+  // CUSTOM-HOOK: tab-bundle, dnd-kit's move event still carries the previous target when it changes, so a quick release would use it.
+  const onDragOver = useCallback((event: DragOverEvent) => onDragMove(event), [onDragMove])
 
   const onDragEnd = useCallback(
     (event: DragEndEvent) => {
       const settled = consumeHeldDragEnd()
+      // CUSTOM-HOOK: tab-bundle, not for a drop main refused or Escape took back
+      if (!settled?.restoreSnapshot) {
+        commitBundleDrop()
+      }
       if (settled) {
         finishDrag(settled.restoreSnapshot, settled.sourceRestore)
         return

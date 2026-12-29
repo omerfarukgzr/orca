@@ -1,6 +1,11 @@
 import { useCallback, useState } from 'react'
 import type { DragEndEvent, DragMoveEvent, DragOverEvent } from '@dnd-kit/core'
 import type { TabDragItemData } from './tab-drag-data'
+import {
+  bundleInsertion,
+  forgetBundleDrop,
+  noteBundleDrop
+} from '../../../../../custom/tab-bundle/bundle-drag' // CUSTOM-HOOK: tab-bundle
 
 // Keep tabs anchored and draw the insertion bar on the hovered tab’s before/after edge.
 export type HoveredTabInsertion = {
@@ -25,6 +30,12 @@ export function resolveTabInsertion(
 ): (HoveredTabInsertion & { unifiedTabId: string }) | null {
   const overData = event.over?.data.current
   const activeData = event.active.data.current
+  // CUSTOM-HOOK: tab-bundle
+  const pointer = getDragCenter(event)
+  const bundled = pointer && bundleInsertion(event, pointer.x)
+  if (bundled) {
+    return bundled === 'none' ? null : bundled
+  }
   if (!event.over || !isTabDragData(activeData) || !isTabDragData(overData)) {
     return null
   }
@@ -107,10 +118,14 @@ export function useHoveredTabInsertion(
   const update = useCallback(
     (event: DragMoveEvent | DragOverEvent) => {
       const next = resolveTabInsertion(event, isTabDragData, getDragCenter)
+      noteBundleDrop(event, next, getDragCenter(event)?.x ?? 0) // CUSTOM-HOOK: tab-bundle
       setHoveredTabInsertion((prev) => (equal(prev, next) ? prev : next))
     },
     [isTabDragData, getDragCenter]
   )
-  const clear = useCallback(() => setHoveredTabInsertion(null), [])
+  const clear = useCallback(() => {
+    forgetBundleDrop() // CUSTOM-HOOK: tab-bundle
+    setHoveredTabInsertion(null)
+  }, [])
   return { hoveredTabInsertion, update, clear }
 }

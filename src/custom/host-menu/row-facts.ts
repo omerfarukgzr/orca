@@ -6,6 +6,7 @@ import { parseExecutionHostId } from '../../shared/execution-host/execution-host
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import { getAgentPages, isAgentPagesEnabled } from '../agent-pages/agent-pages-store'
 import { getHandoffLinks } from '../handoff-links/handoff-links-live'
+import { bundleOf, useBundleStore } from '../tab-bundle/bundle-store'
 import { publishedRows } from './published-menus'
 import type { HostMenuFacts } from './types'
 
@@ -42,7 +43,9 @@ export function localRowFacts(state: AppState, tab: Tab): HostMenuFacts {
   const openerTabId = page?.callerTabId ?? links[tab.entityId] ?? links[tab.id]
   const unopened = waitsUnopened(tab)
   const waitingSince = markSince(state, tab) ?? (unopened ? tab.createdAt : undefined)
+  const bundle = tab.isPinned ? undefined : bundleOf(useBundleStore.getState(), tab.entityId)
   return {
+    ...(bundle ? { bundle } : {}),
     ...(openerTabId ? { openerTabId } : {}),
     ...(page ? { agent: page.agent } : {}),
     ...(waitingSince ? { waitingSince } : {}),

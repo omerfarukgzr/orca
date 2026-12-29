@@ -4,6 +4,7 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatTabReference, type TabReference } from './tab-reference'
 import { copyClipboardText } from '@/lib/clipboard/copy-clipboard-text'
+import { BundleTabMenuItems } from '../../../../../custom/tab-bundle/BundleTabMenuItems' // CUSTOM-HOOK: tab-bundle
 
 export function CopyTabIdMenuItem({
   reference,
@@ -25,9 +26,13 @@ export function CopyTabIdMenuItem({
   }
 
   return (
-    <Item onSelect={() => void copyTabId()}>
-      <Copy className="size-3.5" />
-      {label ?? t('components.tab.bar.CopyTabIdMenuItem.copy', 'Copy Tab ID')}
-    </Item>
+    <>
+      {/* CUSTOM-HOOK: tab-bundle, every tab kind's context menu draws this row */}
+      {menuKind === 'context' ? <BundleTabMenuItems tabId={reference.unifiedTabId} /> : null}
+      <Item onSelect={() => void copyTabId()}>
+        <Copy className="size-3.5" />
+        {label ?? t('components.tab.bar.CopyTabIdMenuItem.copy', 'Copy Tab ID')}
+      </Item>
+    </>
   )
 }

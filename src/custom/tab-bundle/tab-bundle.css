@@ -1,0 +1,65 @@
+/* A bundle: a colored name before its tabs and a line of the same color under them. */
+[data-bundle-label] {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+[data-bundle-label] > button,
+[data-bundle-label] > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 160px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--bundle-color) 28%, var(--background));
+  color: color-mix(in srgb, var(--bundle-color) 55%, var(--foreground));
+}
+
+[data-bundle-label] > button:hover {
+  background: color-mix(in srgb, var(--bundle-color) 40%, var(--background));
+}
+
+[data-bundle-label] > button:focus-visible {
+  outline: 2px solid var(--ring);
+}
+
+[data-bundle-joins] > button {
+  background: color-mix(in srgb, var(--bundle-color) 65%, var(--background));
+  outline: 2px solid var(--bundle-color);
+  outline-offset: 1px;
+}
+
+[data-bundle-line]::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--color-blue-500);
+}
+
+[data-bundle-line='left']::before {
+  left: calc(-0.5 * var(--tab-strip-gap) - 1px);
+}
+
+[data-bundle-line='right']::before {
+  right: calc(-0.5 * var(--tab-strip-gap) - 1px);
+}
+
+/* Takes the place of Orca's divider between two tabs, and reaches over the gap before the tab. */
+[data-tab-strip-scroller] > [data-tab-strip-slot][data-bundle-member]::after {
+  content: '' !important;
+  position: absolute;
+  inset: auto 0 0 calc(-1 * var(--tab-strip-gap)) !important;
+  width: auto !important;
+  height: 2px;
+  pointer-events: none;
+  background-color: var(--bundle-color) !important;
+}
