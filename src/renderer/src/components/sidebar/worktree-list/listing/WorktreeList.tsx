@@ -1,7 +1,7 @@
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { projectView } from '../../../../../../custom/project-view/project-view-rows' // CUSTOM-HOOK: project-view
 import { hasMultipleVisibleProjects } from '../../../../../../shared/project/catalog/hidden-projects'
-import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
+import { projectViewGroupingSettings } from '../../../../../../custom/project-view/host-projects' // CUSTOM-HOOK: project-view
 import React, { useCallback, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
@@ -131,7 +131,7 @@ const WorktreeList = React.memo(function WorktreeList({
   const pinnedDisplayPolicy = projectView.usePinnedPolicy(getPinnedWorktreeDisplayPolicy(settings)) // CUSTOM-HOOK: project-view
   const defaultHostId = getSettingsFocusedExecutionHostId(settings)
   const projectHostSetupProjection = useProjectHostSetupProjection()
-  const groupingSettings = getProjectGroupingSettings(settings)
+  const groupingSettings = projectViewGroupingSettings(settings) // CUSTOM-HOOK: project-view
   const projectGrouping = useMemo(
     () => ({
       projects: projectHostSetupProjection.projects,

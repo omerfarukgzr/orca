@@ -37,6 +37,7 @@ type SidebarHostScopeMenuSectionProps = {
   setWorkspaceHostScope: (scope: WorkspaceHostScope) => void
   visibleWorkspaceHostIds: VisibleWorkspaceHostIds
   setVisibleWorkspaceHostIds: (ids: VisibleWorkspaceHostIds) => void
+  pickOne?: boolean // CUSTOM-HOOK: pick-one-host
 }
 
 function getHostMetadata(host: SidebarHostOption, t: Translate = translate): string {
@@ -78,7 +79,8 @@ export function SidebarHostScopeMenuSection({
   preserveWorkspaceBoardOpen,
   setWorkspaceHostScope,
   visibleWorkspaceHostIds,
-  setVisibleWorkspaceHostIds
+  setVisibleWorkspaceHostIds,
+  pickOne = false
 }: SidebarHostScopeMenuSectionProps): React.JSX.Element {
   const t = useTranslate()
   const allVisible = !visibleWorkspaceHostIds
@@ -101,7 +103,8 @@ export function SidebarHostScopeMenuSection({
   const rows = useBoundedHostRows(hostRows, allVisible ? undefined : checkedRowIds)
 
   const toggleAllHosts = (): void => {
-    const next = toggleAllVisibleHosts(hostOptions, visibleWorkspaceHostIds)
+    // CUSTOM-HOOK: pick-one-host
+    const next = pickOne ? null : toggleAllVisibleHosts(hostOptions, visibleWorkspaceHostIds)
     if (next === null) {
       setWorkspaceHostScope(ALL_EXECUTION_HOSTS_SCOPE)
     } else if (next) {
@@ -110,7 +113,8 @@ export function SidebarHostScopeMenuSection({
   }
 
   const toggleHost = (host: SidebarHostOption): void => {
-    const next = toggleVisibleHostRow(hostOptions, visibleWorkspaceHostIds, host)
+    // CUSTOM-HOOK: pick-one-host — from no list, a toggle leaves just that host.
+    const next = toggleVisibleHostRow(hostOptions, pickOne ? null : visibleWorkspaceHostIds, host)
     if (next !== undefined) {
       setVisibleWorkspaceHostIds(next)
     }

@@ -13,7 +13,7 @@ import {
   toPendingCreationRefs
 } from './pending-worktree-creation-keys'
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
-import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
+import { projectViewGroupingSettings } from '../../../../../../custom/project-view/host-projects' // CUSTOM-HOOK: project-view
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { AppState } from '@/store/types'
 import { withWorkspaceActivityStamps } from '@/store/slices/worktrees/session/workspace-activity-stamps'
@@ -295,7 +295,7 @@ export function computeRenderedSidebarRows(
     projectGrouping: {
       projects: projection.projects,
       projectHostSetups: projection.setups,
-      groupingSettings: getProjectGroupingSettings(state.settings)
+      groupingSettings: projectViewGroupingSettings(state.settings) // CUSTOM-HOOK: project-view
     },
     folderWorkspaces: folderWorkspacesForRows(folderWorkspaces, state),
     // Why no hostLabelById: it only feeds display-only host context labels, never row order.

@@ -200,6 +200,15 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
+    id: 'pick-one-host',
+    group: 'Proje görünümü',
+    title: 'Host seçince yalnız o görünür',
+    description:
+      'Sol barın host listesinde bir Mac’e basınca yalnız o Mac’in projeleri kalır. İkisini birden görmek için “Tüm host’lar” seçilir. Kapalıyken basılan host seçiliye eklenir.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'handoff-links',
     group: 'Proje görünümü',
     title: 'Devir sekmelerini bağla',

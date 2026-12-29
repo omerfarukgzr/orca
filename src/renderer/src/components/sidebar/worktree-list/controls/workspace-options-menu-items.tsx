@@ -54,6 +54,7 @@ import { unifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import { UnifiedSidebarOptionItems } from '../../threads/unified/UnifiedSidebarOptionItems'
 import { SidebarGroupByToggle } from './SidebarGroupByToggle'
 import { HideBotCreatedFilterRow } from '@/components/bots/sidebar/HideBotCreatedFilterRow'
+import { usePicksOneHost } from '../../../../../../custom/project-view/host-projects' // CUSTOM-HOOK: pick-one-host
 import { ProjectRowSizeOption } from '../../../../../../custom/project-view/project-row-size' // CUSTOM-HOOK: project-row-size
 import {
   WORKTREE_CARD_STYLES,
@@ -127,6 +128,7 @@ function HostsOptionItem({
   const t = useTranslate()
   const visibleWorkspaceHostIds = useAppStoreKey('visibleWorkspaceHostIds')
   const { setWorkspaceHostScope, setVisibleWorkspaceHostIds } = appStoreActions
+  const pickOne = usePicksOneHost() // CUSTOM-HOOK: pick-one-host
   return (
     <SidebarHostScopeMenuSection
       icon={icon}
@@ -136,6 +138,7 @@ function HostsOptionItem({
       setWorkspaceHostScope={setWorkspaceHostScope}
       visibleWorkspaceHostIds={visibleWorkspaceHostIds}
       setVisibleWorkspaceHostIds={setVisibleWorkspaceHostIds}
+      pickOne={pickOne} // CUSTOM-HOOK: pick-one-host
     />
   )
 }
