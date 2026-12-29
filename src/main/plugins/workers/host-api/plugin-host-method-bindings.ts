@@ -41,6 +41,7 @@ import type { PluginAppearanceService } from '../../appearance/plugin-appearance
 import type { PluginEditorTypographySource } from '../../appearance/plugin-editor-typography'
 import type { PluginIconThemeSource } from '../../appearance/plugin-icon-theme-source'
 import { PluginHostCallError } from './plugin-host-call-scope'
+import type { PluginWslHosts } from './plugin-wsl-hosts'
 import type {
   PluginActionConfirmation,
   PluginConfirmationSubject
@@ -124,6 +125,8 @@ export type PluginHostServices = {
   runtimeRpc?: PluginRuntimeRpc | null
   /** Orca's window, for actions only it can take; absent in headless serve. */
   renderer?: PluginHostRendererActions | null
+  /** This computer's WSL hosts, which `workspace.list` also reads; absent outside the desktop app. */
+  wslHosts?: PluginWslHosts | null
   /** Asks the person before the plugin acts; absent where nobody can be asked (headless serve).
    *  Re-checks the plugin's approval once the person answers. */
   confirm?: PluginDesktopFrameServices['confirm'] | null

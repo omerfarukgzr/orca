@@ -3,11 +3,6 @@ import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { PLUGIN_ICON_THEME_MAX_SVGS } from '../artifacts/plugin-icon-theme-artifact'
 import { ALL_SURFACES, spec } from './plugin-host-method-spec'
 
-/** Release floor for host API 1.11 (`appearance.readIconTheme`, `appearance.iconTheme.changed`),
- *  for plugins that require it in `engines.orca` instead of checking `host.has`; the next release
- *  after 1.4.305. Not a stock-release claim: this method is the fork's (`custom` branch). */
-export const PLUGIN_HOST_API_1_11_SINCE = '1.4.306'
-
 /** An icon as a `data:image/svg+xml;base64,` URL: 64 KiB of SVG is at most 87,382 base64 chars. */
 export const PLUGIN_ICON_THEME_IMAGE_MAX_LENGTH = 26 + 87_384
 const imageSchema = lazyZodSchema(() =>

@@ -1,6 +1,6 @@
 import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
-import { getRecentlyClosedTabPosition } from '@/store/slices/tabs/recently-closed-tab-position'
+import { closedTerminalTabSnapshot } from '@/store/terminals/tabs/recently-closed-terminal-tabs'
 import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
 import { getHandoffLinks } from '../handoff-links/handoff-links-live'
 import type { HandoffLinks } from '../handoff-links/handoff-links-types'
@@ -94,17 +94,12 @@ function memberSnapshot(state: AppState, worktreeId: string, tabId: string) {
   if (!tab) {
     return null
   }
-  const position = getRecentlyClosedTabPosition(state, worktreeId, tabId)
   const lastFocusedAt = (state.unifiedTabsByWorktree[worktreeId] ?? []).find(
     (t) => t.contentType === 'terminal' && t.entityId === tabId
   )?.lastFocusedAt
   return {
     ...(lastFocusedAt ? { lastFocusedAt } : {}),
-    ...(tab.startupCwd ? { startupCwd: tab.startupCwd } : {}),
-    ...(tab.shellOverride ? { shellOverride: tab.shellOverride } : {}),
-    ...(tab.customTitle ? { customTitle: tab.customTitle } : {}),
-    ...(tab.color ? { color: tab.color } : {}),
-    ...(position ? { position } : {}),
+    ...closedTerminalTabSnapshot(state, worktreeId, tab),
     ...captureClosedAgentResume(state, worktreeId, tabId)
   }
 }

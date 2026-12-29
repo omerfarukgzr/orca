@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- CUSTOM-HOOK: agent-tab-in-caller-group adds one line to a file upstream keeps at the limit. */
 import { randomUUID } from 'node:crypto'
 import {
   normalizeBrowserNavigationUrl,
@@ -9,6 +8,7 @@ import { withConversationTab } from '../../../../custom/agent-tab-group/moved-ca
 import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
 import { checkedBrowserCommandSignal } from '../../desktop-browser-bridge/remote-cli-browser-scope'
 import { createBrowserTabInRenderer } from './browser-tab-renderer-create'
+import { resolveTabCreateWorkspace } from './browser-tab-on-this-device'
 import type { RuntimeNavigationTarget } from '../../../../shared/remote-runtime/session-graph/runtime-navigation'
 import type { BrowserPageCreationPlacement } from '../../../../shared/browser/client-hosting/browser-client-host-placement'
 import type { BrowserTabSplitDirection } from '../../../../shared/browser/workspaces/browser-tab-split-direction'
@@ -126,9 +126,8 @@ export class RuntimeBrowserTabCreation {
       selectsHostList: caller?.selectsHostList
     })
     // #21353: every placement must accept folder workspaces.
-    const worktree = params.worktree
-      ? await this.host.resolveBrowserWorkspace(params.worktree)
-      : undefined
+    const { onThisDevice, worktree, thisDeviceSelector, thisDeviceWslFolder } =
+      await resolveTabCreateWorkspace(this.host, params, isPairedOrRemoteCaller)
     const signal = checkedBrowserCommandSignal(caller?.signal)
     const worktreeId = worktree?.id
     const sessionPartition = browserSessionRegistry.resolveKnownPartition(params.profileId)
@@ -197,13 +196,25 @@ export class RuntimeBrowserTabCreation {
       params.split ? { direction: params.split, fromTabId: params.splitFromTabId } : undefined,
       undefined,
       // A window's page joins, or follows, the tab or group a paired desktop named.
-      { browserTabId, targetGroupId, afterTabId, hostId: worktree?.hostId, signal },
+      {
+        browserTabId,
+        targetGroupId,
+        afterTabId,
+        hostId: worktree?.hostId,
+        onThisDevice,
+        thisDeviceSelector,
+        thisDeviceWslFolder,
+        signal
+      },
       { callerTabId: params.callerTabId, worktreeFromCwd: params.worktreeFromCwd }
     )
 
+    // On this device the window picked the workspace; the page id alone names the tab.
+    const pageWorktreeId = onThisDevice ? undefined : worktreeId
+
     // CUSTOM-HOOK: agent-pages — the project had the address open: that page is not loaded again.
     if (openPage) {
-      await takeUpOpenPage(this.host, { browserPageId, url, answer: openPage }, worktreeId)
+      await takeUpOpenPage(this.host, { browserPageId, url, answer: openPage }, pageWorktreeId)
       return { browserPageId }
     }
 
@@ -220,7 +231,7 @@ export class RuntimeBrowserTabCreation {
     await publishCreatedBrowserSessionTab(this.host, {
       placementKind: 'renderer',
       browserPageId,
-      worktreeId,
+      worktreeId: pageWorktreeId,
       focus,
       ...(caller?.pairedDeviceId ? { clientNavigationId: caller.pairedDeviceId } : {}),
       targetGroupId: params.targetGroupId
@@ -229,13 +240,13 @@ export class RuntimeBrowserTabCreation {
     if (url && url !== 'about:blank') {
       const navigate = async (): Promise<void> => {
         // Nobody reads a new tab's effects, so its first load skips the settle.
-        const result = await bridge.goto(url, worktreeId, browserPageId, {
+        const result = await bridge.goto(url, pageWorktreeId, browserPageId, {
           reportEffects: false,
           awaitFirstLoad: true
         })
         this.targets.notifyRendererNavigation(browserPageId, result.url, result.title)
-        if (this.host.getAvailableAuthoritativeWindowId() === null && worktreeId) {
-          this.host.notifyHeadlessBrowserSessionTabsChanged?.(worktreeId)
+        if (this.host.getAvailableAuthoritativeWindowId() === null && pageWorktreeId) {
+          this.host.notifyHeadlessBrowserSessionTabsChanged?.(pageWorktreeId)
         }
       }
       if (params.waitForRegistration === true) {

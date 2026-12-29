@@ -59,7 +59,7 @@ export function workerSurfaceFactory(
         parentPermission: args.parentPermission,
         ...(args.launch.preferences ? { launchPreferences: args.launch.preferences } : {}),
         effects: args.effects,
-        person: workerTabPerson(args.runtime.bots.list(), dispatch, worktreeId)
+        person: workerTabPerson(args.runtime.parts.bots.records.list(), dispatch, worktreeId)
       })
       onStructuredSession(session)
       return {
@@ -83,7 +83,7 @@ export function workerSurfaceFactory(
           handoffTaskTitle(dispatch && args.db.tasks.getTask(dispatch.task_id)?.task_title) ||
           args.terminalTitle,
         effects: args.effects,
-        person: workerTabPerson(args.runtime.bots.list(), dispatch, worktreeId)
+        person: workerTabPerson(args.runtime.parts.bots.records.list(), dispatch, worktreeId)
       })
       onTerminalCreation(terminal)
       // CUSTOM-HOOK: handoff-links — hang the tab under its starter now, not after worker-start returns.

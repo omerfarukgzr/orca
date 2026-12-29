@@ -1,7 +1,9 @@
+import { useMemberChatReason } from '@/lib/bots/use-bot-member-limit'
+import { useBotForWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { chatPaneAddressTabId } from '../../../../../shared/agent-session/view/structured-agent-session-projection'
 import React, { useCallback, useEffect } from 'react'
-import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
+import { useLatchedOpen } from '@/hooks/use-latched-open'
 import { Minimize2 } from 'lucide-react'
 import { stripLeadingAgentTitleDecoration } from '../../../../../shared/agent-status/title/agent-title-decoration'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
@@ -125,6 +127,10 @@ export default function SortableTab({
     onComplete
   } = useSortableTabContextMenu()
   const hasOpenedMenu = useLatchedOpen(menuOpen)
+  const renameBlockedReason = useMemberChatReason(
+    useBotForWorkspace(tab.worktreeId),
+    nativeChat?.sessionId ?? null
+  )
   const {
     isEditing,
     renameValue,
@@ -138,7 +144,7 @@ export default function SortableTab({
     title: tab.title,
     customTitle: tab.customTitle,
     onSetCustomTitle,
-    renamable: closable
+    renamable: closable && renameBlockedReason === null
   })
   const { renameOwnerRef, onRenameKeyDown } = useTabRenameReturnFocus({
     commitRename,
@@ -193,7 +199,11 @@ export default function SortableTab({
     onActivate: handleActivate,
     disabled: isEditing
   })
-  const handleMenuOpenChange = useTabContextMenuOpening(setMenuOpen, retirePendingActivation)
+  const handleMenuOpenChange = useTabContextMenuOpening(
+    dragData.worktreeId,
+    setMenuOpen,
+    retirePendingActivation
+  )
   const slotProps = useTabStripSlotProps(tab.id, isActive)
   const handoffRole = useHandoffTabRole(tab.id) // CUSTOM-HOOK: handoff-strip
   const tabTitle = tab.customTitle ?? tab.title
@@ -391,6 +401,7 @@ export default function SortableTab({
             onCloseToLeft={onCloseToLeft}
             onCloseSplitPane={onCloseSplitPane}
             onRenameOpen={handleRenameOpen}
+            renameBlockedReason={renameBlockedReason}
             onSetTabColor={onSetTabColor}
             onTogglePin={onTogglePin}
             canToggleViewMode={canToggleViewMode}

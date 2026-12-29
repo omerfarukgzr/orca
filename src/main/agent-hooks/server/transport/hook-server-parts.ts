@@ -58,6 +58,7 @@ export function createHookServerParts(
     localHookIngest,
     transcriptPrefetch,
     spool,
+    openDialogs,
     claudeStatusLine,
     shellStatus // CUSTOM-HOOK: background-shell-status
   } = ingestParts
@@ -89,6 +90,7 @@ export function createHookServerParts(
     persistence,
     restored,
     modelWaits,
+    openDialogs,
     launchAuthority,
     runtimeEnv,
     aliases,
@@ -170,6 +172,7 @@ export function createHookServerParts(
     pendingReads.cancelAllTranscriptWork()
     childWorkExpiry.clear()
     shellStatus.stop() // CUSTOM-HOOK: background-shell-status
+    openDialogs.stop()
     runtimeEnv.reset()
     identities.setStatusFilePath(null)
     persistence.close()
