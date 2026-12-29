@@ -4,6 +4,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$ROOT"
 
+# Upstream builds with the Node major in package.json's engines; its scripts use built-ins older ones lack
+# (RegExp.escape). The nvm default may be older, so pick that major here instead of changing the default.
+NODE_MAJOR="$(sed -n 's/^ *"node": "\([0-9]*\).*/\1/p' package.json | head -1)"
+if [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true)" != "$NODE_MAJOR" ]; then
+  NODE_DIR="$(ls -d "$HOME/.nvm/versions/node/v$NODE_MAJOR".* 2>/dev/null | sort -V | tail -1 || true)"
+  if [ ! -x "$NODE_DIR/bin/pnpm" ]; then
+    echo "HATA: Node $NODE_MAJOR ve pnpm gerekiyor. Kurulum: nvm install $NODE_MAJOR && corepack enable pnpm"
+    exit 1
+  fi
+  export PATH="$NODE_DIR/bin:$PATH"
+fi
+echo "=== Node $(node -v) ==="
+
 echo "=== CUSTOM-HOOK sayımı ==="
 rg -n "CUSTOM-HOOK" src/ config/ || true
 
