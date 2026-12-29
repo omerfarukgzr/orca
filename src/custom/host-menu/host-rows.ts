@@ -53,6 +53,11 @@ export function setWindowMenu(windowId: number, menu: HostMenu): Set<string> {
   return update()
 }
 
+/** The window that holds this tab; any window, when none is asked for. */
+export function windowWithTab(tabId?: string): number | undefined {
+  return [...byWindow].find(([, menu]) => tabId === undefined || menu[tabId])?.[0]
+}
+
 /** The last window's menu stays: paired Orcas still read this host while it has no window. */
 export function dropWindowMenu(windowId: number): Set<string> {
   if (byWindow.size > 1) {

@@ -2,6 +2,7 @@
 // it, its main process puts it on the rows paired Orcas read, and their sidebars draw from it.
 // Safe for main, preload and renderer.
 import type { AgentType } from '../../shared/agent-status/contracts/agent-status-types'
+import type { BundleEdit } from '../tab-bundle/bundle-edit'
 
 /** Here, not in the store that keeps them: main reads this type. */
 export type Bundle = { id: string; name: string; color: string }
@@ -23,8 +24,14 @@ export type HostMenuFacts = {
 export type HostMenu = Record<string, HostMenuFacts>
 
 export const HOST_MENU_CHANNEL = 'custom:host-menu'
+/** Main asks a window to change its tab groups for a paired Mac, and the window answers. */
+export const BUNDLE_EDIT_CHANNEL = 'custom:tab-bundle-edit'
+export const BUNDLE_EDIT_DONE_CHANNEL = 'custom:tab-bundle-edit-done'
 
-export type HostMenuBridge = { publish: (menu: HostMenu) => void }
+export type HostMenuBridge = {
+  publish: (menu: HostMenu) => void
+  onBundleEdit: (apply: (edit: BundleEdit) => boolean) => void
+}
 
 declare global {
   // oxlint-disable-next-line typescript-eslint/consistent-type-definitions -- declaration merging requires interface

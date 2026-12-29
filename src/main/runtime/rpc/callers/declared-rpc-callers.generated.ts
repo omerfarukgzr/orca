@@ -2650,6 +2650,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'ssh.updateTarget': { phone: 'refused', teammate: 'refused' },
   'stats.summary': { phone: 'paired-desktop', teammate: 'refused' },
   'status.get': { phone: 'execution-host', teammate: { class: 'filtered', hostWindow: 'none' } },
+  'tabBundle.edit': { phone: 'refused', teammate: 'refused' },
   'terminal.ackOutput': { phone: 'execution-host', teammate: { class: 'own', hostWindow: 'none' } },
   'terminal.adoptOrphans': {
     phone: 'execution-host',

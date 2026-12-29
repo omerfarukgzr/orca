@@ -55,29 +55,30 @@ export function bundleOf(saved: Saved, entityId: string): Bundle | undefined {
   return id && bundle ? { id, ...bundle } : undefined
 }
 
-/** Puts the tab in a bundle, or takes it out with null; a bundle goes with its last tab. */
-export function setTabBundle(entityId: string, bundleId: string | null): void {
+/** Puts the tab in a bundle, starting the bundle if it is new, or takes the tab out with null; a bundle
+ *  goes with its last tab. */
+export function setTabBundle(entityId: string, bundle: Bundle | null): void {
   const { bundles, members } = useBundleStore.getState()
   const from = members[entityId]
-  if ((from ?? null) === bundleId) {
+  if (from === bundle?.id) {
     return
   }
   const rest = without(members, entityId)
-  const next = bundleId ? { ...rest, [entityId]: bundleId } : rest
+  const next = bundle ? { ...rest, [entityId]: bundle.id } : rest
   const emptied = from && !Object.values(next).includes(from)
-  save({ members: next, bundles: emptied ? without(bundles, from) : bundles })
+  const kept = emptied ? without(bundles, from) : bundles
+  const isNew = bundle && !kept[bundle.id]
+  save({
+    members: next,
+    bundles: isNew ? { ...kept, [bundle.id]: { name: bundle.name, color: bundle.color } } : kept
+  })
 }
 
-/** A new bundle with this tab, in a color its strip does not have yet; its label opens for naming. */
-export function startBundle(entityId: string, beside: Iterable<Bundle>): string {
-  const { bundles } = useBundleStore.getState()
+/** A bundle to start, in a color its strip does not have yet. */
+export function newBundle(beside: Iterable<Bundle>): Bundle {
   const used = new Set([...beside].map((bundle) => bundle.color))
-  const id = crypto.randomUUID()
   const color = COLORS.find((candidate) => !used.has(candidate)) ?? COLORS[0]
-  save({ bundles: { ...bundles, [id]: { name: 'Yeni grup', color } } })
-  setTabBundle(entityId, id)
-  useBundleStore.setState({ renaming: id })
-  return id
+  return { id: crypto.randomUUID(), name: 'Yeni grup', color }
 }
 
 export function changeBundle(id: string, change: Partial<Omit<Bundle, 'id'>>): void {

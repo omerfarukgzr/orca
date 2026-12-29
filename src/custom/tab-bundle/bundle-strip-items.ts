@@ -9,13 +9,14 @@ import {
 import { isCustomFeatureEnabled } from '../features'
 import { publishedRows, subscribePublishedMenus } from '../host-menu/published-menus'
 import { projectStripOwner } from '../project-view/project-strip'
+import { pairedBundle, usePendingEdits } from './bundle-actions'
 import { sideBySide } from './bundle-order'
 import { bundleOf, useSavedBundles, type Bundle } from './bundle-store'
 
 export type BundleRole = {
   bundle: Bundle
   /** On the bundle's first slot, which draws the label too. */
-  label?: { members: TabBarItem[]; closed: boolean; readOnly: boolean }
+  label?: { members: TabBarItem[]; closed: boolean }
   /** The slot holds the label alone. */
   tabHidden?: true
 }
@@ -33,8 +34,7 @@ function arrange(
   items: TabBarItem[],
   bundleOfItem: (item: TabBarItem) => Bundle | undefined,
   closed: Record<string, true>,
-  activeId: string | null,
-  readOnly: boolean
+  activeId: string | null
 ): TabBarItem[] {
   const bundles = new Map<TabBarItem, Bundle>()
   for (const item of items) {
@@ -62,7 +62,7 @@ function arrange(
     }
     roles.set(item, {
       bundle,
-      ...(item === first ? { label: { members, closed: isClosed, readOnly } } : {}),
+      ...(item === first ? { label: { members, closed: isClosed } } : {}),
       ...(isClosed && !active ? { tabHidden: true as const } : {})
     })
     return true
@@ -78,6 +78,7 @@ export function useBundleStripItems(
   const saved = useSavedBundles()
   const paired = useWorktreeRuntimeTarget(worktreeId)?.kind === 'environment'
   const published = useSyncExternalStore(subscribePublishedMenus, publishedRows)
+  const pending = usePendingEdits((s) => s.edits)
   const activeId = findActiveVisibleTabId(items, active)
   return useMemo(
     () =>
@@ -85,12 +86,13 @@ export function useBundleStripItems(
         ? arrange(
             items,
             (item) =>
-              paired ? published.get(entityIdOf(item))?.bundle : bundleOf(saved, entityIdOf(item)),
+              paired
+                ? pairedBundle(published, pending, entityIdOf(item))
+                : bundleOf(saved, entityIdOf(item)),
             saved.closed,
-            activeId,
-            paired
+            activeId
           )
         : items,
-    [enabled, items, paired, published, saved, activeId]
+    [enabled, items, paired, published, pending, saved, activeId]
   )
 }

@@ -7,8 +7,9 @@ import {
   type TabDragItemData
 } from '../../renderer/src/components/tab-group/drag/tab-drag-data'
 import type { HoveredTabInsertion } from '../../renderer/src/components/tab-group/drag/tab-insertion'
-import { findTab, moveBundle, moveToBundle } from './bundle-order'
-import { bundleOf, useBundleStore } from './bundle-store'
+import { bundleOfTab, moveToBundle } from './bundle-actions'
+import { findTab, moveTabsBeside } from './bundle-order'
+import { useBundleStore, type Bundle } from './bundle-store'
 
 type DragEvent = DragMoveEvent | DragOverEvent | DragEndEvent
 type Insertion = HoveredTabInsertion & { unifiedTabId: string }
@@ -16,7 +17,7 @@ type Insertion = HoveredTabInsertion & { unifiedTabId: string }
 export type BundleDragData = { kind: 'bundle'; bundleId: string; groupId: string }
 /** The label takes tab drops as its bundle's first tab; `ids` are all of them, hidden ones too. */
 export type BundleLabelDropData = TabDragItemData & {
-  bundleLabel: { id: string; closed: boolean; first: string; last: string }
+  bundleLabel: { bundle: Bundle; closed: boolean; first: string; last: string }
 }
 
 /** Share of a label, on each side, that still means beside the bundle. */
@@ -36,18 +37,13 @@ const isLabelDrop = (data: TabDragItemData): data is BundleLabelDropData => 'bun
 const labelOf = (data: TabDragItemData): BundleLabelDropData['bundleLabel'] | undefined =>
   isLabelDrop(data) ? data.bundleLabel : undefined
 
-function bundleIdOfTab(tabId: string): string | null {
-  const tab = findTab(tabId)
-  return tab && !tab.isPinned
-    ? (bundleOf(useBundleStore.getState(), tab.entityId)?.id ?? null)
-    : null
-}
+const bundleOfTabId = (tabId: string): Bundle | null => bundleOfTab(findTab(tabId)) ?? null
 
 function membersInOrder(groupId: string, bundleId: string): string[] {
   const group = Object.values(useAppStore.getState().groupsByWorktree)
     .flat()
     .find((candidate) => candidate.id === groupId)
-  return (group?.tabOrder ?? []).filter((id) => bundleIdOfTab(id) === bundleId)
+  return (group?.tabOrder ?? []).filter((id) => bundleOfTabId(id)?.id === bundleId)
 }
 
 const visibleIdOf = (tabId: string): string => {
@@ -72,7 +68,7 @@ export function bundleInsertion(event: DragEvent, x: number): Insertion | 'none'
   const label = labelOf(over)
   const share = shareAcross(event, x)
   if (isBundleDrag(active)) {
-    const target = label?.id ?? bundleIdOfTab(over.unifiedTabId)
+    const target = label?.bundle.id ?? bundleOfTabId(over.unifiedTabId)?.id
     if (over.groupId !== active.groupId || target === active.bundleId) {
       return 'none'
     }
@@ -104,7 +100,7 @@ export function bundleInsertion(event: DragEvent, x: number): Insertion | 'none'
 }
 
 /** Between two tabs of a bundle is inside it; at its ends a tab stays what it was. */
-function bundleJoined(event: DragEvent, insertion: Insertion, x: number): string | null {
+function bundleJoined(event: DragEvent, insertion: Insertion, x: number): Bundle | null {
   const over = event.over?.data.current
   const active = event.active.data.current
   if (!isTabDragData(over) || !isTabDragData(active) || active.isPinned) {
@@ -114,24 +110,24 @@ function bundleJoined(event: DragEvent, insertion: Insertion, x: number): string
   if (label) {
     const share = shareAcross(event, x)
     const beside = share < LABEL_EDGE || (label.closed && share > 1 - LABEL_EDGE)
-    return beside ? null : label.id
+    return beside ? null : label.bundle
   }
-  const bundleId = bundleIdOfTab(insertion.unifiedTabId)
-  if (!bundleId) {
+  const bundle = bundleOfTabId(insertion.unifiedTabId)
+  if (!bundle) {
     return null
   }
-  if (bundleIdOfTab(active.unifiedTabId) === bundleId) {
-    return bundleId
+  if (bundleOfTabId(active.unifiedTabId)?.id === bundle.id) {
+    return bundle
   }
-  if (useBundleStore.getState().closed[bundleId]) {
+  if (useBundleStore.getState().closed[bundle.id]) {
     return null
   }
-  const members = membersInOrder(insertion.groupId, bundleId)
+  const members = membersInOrder(insertion.groupId, bundle.id)
   const at = members.indexOf(insertion.unifiedTabId) + (insertion.side === 'right' ? 1 : 0)
-  return at > 0 && at < members.length ? bundleId : null
+  return at > 0 && at < members.length ? bundle : null
 }
 
-let pending: { event: DragEvent; insertion: Insertion; joins: string | null } | null = null
+let pending: { event: DragEvent; insertion: Insertion; joins: Bundle | null } | null = null
 
 /** Called with every resolved insertion, so what is drawn is what a release does. */
 export function noteBundleDrop(event: DragEvent, insertion: Insertion | null, x: number): void {
@@ -140,17 +136,16 @@ export function noteBundleDrop(event: DragEvent, insertion: Insertion | null, x:
   const over = event.over?.data.current
   const onLabel = joins !== null && isTabDragData(over) && labelOf(over) !== undefined
   const shown = useBundleDrop.getState()
-  if (shown.joins !== joins || shown.onLabel !== onLabel) {
+  if (shown.joins !== (joins?.id ?? null) || shown.onLabel !== onLabel) {
     showBundleDrop(joins, onLabel)
   }
 }
 
-function showBundleDrop(joins: string | null, onLabel: boolean): void {
-  useBundleDrop.setState({ joins, onLabel })
-  const color = joins ? useBundleStore.getState().bundles[joins]?.color : undefined
+function showBundleDrop(bundle: Bundle | null, onLabel: boolean): void {
+  useBundleDrop.setState({ joins: bundle?.id ?? null, onLabel })
   const { style } = document.documentElement
-  if (color) {
-    style.setProperty('--bundle-drop', color)
+  if (bundle) {
+    style.setProperty('--bundle-drop', bundle.color)
   } else {
     style.removeProperty('--bundle-drop')
   }
@@ -178,7 +173,8 @@ export function commitBundleDrop(): void {
   const active = drop.event.active.data.current
   const { insertion, joins } = drop
   if (isBundleDrag(active)) {
-    moveBundle(active.bundleId, active.groupId, insertion.unifiedTabId, insertion.side)
+    const members = membersInOrder(active.groupId, active.bundleId)
+    moveTabsBeside(members, active.groupId, insertion.unifiedTabId, insertion.side)
   } else if (isTabDragData(active) && !active.isPinned) {
     moveToBundle(active.unifiedTabId, joins)
   }

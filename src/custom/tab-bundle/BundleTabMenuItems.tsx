@@ -10,29 +10,26 @@ import {
 } from '@/components/ui/context-menu'
 import { useAppStore } from '@/store/index'
 import { isCustomFeatureEnabled } from '../features'
-import { isPairedRow } from '../host-menu/row-facts'
-import { findTab, moveToBundle } from './bundle-order'
-import { bundleOf, startBundle, useSavedBundles, type Bundle } from './bundle-store'
+import { bundleOfTab, canBundle, moveToBundle } from './bundle-actions'
+import { findTab } from './bundle-order'
+import { newBundle, useBundleStore, type Bundle } from './bundle-store'
 
 export function BundleTabMenuItems({ tabId }: { tabId: string }): React.JSX.Element | null {
-  const saved = useSavedBundles()
   const state = useAppStore.getState()
   const tab = findTab(tabId)
   if (
     !tab ||
-    tab.isPinned ||
-    // A tab lent by another worktree, and a paired Mac's, are grouped where they live.
+    !canBundle(tab) ||
+    // A tab lent by another worktree is grouped where it lives.
     tab.worktreeId !== state.activeWorktreeId ||
-    isPairedRow(state, tab.worktreeId, tab) ||
     !isCustomFeatureEnabled('tab-bundle', state.settings)
   ) {
     return null
   }
-  const own = bundleOf(saved, tab.entityId)
+  const own = bundleOfTab(tab)
   const beside = new Map<string, Bundle>()
   for (const other of state.unifiedTabsByWorktree[tab.worktreeId] ?? []) {
-    const bundle =
-      other.groupId === tab.groupId && !other.isPinned ? bundleOf(saved, other.entityId) : undefined
+    const bundle = other.groupId === tab.groupId ? bundleOfTab(other) : undefined
     if (bundle && bundle.id !== own?.id) {
       beside.set(bundle.id, bundle)
     }
@@ -46,7 +43,7 @@ export function BundleTabMenuItems({ tabId }: { tabId: string }): React.JSX.Elem
         </ContextMenuSubTrigger>
         <ContextMenuSubContent animation="none" className="whitespace-nowrap">
           {[...beside.values()].map((bundle) => (
-            <ContextMenuItem key={bundle.id} onSelect={() => moveToBundle(tabId, bundle.id)}>
+            <ContextMenuItem key={bundle.id} onSelect={() => moveToBundle(tabId, bundle)}>
               <span
                 aria-hidden
                 className="size-2.5 shrink-0 rounded-full"
@@ -57,7 +54,11 @@ export function BundleTabMenuItems({ tabId }: { tabId: string }): React.JSX.Elem
           ))}
           {beside.size > 0 ? <ContextMenuSeparator /> : null}
           <ContextMenuItem
-            onSelect={() => moveToBundle(tabId, startBundle(tab.entityId, beside.values()))}
+            onSelect={() => {
+              const bundle = newBundle(own ? [own, ...beside.values()] : beside.values())
+              moveToBundle(tabId, bundle)
+              useBundleStore.setState({ renaming: bundle.id })
+            }}
           >
             <Plus className="size-3.5" />
             Yeni grup

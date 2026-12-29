@@ -17,7 +17,7 @@ export const CUSTOM_FEATURES = [
     group: 'Sekmeler ve kısayollar',
     title: 'Sekme grupları',
     description:
-      'Sekmeye sağ tıklayıp “Gruba ekle” deyince renkli adı olan bir grup açılır. Ada basınca grup kapanır ve sekme sayısı kalır. Sekme, iki üyenin arasına ya da grubun adına bırakılınca gruba girer; addan tutunca bütün grup taşınır. Eşli Mac’te gruplar görünür ama oradan düzenlenmez.',
+      'Sekmeye sağ tıklayıp “Gruba ekle” deyince renkli adı olan bir grup açılır. Ada basınca grup kapanır ve sekme sayısı kalır. Sekme, iki üyenin arasına ya da grubun adına bırakılınca gruba girer; addan tutunca bütün grup taşınır. Eşli Mac’in sekmeleri de buradan gruplanır, gruplar iki Mac’te aynıdır.',
     defaultEnabled: true,
     applies: 'now'
   },

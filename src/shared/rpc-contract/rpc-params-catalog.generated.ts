@@ -994,6 +994,7 @@ import {
   WorktreeTabSelector
 } from './session-tabs/session-tabs-schemas-params'
 import { SessionReadTerminalScrollbackParams } from './session-tabs/session-terminal-scrollback-params'
+import { TabBundleEdit } from './session-tabs/tab-bundle-params'
 import {
   SkillsCancelInstallParams,
   SkillsDiscoverParams,
@@ -2611,6 +2612,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'ssh.updateTarget': SshTargetUpdate,
   'stats.summary': null,
   'status.get': StatusGetParams,
+  'tabBundle.edit': TabBundleEdit,
   'terminal.ackOutput': TerminalAckOutput,
   'terminal.adoptOrphans': TerminalAdoptOrphans,
   'terminal.agentId': TerminalAgentId,

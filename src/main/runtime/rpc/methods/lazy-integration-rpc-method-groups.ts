@@ -73,6 +73,12 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS = [
     async () => (await import('./emulator/emulator')).EMULATOR_METHODS
   ),
   prefixRpcMethodGroup(['speech.'], async () => (await import('./speech/speech')).SPEECH_METHODS),
+  // CUSTOM-HOOK: tab-bundle
+  prefixRpcMethodGroup(
+    ['tabBundle.'],
+    async () =>
+      (await import('../../../../custom/tab-bundle/bundle-edit-methods')).TAB_BUNDLE_METHODS
+  ),
   // CUSTOM-HOOK: remote-mic
   prefixRpcMethodGroup(
     ['remoteMic.'],

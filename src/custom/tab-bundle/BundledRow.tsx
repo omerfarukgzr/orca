@@ -16,15 +16,8 @@ import { TabColorPickerRow } from '@/components/tab-bar/terminal-tabs/TabColorPi
 import { TabRenameInput } from '@/components/tab-bar/strip/TabRenameInput'
 import { launchClaudeTab } from '../cmd-click-plus/tab-plus-cmd-click'
 import { useBundleDrop, type BundleDragData, type BundleLabelDropData } from './bundle-drag'
-import { joinNextTab } from './bundle-order'
-import {
-  changeBundle,
-  dissolveBundle,
-  PLAIN_COLOR,
-  toggleBundle,
-  useBundleStore,
-  type Bundle
-} from './bundle-store'
+import { editBundles, joinNextTab } from './bundle-actions'
+import { PLAIN_COLOR, toggleBundle, useBundleStore, type Bundle } from './bundle-store'
 import type { BundleRole } from './bundle-strip-items'
 import './tab-bundle.css'
 
@@ -52,7 +45,13 @@ function closeTab(item: TabBarItem, actions: TabBarItemActions): void {
   }
 }
 
-function NameInput({ bundle }: { bundle: Bundle }): React.JSX.Element {
+function NameInput({
+  bundle,
+  worktreeId
+}: {
+  bundle: Bundle
+  worktreeId: string
+}): React.JSX.Element {
   const ref = useRef<HTMLInputElement | null>(null)
   const kept = useRef(false)
   useEffect(() => {
@@ -66,7 +65,7 @@ function NameInput({ bundle }: { bundle: Bundle }): React.JSX.Element {
     }
     kept.current = true
     if (name?.trim()) {
-      changeBundle(bundle.id, { name: name.trim() })
+      editBundles(worktreeId, { do: 'change', bundle: bundle.id, name: name.trim() })
     }
     useBundleStore.setState({ renaming: null })
   }
@@ -107,14 +106,14 @@ function BundleLabel({
   line: DropIndicator
   actions: TabBarItemActions
 }): React.JSX.Element {
-  const { members, closed, readOnly } = label
-  const renaming = useBundleStore((s) => s.renaming === bundle.id) && !readOnly
+  const { members, closed } = label
+  const renaming = useBundleStore((s) => s.renaming === bundle.id)
   const joins = useBundleDrop((s) => s.onLabel && s.joins === bundle.id)
   const dragData: BundleDragData = { kind: 'bundle', bundleId: bundle.id, groupId }
   const drag = useDraggable({
     id: `bundle-drag:${bundle.id}`,
     data: dragData,
-    disabled: readOnly || renaming
+    disabled: renaming
   })
   const dropData: BundleLabelDropData = {
     kind: 'tab',
@@ -125,7 +124,7 @@ function BundleLabel({
     tabType: item.type,
     label: bundle.name,
     bundleLabel: {
-      id: bundle.id,
+      bundle,
       closed,
       first: members[0].unifiedTabId,
       last: (members.at(-1) ?? members[0]).unifiedTabId
@@ -133,8 +132,7 @@ function BundleLabel({
   }
   const drop = useDroppable({
     id: `bundle-label:${bundle.id}`,
-    data: dropData,
-    disabled: readOnly
+    data: dropData
   })
   const chip = (
     <span
@@ -151,7 +149,7 @@ function BundleLabel({
       }}
     >
       {renaming ? (
-        <NameInput bundle={bundle} />
+        <NameInput bundle={bundle} worktreeId={worktreeId} />
       ) : (
         <button
           ref={drag.setNodeRef}
@@ -167,9 +165,6 @@ function BundleLabel({
       )}
     </span>
   )
-  if (readOnly) {
-    return chip
-  }
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{chip}</ContextMenuTrigger>
@@ -180,19 +175,27 @@ function BundleLabel({
         </ContextMenuItem>
         <TabColorPickerRow
           selectedColor={bundle.color}
-          onSelectColor={(color) => changeBundle(bundle.id, { color: color ?? PLAIN_COLOR })}
+          onSelectColor={(color) =>
+            editBundles(worktreeId, {
+              do: 'change',
+              bundle: bundle.id,
+              color: color ?? PLAIN_COLOR
+            })
+          }
         />
         <ContextMenuSeparator />
         <ContextMenuItem
           onSelect={() => {
-            joinNextTab(worktreeId, groupId, bundle.id)
+            joinNextTab(worktreeId, groupId, bundle)
             launchClaudeTab(worktreeId, groupId)
           }}
         >
           <Plus className="size-3.5" />
           Grupta yeni Claude sekmesi
         </ContextMenuItem>
-        <ContextMenuItem onSelect={() => dissolveBundle(bundle.id)}>
+        <ContextMenuItem
+          onSelect={() => editBundles(worktreeId, { do: 'dissolve', bundle: bundle.id })}
+        >
           <FolderMinus className="size-3.5" />
           Grubu çöz, sekmeler kalsın
         </ContextMenuItem>

@@ -1,7 +1,14 @@
-// Keeps a bundle's tabs side by side in Orca's stored order, and moves a whole bundle.
+// Keeps a bundle's tabs side by side in Orca's stored order, and makes the changes to them.
 import { useAppStore } from '@/store/index'
-import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
-import { bundleOf, setTabBundle, useBundleStore } from './bundle-store'
+import type { Tab, TabGroup } from '../../shared/workspace-layout/tab-groups/tab-types'
+import type { BundleEdit } from './bundle-edit'
+import {
+  bundleOf,
+  changeBundle,
+  dissolveBundle,
+  setTabBundle,
+  useBundleStore
+} from './bundle-store'
 
 /** Same order, except that every bundle's items follow its first one. */
 export function sideBySide<T>(
@@ -35,18 +42,10 @@ export function findTab(tabId: string): Tab | undefined {
 const bundleIdOfTab = (tab: Tab | undefined): string | undefined =>
   tab && !tab.isPinned ? bundleOf(useBundleStore.getState(), tab.entityId)?.id : undefined
 
-function storedOrder(groupId: string): {
-  order: string[]
-  bundleIdOf: (id: string) => string | undefined
-} {
-  const state = useAppStore.getState()
-  const group = Object.values(state.groupsByWorktree)
+function groupOf(groupId: string): TabGroup | undefined {
+  return Object.values(useAppStore.getState().groupsByWorktree)
     .flat()
     .find((candidate) => candidate.id === groupId)
-  const tabs = new Map(
-    (group ? (state.unifiedTabsByWorktree[group.worktreeId] ?? []) : []).map((tab) => [tab.id, tab])
-  )
-  return { order: group?.tabOrder ?? [], bundleIdOf: (id) => bundleIdOfTab(tabs.get(id)) }
 }
 
 function writeOrder(groupId: string, from: readonly string[], to: string[]): void {
@@ -55,26 +54,45 @@ function writeOrder(groupId: string, from: readonly string[], to: string[]): voi
   }
 }
 
-/** Puts a tab in or out of a bundle, then lines the stored order up so shortcuts follow the strip. */
-export function moveToBundle(tabId: string, bundleId: string | null): void {
-  const tab = findTab(tabId)
-  if (!tab) {
-    return
+/** Makes a change to this Mac's own bundles; false when its tab or bundle is not here. */
+export function applyBundleEdit(edit: BundleEdit): boolean {
+  if (edit.do !== 'join') {
+    if (!useBundleStore.getState().bundles[edit.bundle]) {
+      return false
+    }
+    if (edit.do === 'dissolve') {
+      dissolveBundle(edit.bundle)
+    } else {
+      const { name, color } = edit
+      changeBundle(edit.bundle, { ...(name ? { name } : {}), ...(color ? { color } : {}) })
+    }
+    return true
   }
-  setTabBundle(tab.entityId, bundleId)
-  const { order, bundleIdOf } = storedOrder(tab.groupId)
-  writeOrder(tab.groupId, order, sideBySide(order, bundleIdOf))
+  const tab = Object.values(useAppStore.getState().unifiedTabsByWorktree)
+    .flatMap((tabs) => tabs ?? [])
+    .find((candidate) => candidate.entityId === edit.tab)
+  if (!tab || tab.isPinned) {
+    return false
+  }
+  setTabBundle(tab.entityId, edit.bundle)
+  // The stored order lines up too, so shortcuts follow the strip.
+  const order = groupOf(tab.groupId)?.tabOrder ?? []
+  writeOrder(
+    tab.groupId,
+    order,
+    sideBySide(order, (id) => bundleIdOfTab(findTab(id)))
+  )
+  return true
 }
 
-/** Moves every tab of the bundle beside `anchorId`. */
-export function moveBundle(
-  bundleId: string,
+/** Moves these tabs, a whole bundle, beside `anchorId`. A paired Mac's order goes to it by Orca's own way. */
+export function moveTabsBeside(
+  members: readonly string[],
   groupId: string,
   anchorId: string,
   side: 'left' | 'right'
 ): void {
-  const { order, bundleIdOf } = storedOrder(groupId)
-  const members = order.filter((id) => bundleIdOf(id) === bundleId)
+  const order = groupOf(groupId)?.tabOrder ?? []
   const rest = order.filter((id) => !members.includes(id))
   const at = rest.indexOf(anchorId)
   if (at !== -1) {
@@ -107,22 +125,3 @@ useAppStore.subscribe((state, previous) => {
     }
   }
 })
-
-/** The next tab opened in this pane joins the bundle; opening one takes a moment and may fail. */
-export function joinNextTab(worktreeId: string, groupId: string, bundleId: string): void {
-  const read = (): readonly Tab[] => useAppStore.getState().unifiedTabsByWorktree[worktreeId] ?? []
-  const known = new Set(read().map((tab) => tab.id))
-  const stop = useAppStore.subscribe(() => {
-    const opened = read().find((tab) => tab.groupId === groupId && !known.has(tab.id))
-    if (opened) {
-      end()
-      // Not inside the store's own notification.
-      queueMicrotask(() => moveToBundle(opened.id, bundleId))
-    }
-  })
-  const timer = setTimeout(stop, 15_000)
-  const end = (): void => {
-    clearTimeout(timer)
-    stop()
-  }
-}

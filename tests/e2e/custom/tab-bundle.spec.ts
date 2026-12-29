@@ -211,6 +211,39 @@ test('a paired Mac shows the groups and follows a change', async ({ orcaPage: ho
     await page.screenshot({ path: testInfo.outputPath('paired.png') })
     // Closing it here leaves it open where the tabs live.
     await expect.poll(() => strip(host)).toBe('A [Hatalar] B* C*')
+    await label(page, 'Hatalar').click()
+
+    // Every change made here lands where the tabs live.
+    const both = async (text: string): Promise<void> => {
+      await expect.poll(() => strip(page), { timeout: 15_000 }).toBe(text)
+      await expect.poll(() => strip(host), { timeout: 15_000 }).toBe(text)
+      // Past the time this window draws its own edit, the host's rows say the same.
+      await page.waitForTimeout(3_500)
+      expect(await strip(page)).toBe(text)
+    }
+    await pick(page, tab(page, 'A'), /Gruba ekle/, /Yeni grup/)
+    await expect(page.getByLabel('Grup adı')).toBeFocused()
+    await page.getByLabel('Grup adı').fill('Tasarım')
+    await page.keyboard.press('Enter')
+    await both('[Tasarım] A* [Hatalar] B* C*')
+    await drag(page, tab(page, 'C'), { of: label(page, 'Tasarım'), at: 0.5 }, 'paired-label.png')
+    await both('[Tasarım] C* A* [Hatalar] B*')
+    await drag(page, tab(page, 'B'), { of: tab(page, 'A'), at: 0.2 }, 'paired-inside.png')
+    // Its last tab gone, the other group goes too.
+    await both('[Tasarım] C* B* A*')
+    await pick(page, tab(page, 'B'), /Gruptan çıkar/)
+    await both('[Tasarım] C* A* B')
+    await drag(page, label(page, 'Tasarım').locator('button'), { of: tab(page, 'B'), at: 0.8 })
+    await both('B [Tasarım] C* A*')
+    await label(page, 'Tasarım').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: /green|yeşil/i }).click()
+    const color = (on: Page): Promise<string> =>
+      label(on, 'Tasarım').evaluate((el) => el.style.getPropertyValue('--bundle-color'))
+    await expect.poll(() => color(host)).toBe('#22c55e')
+    await page.keyboard.press('Escape')
+    await page.screenshot({ path: testInfo.outputPath('paired-edited.png') })
+    await pick(page, label(page, 'Tasarım'), /Grubu çöz/)
+    await both('B C A')
   } finally {
     await client.dispose()
   }

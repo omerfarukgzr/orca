@@ -125,6 +125,8 @@
     "../src/custom/remote-mic/remote-mic-methods.ts",
     "../src/custom/remote-mic/remote-mic-player.ts",
     "../src/custom/remote-mic/remote-mic-types.ts",
+    "../src/custom/tab-bundle/bundle-edit-methods.ts",
+    "../src/custom/tab-bundle/bundle-edit.ts",
     "../src/custom/phone-push-owner.ts",
     "../src/custom/agent-tab-group/moved-caller.ts",
     "../src/custom/lsp/lsp-types.ts",

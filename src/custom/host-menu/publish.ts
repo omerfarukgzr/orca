@@ -3,6 +3,7 @@ import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
 import { subscribeAgentPages } from '../agent-pages/agent-pages-store'
 import { subscribeHandoffLinks } from '../handoff-links/handoff-links-live'
+import { applyBundleEdit } from '../tab-bundle/bundle-order'
 import { useBundleStore } from '../tab-bundle/bundle-store'
 import { isPairedRow, localRowFacts } from './row-facts'
 import type { HostMenu } from './types'
@@ -49,6 +50,7 @@ function start(bridge: NonNullable<Window['orcaHostMenu']>): void {
   subscribeAgentPages(schedule)
   subscribeHandoffLinks(schedule)
   useBundleStore.subscribe(schedule)
+  bridge.onBundleEdit(applyBundleEdit)
   schedule()
 }
 
