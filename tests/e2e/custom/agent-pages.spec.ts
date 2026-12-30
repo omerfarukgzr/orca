@@ -95,6 +95,20 @@ test('an agent’s pages do not pile up', async ({ browserName: _browser }, test
       expect(await front(page)).toBe('terminal')
     })
 
+    await test.step('an outside site is left to Chrome, a local one still loads', async () => {
+      const outside = 'github.com/stablyai/orca'
+      for (const command of [
+        ['tab', 'create', '--url', `https://${outside}`],
+        ['tab', 'create', '--url', outside],
+        ['goto', '--page', p1, '--url', `https://${outside}`]
+      ]) {
+        await expect(orca(first, ...command)).rejects.toThrow('/usr/bin/open -g')
+      }
+      expect(await pagesAt(outside)).toEqual([])
+      await orca(first, 'goto', '--page', p1, '--url', `${origin}/kontrol`)
+      expect(await pagesAt('/kontrol')).toEqual([p1])
+    })
+
     await test.step('a page nobody looked at closes with its agent', async () => {
       await orca(first, 'tab', 'close', '--page', p1)
       await expect(rows(page, first)).toHaveCount(0)

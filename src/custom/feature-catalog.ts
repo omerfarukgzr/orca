@@ -305,7 +305,7 @@ export const CUSTOM_FEATURES = [
     group: 'Görünüm ve sistem',
     title: 'Giriş isteyen siteler Chrome’da',
     description:
-      'Tıklanan GitHub, Google ve öbür dış site linkleri Chrome’da açılır, çünkü girişler orada. claude.ai sayfaları (artifact, tasarım tuvali) ve yerel sunucular Orca’da kalır.',
+      'Tıklanan GitHub, Google ve öbür dış site linkleri Chrome’da açılır, çünkü girişler orada. claude.ai sayfaları (artifact, tasarım tuvali) ve yerel sunucular Orca’da kalır. Ajanların `orca tab create` ve `orca goto` komutları da aynı kurala uyar: dış siteyi Orca’da açmaz, Chrome’u gösterir.',
     defaultEnabled: true,
     applies: 'now'
   },

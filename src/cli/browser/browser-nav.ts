@@ -80,7 +80,12 @@ export const BROWSER_NAV_HANDLERS: Record<string, CommandHandler> = {
     const url = getRequiredStringFlag(flags, 'url')
     const target = await getBrowserCommandTarget(flags, cwd, client)
     // Why: navigation waits for network idle which can exceed the default 15s RPC timeout
-    const result = await client.call('browser.goto', { url, ...target }, { timeoutMs: 60_000 })
+    const callerTabId = process.env.ORCA_TAB_ID // CUSTOM-HOOK: chrome-links
+    const result = await client.call(
+      'browser.goto',
+      { url, ...(callerTabId ? { callerTabId } : {}), ...target },
+      { timeoutMs: 60_000 }
+    )
     printBrowserResult(result, json, (v) => `Navigated to ${v.url} — ${v.title}`)
   },
   back: async ({ flags, client, cwd, json }) => {

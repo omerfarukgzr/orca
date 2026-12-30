@@ -1,5 +1,6 @@
 import { BROWSER_EXTENSION_METHODS } from './browser-extension-rpc-methods'
 import { resolveViewerClipboardCapture } from '../../../../browser/guest-lifecycle/input/browser-streamed-clipboard-rpc'
+import { refuseChromeAddress } from '../../../../../custom/chrome-links/agent-page-address' // CUSTOM-HOOK: chrome-links
 import { notShared, defineMethod } from '../../core'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
 import {
@@ -62,7 +63,10 @@ export const BROWSER_CORE_METHODS = [
       teammate: { class: 'scoped', hostWindow: 'ownOrShownHostPage' }
     },
     params: Goto,
-    handler: async (params, ctx) => ctx.runtime.browserGoto(params, ctx)
+    handler: async ({ callerTabId, ...params }, ctx) => {
+      refuseChromeAddress({ url: params.url, callerTabId }) // CUSTOM-HOOK: chrome-links
+      return ctx.runtime.browserGoto(params, ctx)
+    }
   }),
   defineMethod({
     name: 'browser.certificate.proceed',

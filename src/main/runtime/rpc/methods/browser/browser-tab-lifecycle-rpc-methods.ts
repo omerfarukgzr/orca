@@ -1,4 +1,5 @@
 import { notShared, type RpcContext } from '../../core'
+import { refuseChromeAddress } from '../../../../../custom/chrome-links/agent-page-address' // CUSTOM-HOOK: chrome-links
 import { isHostOwnPhone } from '../../callers/host-own-phone'
 import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
@@ -35,6 +36,7 @@ export const BROWSER_TAB_LIFECYCLE_METHODS = [
     },
     params: BrowserTabCreateParams,
     handler: async ({ useHomePage, ...params }, context) => {
+      refuseChromeAddress(params) // CUSTOM-HOOK: chrome-links
       const { runtime, caller, pairedDeviceId, clientKind, signal, callerScope } = context
       const homePage =
         useHomePage && params.url === 'about:blank' && !params.placement

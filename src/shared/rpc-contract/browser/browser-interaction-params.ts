@@ -18,7 +18,9 @@ export const Element = lazyZodSchema(() =>
 
 export const Goto = lazyZodSchema(() =>
   ExpectUrlBrowserTarget.extend({
-    url: requiredString('Missing required --url')
+    url: requiredString('Missing required --url'),
+    // CUSTOM-HOOK: chrome-links — the terminal tab that ran the command (ORCA_TAB_ID).
+    callerTabId: OptionalString
   })
 )
 
