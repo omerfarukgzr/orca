@@ -29,5 +29,14 @@ export const REMOTE_FEATURES = [
       'Eşli Mac’teki bir projeye bakarken Git paneli o Mac’in deposunu gösterir; commit, pull ve push orada koşar. Dosyalar bu pencerede, farklar panelin içinde açılır. Eklenti iki Mac’te de açık olmalı.',
     defaultEnabled: true,
     applies: 'now'
+  },
+  {
+    id: 'git-panel-agent-worktree',
+    group: 'Görünüm ve sistem',
+    title: 'Git paneli öndeki ajanın dalını gösterir',
+    description:
+      'Öndeki sekmenin Claude’u başka bir worktree’de çalışıyorsa Git paneli o worktree’yi ve dalını açar; öbür sekmeye geçince onunkine döner. WT listesinden elle seçtiğin, sekme değişene kadar kalır.',
+    defaultEnabled: true,
+    applies: 'now'
   }
 ] as const satisfies readonly CustomFeature[]

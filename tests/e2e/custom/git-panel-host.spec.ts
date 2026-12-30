@@ -1,7 +1,15 @@
 // Fork: the Git panel of a project on a paired Mac shows and commits in that Mac's repository.
 // It runs the real plugin; name another copy with GIT_PANEL_PLUGIN.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, type Page } from '@stablyai/playwright-test'
@@ -148,6 +156,157 @@ test('the Git panel works in the repository of the paired Mac', async ({ orcaPag
     await page.screenshot({ path: testInfo.outputPath('this-mac.png') })
   } finally {
     await client.dispose()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+/** Reports one conversation for the pane it runs in, then waits. */
+function fakeClaude(dir: string, name: string, session: string, transcript: string): string {
+  const command = path.join(dir, name, 'claude')
+  mkdirSync(path.dirname(command))
+  const payload = (event: string): string =>
+    JSON.stringify({
+      session_id: session,
+      transcript_path: transcript,
+      hook_event_name: event,
+      prompt: 'selam'
+    })
+  writeFileSync(
+    command,
+    `#!/bin/bash
+[ "$1" = --version ] && { echo '2.1.300 (Claude Code)'; exit 0; }
+post() {
+  curl -sS -m 5 -X POST "http://127.0.0.1:$ORCA_AGENT_HOOK_PORT/hook/claude" \\
+    -H "X-Orca-Agent-Hook-Token: $ORCA_AGENT_HOOK_TOKEN" \\
+    --data-urlencode "paneKey=$ORCA_PANE_KEY" --data-urlencode "tabId=$ORCA_TAB_ID" \\
+    --data-urlencode "worktreeId=$ORCA_WORKTREE_ID" --data-urlencode "env=$ORCA_AGENT_HOOK_ENV" \\
+    --data-urlencode "version=$ORCA_AGENT_HOOK_VERSION" \\
+    --data-urlencode "launchToken=$ORCA_AGENT_LAUNCH_TOKEN" --data-urlencode "payload=$1" >/dev/null
+}
+post '${payload('SessionStart')}'
+post '${payload('UserPromptSubmit')}'
+while read -r _; do post '${payload('Stop')}'; done
+`
+  )
+  chmodSync(command, 0o755)
+  return command
+}
+
+const step = (cwd: string, command: string): string =>
+  `${JSON.stringify({ type: 'assistant', cwd, message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } })}\n`
+
+test('the Git panel shows the worktree of the agent in front', async ({ orcaPage }, testInfo) => {
+  test.skip(!PLUGIN_DIR, 'the Git panel plugin is not installed on this Mac')
+  test.setTimeout(300_000)
+  await waitForSessionReady(orcaPage)
+  const root = mkdtempSync(path.join(realTmp(), 'orca-git-agent-'))
+  const repo = repository(root, 'project')
+  const inside = path.join(repo, '.claude/worktrees/ticket')
+  const outside = path.join(root, 'review')
+  git(repo, 'worktree', 'add', '-q', '-b', 'fix/ticket', inside)
+  git(repo, 'worktree', 'add', '-q', '-b', 'review/pr', outside)
+  const talk = (name: string, text: string): string => {
+    const file = path.join(root, `${name}.jsonl`)
+    writeFileSync(file, text)
+    return file
+  }
+  // One agent's shell stands in its worktree; the other's stays in the project and only names its worktree.
+  const ticket = talk('ticket', step(inside, 'git status'))
+  const review = talk('review', step(repo, `cd ${outside} && git diff`).repeat(3))
+  await addRepo(orcaPage, repo)
+  const listed = (target: string): boolean =>
+    Object.values(window.__store!.getState().worktreesByRepo)
+      .flat()
+      .some((row) => row.path === target)
+  await expect.poll(() => orcaPage.evaluate(listed, repo), { timeout: 60_000 }).toBe(true)
+  const panel = await installPlugin(orcaPage, PLUGIN_DIR!)
+  const open = (worktreePath: string, name: string, claude: string | null): Promise<string> =>
+    orcaPage.evaluate(
+      async ({ target, title, command, tab }) => {
+        const store = window.__store!
+        const worktree = Object.values(store.getState().worktreesByRepo)
+          .flat()
+          .find((row) => row.path === target)!
+        store.getState().setActiveWorktree(worktree.id, 'local')
+        store.getState().setRightSidebarTab(tab)
+        store.getState().setRightSidebarOpen(true)
+        if (command) {
+          await store.getState().updateSettings({ agentCmdOverrides: { claude: command } })
+        }
+        const created = store
+          .getState()
+          .createTab(
+            worktree.id,
+            undefined,
+            undefined,
+            command
+              ? { launchAgent: 'claude', pendingStartup: { command, launchAgent: 'claude' } }
+              : undefined
+          )
+        store.getState().setTabCustomTitle(created.id, title)
+        return created.id
+      },
+      { target: worktreePath, title: name, command: claude, tab: panel }
+    )
+  const pick = (name: string, page = orcaPage): Promise<void> =>
+    page.locator(`[data-tab-strip-slot] [data-tab-title="${name}"]`).click()
+  const showsSoon = (folder: string, page = orcaPage): Promise<void> =>
+    expect.poll(() => shownRoot(page), { timeout: 60_000 }).toBe(folder)
+  try {
+    const id = (last: string): string => `7d6c1f0e-6a51-4d0a-9d0e-0c5b1a2f3e4${last}`
+    await open(repo, 'Talep', fakeClaude(root, 'a', id('a'), ticket))
+    await showsSoon(inside)
+    await orcaPage.screenshot({ path: testInfo.outputPath('ticket.png') })
+    await open(repo, 'Inceleme', fakeClaude(root, 'b', id('b'), review))
+    await showsSoon(outside)
+    await open(repo, 'Kabuk', null)
+    await showsSoon(repo)
+    await pick('Talep')
+    await showsSoon(inside)
+
+    // A worktree picked by hand stays while the same agent is in front, and goes with it.
+    await inPanel(orcaPage, `window.Git.worktrees.show(${JSON.stringify(outside)}); null`)
+    await showsSoon(outside)
+    await inPanel(orcaPage, 'window.Git.orca.check(); null')
+    await orcaPage.waitForTimeout(3000)
+    expect(await shownRoot(orcaPage)).toBe(outside)
+    await pick('Kabuk')
+    await showsSoon(repo)
+
+    // From a paired Mac the panel follows the agents that work here.
+    await orcaPage.evaluate(() => {
+      const off = { customFeatures: { enabled: { 'desktop-relay-pairing': false } } }
+      return window.__store!.getState().updateSettings(off)
+    })
+    const offer = await createRuntimeDesktopPairingOffer(orcaPage)
+    const client = await launchPairedElectronClient(offer, testInfo, 'git-agent')
+    try {
+      const { page } = client
+      const tab = await installPlugin(page, PLUGIN_DIR!)
+      await expect.poll(() => page.evaluate(listed, repo), { timeout: 60_000 }).toBe(true)
+      await page.evaluate(
+        ({ target, hostId, panelTab }) => {
+          const state = window.__store!.getState()
+          const row = Object.values(state.worktreesByRepo)
+            .flat()
+            .find((worktree) => worktree.path === target)!
+          state.setActiveWorktree(row.id, hostId)
+          state.setRightSidebarTab(panelTab)
+          state.setRightSidebarOpen(true)
+        },
+        { target: repo, hostId: `runtime:${client.environmentId}` as const, panelTab: tab }
+      )
+      await pick('Talep', page)
+      await showsSoon(inside, page)
+      await page.screenshot({ path: testInfo.outputPath('paired-ticket.png') })
+      await pick('Inceleme', page)
+      await showsSoon(outside, page)
+      await pick('Kabuk', page)
+      await showsSoon(repo, page)
+    } finally {
+      await client.dispose()
+    }
+  } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })

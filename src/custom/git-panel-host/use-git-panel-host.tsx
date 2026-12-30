@@ -1,10 +1,13 @@
 // Plugin panel hook: the Git panel of a project on a paired Mac talks to that Mac's Git, not this one's.
-import React, { useEffect, useMemo, type RefObject } from 'react'
+import React, { useCallback, useEffect, useMemo, type RefObject } from 'react'
 import {
   pluginFrameWindowOf,
   type PluginFrameElement
 } from '@/components/plugins/frames/plugin-frame-element'
-import type { PluginFrameHostOptions } from '@/components/plugins/frames/plugin-frame-host'
+import {
+  callPanelActionViaPreload,
+  type PluginFrameHostOptions
+} from '@/components/plugins/frames/plugin-frame-host'
 import { useOfflineRuntimeHostLabel } from '@/runtime/hosts/connections/use-offline-runtime-host'
 import { useWorktreeRuntimeTarget } from '@/runtime/rpc/targets/use-worktree-runtime-target'
 import { useAppStore } from '@/store/index'
@@ -13,6 +16,7 @@ import { FRAME_EVENTS } from '../../shared/plugins/frames/plugin-frame-bridge'
 import { pluginEvent } from '../../shared/plugins/frames/plugin-protocol'
 import type { PluginPanelPush } from '../../shared/plugins/workers/plugin-panel-bridge-protocol'
 import { isCustomFeatureEnabled } from '../features'
+import { followingAgent, useAgentInFront } from './agent-in-front'
 import { createGitPanelCalls } from './git-panel-calls'
 import { createRemotePluginSession } from './remote-plugin-session'
 
@@ -37,30 +41,37 @@ export function useGitPanelHost(
   const target = useWorktreeRuntimeTarget(worktreeId)
   const pluginKey = panel?.pluginKey
   const panelId = panel?.id
+  const isGitPanel = pluginKey?.endsWith('.git-panel') === true
+  const followsAgent = useAppStore(
+    (s) => isGitPanel && isCustomFeatureEnabled('git-panel-agent-worktree', s.settings)
+  )
   const environmentId =
-    enabled && target?.kind === 'environment' && pluginKey?.endsWith('.git-panel')
-      ? target.environmentId
-      : null
-  const callHostMethod = useMemo(
-    () =>
+    enabled && target?.kind === 'environment' && isGitPanel ? target.environmentId : null
+  const callHostMethod = useMemo(() => {
+    const callPairedMac =
       environmentId && pluginKey && panelId
         ? createGitPanelCalls(
             createRemotePluginSession({ kind: 'environment', environmentId }, pluginKey, panelId),
             environmentId
           )
-        : undefined,
-    [environmentId, panelId, pluginKey]
-  )
+        : undefined
+    return followsAgent ? followingAgent(callPairedMac ?? callPanelActionViaPreload) : callPairedMac
+  }, [environmentId, followsAgent, panelId, pluginKey])
+
+  const askAgain = useCallback(() => {
+    pluginFrameWindowOf(frameRef.current)?.postMessage(
+      pluginEvent(FRAME_EVENTS.push, WORKSPACE_CHANGED),
+      '*'
+    )
+  }, [frameRef])
+  useAgentInFront(followsAgent, worktreeId, askAgain)
 
   // Main sees no workspace for any project of another Mac, so it never tells the panel of a change.
   useEffect(() => {
     if (environmentId) {
-      pluginFrameWindowOf(frameRef.current)?.postMessage(
-        pluginEvent(FRAME_EVENTS.push, WORKSPACE_CHANGED),
-        '*'
-      )
+      askAgain()
     }
-  }, [environmentId, frameRef, worktreeId])
+  }, [askAgain, environmentId, worktreeId])
 
   const offlineHost = useOfflineRuntimeHostLabel(environmentId)
   return {
