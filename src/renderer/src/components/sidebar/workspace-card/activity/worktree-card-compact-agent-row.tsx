@@ -29,6 +29,7 @@ import type { ProgramStatusPresentation } from '../../../../../../shared/program
 import { resolveRowProgramStatus } from '@/lib/program-status/agent-row-presentation'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { RowDoneButton } from '../../threads/unified/RowDoneButton'
+import { RowSpeakingMark } from '../../../../../../custom/speaking-tab/SpeakingMark' // CUSTOM-HOOK: speaking-tab
 import { useAgentRowMenuTrigger } from '../../workspace-actions/context-menu/agent-row-menu-target'
 
 function getCompactAgentPrimary(
@@ -341,6 +342,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           ) : (
             <>
               {line}
+              <RowSpeakingMark />
+              {/* CUSTOM-HOOK: speaking-tab */}
               {archiveBeforeBadges}
               {rowBadges}
             </>

@@ -16,6 +16,7 @@ import {
 import type { FoldableHandoffRow } from './handoff-fold'
 import { HandoffBranch } from './HandoffBranch'
 import { WorktreeRows } from './ProjectHeaderShell'
+import { SpeakingMark } from '../speaking-tab/SpeakingMark'
 import { closeProjectTab } from './project-view-actions'
 import type { RegionSection } from './region-bundles'
 import type { Dragged, RegionLayout } from './region-drop'
@@ -26,9 +27,12 @@ type RenderRow = (row: FoldableHandoffRow) => React.ReactNode
 
 export function RegionRows({
   layout,
+  speakingBundle,
   renderRow
 }: {
   layout: RegionLayout
+  /** The closed group that holds the session being read aloud. */
+  speakingBundle?: string
   renderRow: RenderRow
 }): React.JSX.Element {
   return (
@@ -41,7 +45,12 @@ export function RegionRows({
           </DraggableRow>
         ))
         return bundle ? (
-          <BundleSection key={bundle.id} bundle={bundle} section={section}>
+          <BundleSection
+            key={bundle.id}
+            bundle={bundle}
+            section={section}
+            speaks={bundle.id === speakingBundle}
+          >
             {rows}
           </BundleSection>
         ) : (
@@ -81,10 +90,12 @@ function DraggableRow({
 function BundleSection({
   bundle,
   section: { members, closed },
+  speaks,
   children
 }: {
   bundle: Bundle
   section: RegionSection
+  speaks: boolean
   children: React.ReactNode[]
 }): React.JSX.Element {
   const surface = sidebarSurface(members[0])
@@ -136,6 +147,7 @@ function BundleSection({
                   {closed ? (
                     <span className="tabular-nums opacity-75">{members.length}</span>
                   ) : null}
+                  {speaks ? <SpeakingMark className="text-inherit" /> : null}
                 </span>
               </span>
               <Chevron className="size-3" />

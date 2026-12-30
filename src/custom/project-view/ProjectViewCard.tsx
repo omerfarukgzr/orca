@@ -16,6 +16,9 @@ import { isBrowser, isTerminalLike, pagesInFront } from './project-view-model'
 import { useRowFacts } from '../host-menu/use-row-facts'
 import type { HandoffFold } from './HandoffFoldToggle'
 import { useRegionTerminals, useTabAgentRows } from './region-handoff-rows'
+import { useRegionSpeaker, type RegionSpeaker } from '../speaking-tab/region-speaker'
+import { speaksInPane } from '../speaking-tab/speaking-live'
+import { RowSpeaksProvider, SpeakingMark } from '../speaking-tab/SpeakingMark'
 import { RegionPages } from './ProjectPages'
 import { RegionRows } from './RegionRows'
 import { ICON_BOX, ROW_CLASS, RowShell } from './ProjectRowShell'
@@ -104,6 +107,7 @@ function Region({ ids }: { ids: readonly string[] }): React.JSX.Element {
 
 function RegionTerminals({ ids }: { ids: readonly string[] }): React.JSX.Element | null {
   const layout = useRegionTerminals(ids)
+  const speaker = useRegionSpeaker(layout)
   const now = useNow(30_000)
   if (layout.sections.length === 0) {
     return null
@@ -111,12 +115,14 @@ function RegionTerminals({ ids }: { ids: readonly string[] }): React.JSX.Element
   return (
     <RegionRows
       layout={layout}
+      speakingBundle={speaker?.bundleId}
       renderRow={({ tab, handoffs, folded }) => (
         <TerminalTabRows
           tab={tab}
           worktreeId={tab.worktreeId}
           now={now}
           fold={handoffs > 0 ? { openerId: tab.entityId, handoffs, folded } : undefined}
+          speaker={speaker?.tab === tab ? speaker : undefined}
         />
       )}
     />
@@ -127,17 +133,25 @@ function TerminalTabRows({
   tab,
   worktreeId,
   now,
-  fold
+  fold,
+  speaker
 }: {
   tab: Tab
   worktreeId: string
   now: number
   fold: HandoffFold | undefined
+  /** Set on the tab being read aloud, or on the one it is folded under. */
+  speaker: RegionSpeaker | undefined
 }): React.JSX.Element {
   const { keys, focusedPaneKey, onActivate } = useTabAgentRows(tab, worktreeId)
   if (keys.length === 0) {
-    return <TerminalRow tab={tab} worktreeId={worktreeId} fold={fold} />
+    return (
+      <TerminalRow tab={tab} worktreeId={worktreeId} fold={fold} speaks={speaker !== undefined} />
+    )
   }
+  // A folded handoff's pane is not among them: the last row holds the fold.
+  const speakingKey =
+    speaker && (keys.find((key) => speaksInPane(speaker.spot, key)) ?? keys.at(-1))
   return (
     <>
       {keys.map((key, i) => (
@@ -151,6 +165,7 @@ function TerminalTabRows({
           now={now}
           // A split tab draws several rows; the last one meets the branch.
           fold={i === keys.length - 1 ? fold : undefined}
+          speaks={key === speakingKey}
         />
       ))}
     </>
@@ -164,7 +179,8 @@ function AgentRow({
   focused,
   onActivate,
   now,
-  fold
+  fold,
+  speaks
 }: {
   paneKey: string
   tab: Tab
@@ -173,6 +189,7 @@ function AgentRow({
   onActivate: (tabId: string, paneKey: string) => void
   now: number
   fold: HandoffFold | undefined
+  speaks: boolean
 }): React.JSX.Element | null {
   const row = useAgentRowWithTabLabel(paneKey, tab)
   const terminalFront = useAppStore(
@@ -181,7 +198,7 @@ function AgentRow({
   const acknowledgedAt = useAppStore((s) => s.acknowledgedAgentsByPaneKey[paneKey] ?? 0)
   const { newHandoff } = useRowFacts(worktreeId, tab)
   if (!row) {
-    return <TerminalRow tab={tab} worktreeId={worktreeId} fold={fold} />
+    return <TerminalRow tab={tab} worktreeId={worktreeId} fold={fold} speaks={speaks} />
   }
   const unvisited = row.rowSource === 'live' && acknowledgedAt < agentAttentionTurnAt(row.entry)
   return (
@@ -192,15 +209,17 @@ function AgentRow({
       fold={fold}
       onClose={() => closeProjectTab(worktreeId, tab.id)}
     >
-      <CompactAgentRow
-        agent={row}
-        showModel={false}
-        now={now}
-        isUnvisited={unvisited}
-        onActivate={onActivate}
-        isFocusedPane={false}
-        cacheTimerActive={false}
-      />
+      <RowSpeaksProvider value={speaks}>
+        <CompactAgentRow
+          agent={row}
+          showModel={false}
+          now={now}
+          isUnvisited={unvisited}
+          onActivate={onActivate}
+          isFocusedPane={false}
+          cacheTimerActive={false}
+        />
+      </RowSpeaksProvider>
     </RowShell>
   )
 }
@@ -208,11 +227,13 @@ function AgentRow({
 function TerminalRow({
   tab,
   worktreeId,
-  fold
+  fold,
+  speaks
 }: {
   tab: Tab
   worktreeId: string
   fold: HandoffFold | undefined
+  speaks: boolean
 }): React.JSX.Element {
   const generatedTitles = useAppStore((s) => s.settings?.tabAutoGenerateTitle === true)
   const label = useLiveTabLabel(tab.id, resolveUnifiedTabLabel(tab, generatedTitles, 'Terminal'))
@@ -251,6 +272,7 @@ function TerminalRow({
         >
           {label}
         </span>
+        {speaks ? <SpeakingMark /> : null}
       </div>
     </RowShell>
   )

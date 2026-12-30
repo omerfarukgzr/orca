@@ -4,12 +4,14 @@ import { RepoScanUnavailableIndicator } from '@/components/sidebar/worktree-list
 import type { Repo } from '../../shared/repository/repo-types'
 import { rowFacts } from '../host-menu/row-facts'
 import { useMenuSources } from '../host-menu/use-row-facts'
+import { speaksInTab, useSpeakingSpot } from '../speaking-tab/speaking-live'
+import { SpeakingMark } from '../speaking-tab/SpeakingMark'
 import { isProjectViewEnabled } from './project-view-model'
 import { useProjectFolded } from './project-view-rows'
 import { projectWorktreeIds } from './project-groups'
 import { ProjectHeaderMarks } from './ProjectHeaderShell'
 
-/** SectionHeader hook: Orca's own repo indicator, then the unread dot a folded project carries. */
+/** SectionHeader hook: Orca's own repo indicator, then the speaker and the unread dot a folded project carries. */
 export function ProjectHeaderIndicators({
   repo,
   headerHostId
@@ -22,9 +24,23 @@ export function ProjectHeaderIndicators({
     <>
       <RepoScanUnavailableIndicator repo={repo} headerHostId={headerHostId} />
       {enabled ? <ProjectHeaderMarks repoId={repo.id} /> : null}
+      {enabled ? <FoldedProjectSpeaking repoId={repo.id} /> : null}
       {enabled ? <FoldedProjectUnread repoId={repo.id} /> : null}
     </>
   )
+}
+
+function FoldedProjectSpeaking({ repoId }: { repoId: string }): React.JSX.Element | null {
+  const folded = useProjectFolded(repoId)
+  const spot = useSpeakingSpot()
+  const speaks = useAppStore(
+    (s) =>
+      spot !== null &&
+      projectWorktreeIds(s, repoId).some((id) =>
+        (s.unifiedTabsByWorktree[id] ?? []).some((tab) => speaksInTab(spot, tab.entityId))
+      )
+  )
+  return folded && speaks ? <SpeakingMark /> : null
 }
 
 function FoldedProjectUnread({ repoId }: { repoId: string }): React.JSX.Element | null {

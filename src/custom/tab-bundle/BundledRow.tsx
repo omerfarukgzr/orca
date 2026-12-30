@@ -5,6 +5,7 @@ import type { DropIndicator } from '@/components/tab-bar/strip/drop-indicator'
 import type { TabBarItem } from '@/components/tab-bar/model/tab-bar-item-model'
 import type { TabBarItemActions } from '@/components/tab-bar/model/use-tab-bar-item-actions'
 import { projectStripOwner } from '../project-view/project-strip'
+import { SpeakingMark, useSpeakingInStrip } from '../speaking-tab/SpeakingMark'
 import { useBundleDrop, type BundleDragData, type BundleLabelDropData } from './bundle-drag'
 import { BundleMenu, BundleNameInput, colorVar } from './BundleMenu'
 import { isRenaming, toggleBundle, useBundleStore, type Bundle } from './bundle-store'
@@ -54,6 +55,9 @@ function BundleLabel({
 }): React.JSX.Element {
   const { members, closed } = label
   const renaming = useBundleStore((s) => isRenaming(s, bundle.id, 'strip'))
+  const speaksIn = useSpeakingInStrip()
+  const speaks =
+    closed && members.some((member) => (tabHidden || member !== item) && speaksIn(member.id))
   const joins = useBundleDrop((s) => s.onLabel && s.joins === bundle.id)
   const dragData: BundleDragData = { kind: 'bundle', bundleId: bundle.id, groupId }
   const drag = useDraggable({
@@ -108,6 +112,7 @@ function BundleLabel({
         >
           <span className="truncate">{bundle.name}</span>
           {closed ? <span className="tabular-nums opacity-75">{members.length}</span> : null}
+          {speaks ? <SpeakingMark className="text-inherit" /> : null}
         </button>
       )}
     </span>

@@ -41,5 +41,15 @@ export const NOTICE_FEATURES = [
       'Bir oturumun telefon bildirimini yalnız o oturumun çalıştığı Mac yollar; ona bağlı öbür Mac ayrıca yollamaz. Bildirime dokununca oturum doğru Mac’te açılır.',
     defaultEnabled: true,
     applies: 'now'
+  },
+  {
+    id: 'speaking-tab',
+    group: 'Bildirimler',
+    title: 'Konuşan sekmede hoparlör',
+    description:
+      'Sesli modda cevap okunurken hoparlör simgesi o oturumun sol menüdeki satırında ve üstteki sekmesinde yanar, ses bitince söner. Oturum daraltılmış bir devrin, kapalı bir grubun ya da projenin içindeyse simge onu saklayan satırda durur. Okuma sürerken ⌥Esc, hangi uygulamada olursan ol sesi ve sıradaki cevapları keser.',
+    defaultEnabled: true,
+    applies: 'now',
+    macOnly: true
   }
 ] as const satisfies readonly CustomFeature[]

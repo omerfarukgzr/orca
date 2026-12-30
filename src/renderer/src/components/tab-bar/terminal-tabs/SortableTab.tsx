@@ -39,6 +39,7 @@ import {
   HandoffTabSlot,
   useHandoffTabRole
 } from '../../../../../custom/handoff-strip/HandoffSegment' // CUSTOM-HOOK: handoff-strip
+import { TabSpeakingMark } from '../../../../../custom/speaking-tab/SpeakingMark' // CUSTOM-HOOK: speaking-tab
 import { forkMarkedNameText } from '../../native-chat/fork/fork-marked-name-text'
 
 import {
@@ -291,6 +292,7 @@ export default function SortableTab({
           {titleNode}
         </span>
       )}
+      {!isEditing && <TabSpeakingMark tabId={tab.id} /> /* CUSTOM-HOOK: speaking-tab */}
       {tab.color && !isEditing && (
         <span
           data-tab-color-dot=""

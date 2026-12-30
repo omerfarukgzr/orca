@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import { registerCustomLsp } from '../../custom/lsp/main/register-custom-lsp' // CUSTOM-HOOK: lsp
 import { registerHandoffLinks } from '../../custom/handoff-links/main' // CUSTOM-HOOK: handoff-links
+import { registerSpeaking } from '../../custom/speaking-tab/main' // CUSTOM-HOOK: speaking-tab
 import { republishRows } from '../../custom/host-menu/host-rows' // CUSTOM-HOOK: host-menu
 import { registerHostMenu } from '../../custom/host-menu/main' // CUSTOM-HOOK: host-menu
 import { registerEventLog } from '../../custom/event-log/main' // CUSTOM-HOOK: event-log
@@ -30,6 +31,7 @@ import { subscribeAgentSessionUploadRemoval } from '../native-chat/agent-session
 export function registerMainProcessIpcHandlers(): void {
   registerCustomLsp() // CUSTOM-HOOK: lsp
   registerHandoffLinks() // CUSTOM-HOOK: handoff-links
+  registerSpeaking() // CUSTOM-HOOK: speaking-tab
   // CUSTOM-HOOK: host-menu
   registerHostMenu((ids) => {
     const tabs = state.core.runtime?.parts.tabs

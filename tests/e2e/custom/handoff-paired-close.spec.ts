@@ -35,6 +35,7 @@ const sorted = async (tabs: Promise<string[]>): Promise<string[]> => (await tabs
 test('an opener of a paired Mac closes and comes back with its handoffs', async ({
   orcaPage: host
 }, testInfo) => {
+  // Two apps start and pair, with thirteen tabs.
   test.setTimeout(300_000)
   await waitForSessionReady(host)
   const worktreeId = await waitForActiveWorktree(host)

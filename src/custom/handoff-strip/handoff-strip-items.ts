@@ -135,6 +135,20 @@ export function useHandoffRole(tabId: string): HandoffRole | undefined {
   return useSyncExternalStore(subscribeRoles, () => readRole(tabId))
 }
 
+/** The strip tab that a handoff rides in, found by the handoff's own tab id. */
+export function useCapsuleOpener(isMember: (tabId: string) => boolean): string | undefined {
+  return useSyncExternalStore(subscribeRoles, () => {
+    for (const roles of rolesByStrip.values()) {
+      for (const { capsule } of roles.values()) {
+        if (capsule.members.some((member) => isMember(member.id))) {
+          return capsule.openerId
+        }
+      }
+    }
+    return undefined
+  })
+}
+
 /** Tab strip hook: in the project view, followed handoffs ride inside their opener's tab. */
 export function useHandoffStripItems(
   items: TabBarItem[],

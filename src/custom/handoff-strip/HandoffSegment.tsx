@@ -16,6 +16,7 @@ import {
 } from '@/components/tab-bar/terminal-tabs/terminal-tab-activity-status'
 import type { TerminalTab } from '../../shared/workspace-layout/terminal-tab-types'
 import { tabWaitsForAnswer } from '../handoff-links/handoff-attention'
+import { TabSpeakingMark } from '../speaking-tab/SpeakingMark'
 import { useHandoffRole, type HandoffCapsule } from './handoff-strip-items'
 import './handoff-strip.css'
 
@@ -42,6 +43,7 @@ function MemberRow({ tab }: { tab: TerminalTab }): React.JSX.Element {
         title={`${name} · ${agentStateLabel(state)}`}
       />
       <span className="truncate">{name}</span>
+      <TabSpeakingMark tabId={tab.id} />
     </>
   )
 }
