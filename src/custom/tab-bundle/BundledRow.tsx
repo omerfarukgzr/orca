@@ -103,7 +103,7 @@ function BundleLabel({
           type="button"
           aria-expanded={!closed}
           aria-label={`${bundle.name}, ${members.length} sekme`}
-          onClick={() => toggleBundle(bundle.id)}
+          onClick={() => toggleBundle(bundle.id, 'closed')}
           onPointerDown={(event) => drag.listeners?.onPointerDown?.(event)}
         >
           <span className="truncate">{bundle.name}</span>

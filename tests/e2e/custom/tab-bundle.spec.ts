@@ -305,17 +305,25 @@ test('the sidebar draws the same groups and moves its rows', async ({ orcaPage: 
   await both('[Hatalar] E* B* [Tasarım] A* C D')
 
   // Closed: the row he is in stays, the rest is a number; a drop on the name goes in.
+  // The strip's own group stays open.
   await row(page, 'B').click()
   await groupName(page, 'Hatalar').click()
-  await both('[Hatalar2] B* [Tasarım] A* C D')
+  await both('[Hatalar2] B* [Tasarım] A* C D', '[Hatalar] E* B* [Tasarım] A* C D')
   await row(page, 'D').click()
-  await both('[Hatalar2] [Tasarım] A* C D')
+  await both('[Hatalar2] [Tasarım] A* C D', '[Hatalar] E* B* [Tasarım] A* C D')
   await page.screenshot({ path: test.info().outputPath('side-closed.png') })
   await dragRow(page, row(page, 'C'), { of: groupName(page, 'Hatalar'), at: 0.5 }, 'side-lit.png')
-  await both('[Hatalar3] [Tasarım] A* D')
+  await both('[Hatalar3] [Tasarım] A* D', '[Hatalar] C* E* B* [Tasarım] A* D')
   await dragRow(page, row(page, 'D'), { of: groupName(page, 'Hatalar'), at: 0.95 })
-  await both('[Hatalar3] D [Tasarım] A*')
+  await both('[Hatalar3] D [Tasarım] A*', '[Hatalar] C* E* B* D [Tasarım] A*')
   await groupName(page, 'Hatalar').click()
+  await both('[Hatalar] C* E* B* D [Tasarım] A*')
+  const onStrip = page.locator('[data-tab-strip-scroller] [data-bundle-label]', {
+    hasText: 'Hatalar'
+  })
+  await onStrip.click()
+  await both('[Hatalar] C* E* B* D [Tasarım] A*', '[Hatalar3] D [Tasarım] A*')
+  await onStrip.click()
   await both('[Hatalar] C* E* B* D [Tasarım] A*')
   await pick(page, row(page, 'C'), /Gruptan çıkar/)
   await expect.poll(() => side(page)).toMatch(/\[Hatalar\] E\* B\*/)

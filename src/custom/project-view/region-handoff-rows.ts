@@ -41,7 +41,7 @@ const NO_OPENERS: ReadonlyMap<Tab, Tab> = new Map()
 
 export function useRegionPages(ids: readonly string[]): RegionLayout {
   const bundleOf = useBundleOf()
-  const closed = useBundleStore((s) => s.closed)
+  const closed = useBundleStore((s) => s.sidebarClosed)
   const pages = useRegionTabs(ids, isBrowser)
   const frontId = useAppStore((s) =>
     s.activeTabType === 'browser' && s.activeWorktreeId && ids.includes(s.activeWorktreeId)
@@ -61,7 +61,7 @@ export function useRegionPages(ids: readonly string[]): RegionLayout {
  * still sits under the tab that opened it. */
 export function useRegionTerminals(ids: readonly string[]): RegionLayout {
   const bundleOf = useBundleOf()
-  const closed = useBundleStore((s) => s.closed)
+  const closed = useBundleStore((s) => s.sidebarClosed)
   const all = useHandoffRows(useRegionTabs(ids, isTerminalLike))
   const enabled = useAppStore((s) => isCustomFeatureEnabled('handoff-fold', s.settings))
   const folded = useHandoffFoldStore((s) => s.folded)

@@ -10,11 +10,14 @@ type Saved = {
   bundles: Record<string, Omit<Bundle, 'id'>>
   /** Tab entity id → its bundle. */
   members: Record<string, string>
+  /** Closed in the strip. */
   closed: Record<string, true>
+  /** Closed in the sidebar; each place opens and closes on its own. */
+  sidebarClosed: Record<string, true>
 }
 
 const KEY = 'orca-custom-tab-bundles'
-const EMPTY: Saved = { bundles: {}, members: {}, closed: {} }
+const EMPTY: Saved = { bundles: {}, members: {}, closed: {}, sidebarClosed: {} }
 /** Orca's tab colors, in the order new bundles take them. */
 const COLORS = ['#a855f7', '#f97316', '#3b82f6', '#22c55e', '#ec4899', '#eab308', '#14b8a6']
 export const PLAIN_COLOR = '#9ca3af'
@@ -44,7 +47,14 @@ export const isRenaming = ({ renaming }: Renaming, id: string, at: BundleSurface
   renaming?.id === id && renaming.at === at
 
 export const useSavedBundles = (): Saved =>
-  useBundleStore(useShallow(({ bundles, members, closed }) => ({ bundles, members, closed })))
+  useBundleStore(
+    useShallow(({ bundles, members, closed, sidebarClosed }) => ({
+      bundles,
+      members,
+      closed,
+      sidebarClosed
+    }))
+  )
 
 globalThis.window?.addEventListener('storage', (event) => {
   if (event.key === KEY) {
@@ -54,8 +64,8 @@ globalThis.window?.addEventListener('storage', (event) => {
 
 function save(change: Partial<Saved>): void {
   useBundleStore.setState(change)
-  const { bundles, members, closed } = useBundleStore.getState()
-  globalThis.localStorage?.setItem(KEY, JSON.stringify({ bundles, members, closed }))
+  const { bundles, members, closed, sidebarClosed } = useBundleStore.getState()
+  globalThis.localStorage?.setItem(KEY, JSON.stringify({ bundles, members, closed, sidebarClosed }))
 }
 
 const without = <T>(record: Record<string, T>, key: string): Record<string, T> =>
@@ -110,7 +120,7 @@ export function dissolveBundle(id: string): void {
 }
 
 /** Kept on each Mac: closing a bundle here leaves it open on the other one. */
-export function toggleBundle(id: string): void {
-  const { closed } = useBundleStore.getState()
-  save({ closed: closed[id] ? without(closed, id) : { ...closed, [id]: true } })
+export function toggleBundle(id: string, where: 'closed' | 'sidebarClosed'): void {
+  const ids = useBundleStore.getState()[where]
+  save({ [where]: ids[id] ? without(ids, id) : { ...ids, [id]: true } })
 }

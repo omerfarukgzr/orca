@@ -128,7 +128,7 @@ function BundleSection({
               aria-expanded={!closed}
               aria-label={`${bundle.name}, ${members.length} sekme`}
               {...keepPaneFocusPressProps}
-              onClick={() => toggleBundle(bundle.id)}
+              onClick={() => toggleBundle(bundle.id, 'sidebarClosed')}
             >
               <span data-bundle-label={bundle.id} data-bundle-joins={lit ? '' : undefined}>
                 <span>
