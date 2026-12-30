@@ -29,7 +29,7 @@
   outline: 2px solid var(--ring);
 }
 
-[data-bundle-joins] > button {
+[data-bundle-joins] > :is(button, span) {
   background: color-mix(in srgb, var(--bundle-color) 65%, var(--background));
   outline: 2px solid var(--bundle-color);
   outline-offset: 1px;
@@ -62,4 +62,77 @@
   height: 2px;
   pointer-events: none;
   background-color: var(--bundle-color) !important;
+}
+
+/* The same bundle in the project view: its name on a row of its own, a line of its color beside its tabs. */
+[data-pv-bundle] {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0;
+}
+
+[data-pv-bundle-name] {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding-left: 4px;
+}
+
+[data-pv-bundle-name] > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  height: 100%;
+  padding-right: 8px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+
+[data-pv-bundle-name] > button:focus-visible {
+  outline: 2px solid var(--ring);
+}
+
+[data-pv-bundle-name] > button:hover [data-bundle-label]:not([data-bundle-joins]) > span {
+  background: color-mix(in srgb, var(--bundle-color) 40%, transparent);
+}
+
+[data-pv-bundle-name] [data-bundle-label] > span {
+  background: color-mix(in srgb, var(--bundle-color) 28%, transparent);
+}
+
+[data-pv-bundle-rows] {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-left: 9px;
+  padding-left: 6px;
+  border-left: 2px solid var(--bundle-color);
+}
+
+[data-pv-dragging] {
+  opacity: 0.4;
+}
+
+[data-pv-drop-line] {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-blue-500);
+  transform: translateY(-1px);
+  pointer-events: none;
+}
+
+[data-pv-held] {
+  max-height: 160px;
+  overflow: hidden;
+  border-radius: 6px;
+  opacity: 0.8;
+  background: var(--worktree-sidebar);
+  box-shadow:
+    0 0 0 1px var(--worktree-sidebar-border),
+    0 4px 12px rgb(0 0 0 / 0.25);
 }

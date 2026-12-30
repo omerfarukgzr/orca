@@ -1,5 +1,5 @@
-// Tab context menu hook: "Gruba ekle" and "Gruptan çıkar", the same on every kind of tab.
-import React from 'react'
+// "Gruba ekle" and "Gruptan çıkar": the tab strip's context menu hook and the sidebar row's menu hook.
+import React, { createContext, useContext } from 'react'
 import { FolderMinus, FolderPlus, Plus } from 'lucide-react'
 import {
   ContextMenuItem,
@@ -8,24 +8,67 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger
 } from '@/components/ui/context-menu'
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger
+} from '@/components/ui/dropdown-menu'
 import { useAppStore } from '@/store/index'
 import { isCustomFeatureEnabled } from '../features'
 import { bundleOfTab, canBundle, moveToBundle } from './bundle-actions'
 import { findTab } from './bundle-order'
-import { newBundle, useBundleStore, type Bundle } from './bundle-store'
+import {
+  newBundle,
+  sidebarSurface,
+  useBundleStore,
+  type Bundle,
+  type BundleSurface
+} from './bundle-store'
 
-export function BundleTabMenuItems({ tabId }: { tabId: string }): React.JSX.Element | null {
+// Each surface draws its rows in the menu kind Orca opens there.
+const KITS = {
+  strip: {
+    Item: ContextMenuItem,
+    Separator: ContextMenuSeparator,
+    Sub: ContextMenuSub,
+    SubContent: ContextMenuSubContent,
+    SubTrigger: ContextMenuSubTrigger
+  },
+  sidebar: {
+    Item: DropdownMenuItem,
+    Separator: DropdownMenuSeparator,
+    Sub: DropdownMenuSub,
+    SubContent: DropdownMenuSubContent,
+    SubTrigger: DropdownMenuSubTrigger
+  }
+}
+
+/** The tab of the sidebar row a menu opens from. */
+export const RowTabId = createContext<string | null>(null)
+
+/** Sidebar menu hook: draws nothing in a menu that is not a row's. */
+export function RowBundleMenuItems(): React.JSX.Element | null {
+  const tabId = useContext(RowTabId)
+  const tab = tabId ? findTab(tabId) : undefined
+  return tab ? <BundleTabMenuItems tabId={tab.id} at={sidebarSurface(tab)} /> : null
+}
+
+export function BundleTabMenuItems({
+  tabId,
+  at = 'strip'
+}: {
+  tabId: string
+  at?: BundleSurface
+}): React.JSX.Element | null {
   const state = useAppStore.getState()
   const tab = findTab(tabId)
-  if (
-    !tab ||
-    !canBundle(tab) ||
-    // A tab lent by another worktree is grouped where it lives.
-    tab.worktreeId !== state.activeWorktreeId ||
-    !isCustomFeatureEnabled('tab-bundle', state.settings)
-  ) {
+  if (!tab || !canBundle(tab) || !isCustomFeatureEnabled('tab-bundle', state.settings)) {
     return null
   }
+  const { Item, Separator, Sub, SubContent, SubTrigger } =
+    KITS[at === 'strip' ? 'strip' : 'sidebar']
   const own = bundleOfTab(tab)
   const beside = new Map<string, Bundle>()
   for (const other of state.unifiedTabsByWorktree[tab.worktreeId] ?? []) {
@@ -36,41 +79,42 @@ export function BundleTabMenuItems({ tabId }: { tabId: string }): React.JSX.Elem
   }
   return (
     <>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger className="[&>svg:last-child]:size-3.5">
+      <Sub>
+        <SubTrigger className="[&>svg:last-child]:size-3.5">
           <FolderPlus className="size-3.5 shrink-0" />
           Gruba ekle
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent animation="none" className="whitespace-nowrap">
+        </SubTrigger>
+        <SubContent animation="none" className="whitespace-nowrap">
           {[...beside.values()].map((bundle) => (
-            <ContextMenuItem key={bundle.id} onSelect={() => moveToBundle(tabId, bundle)}>
+            <Item key={bundle.id} onSelect={() => moveToBundle(tabId, bundle)}>
               <span
                 aria-hidden
                 className="size-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: bundle.color }}
               />
               {bundle.name}
-            </ContextMenuItem>
+            </Item>
           ))}
-          {beside.size > 0 ? <ContextMenuSeparator /> : null}
-          <ContextMenuItem
+          {beside.size > 0 ? <Separator /> : null}
+          <Item
             onSelect={() => {
               const bundle = newBundle(own ? [own, ...beside.values()] : beside.values())
               moveToBundle(tabId, bundle)
-              useBundleStore.setState({ renaming: bundle.id })
+              useBundleStore.setState({ renaming: { id: bundle.id, at } })
             }}
           >
             <Plus className="size-3.5" />
             Yeni grup
-          </ContextMenuItem>
-        </ContextMenuSubContent>
-      </ContextMenuSub>
+          </Item>
+        </SubContent>
+      </Sub>
       {own ? (
-        <ContextMenuItem onSelect={() => moveToBundle(tabId, null)}>
+        <Item onSelect={() => moveToBundle(tabId, null)}>
           <FolderMinus className="size-3.5" />
           Gruptan çıkar
-        </ContextMenuItem>
+        </Item>
       ) : null}
+      {at !== 'strip' ? <Separator /> : null}
     </>
   )
 }

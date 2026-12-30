@@ -1,6 +1,7 @@
 // Named, colored groups of tabs in one strip. "Bundle" in code: Orca's own "tab group" is a split pane.
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
+import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import type { Bundle } from '../host-menu/types'
 
 export type { Bundle }
@@ -26,10 +27,21 @@ function read(): Saved {
   }
 }
 
-export const useBundleStore = create<Saved & { renaming: string | null }>(() => ({
+/** Where a bundle is drawn; its name is typed in the one it was asked from. One with pages and terminals stands
+ *  in both parts of the sidebar. */
+export type BundleSurface = 'strip' | 'sidebar' | 'sidebar-pages'
+
+export const sidebarSurface = (tab: Pick<Tab, 'contentType'>): BundleSurface =>
+  tab.contentType === 'browser' ? 'sidebar-pages' : 'sidebar'
+type Renaming = { renaming: { id: string; at: BundleSurface } | null }
+
+export const useBundleStore = create<Saved & Renaming>(() => ({
   ...read(),
   renaming: null
 }))
+
+export const isRenaming = ({ renaming }: Renaming, id: string, at: BundleSurface): boolean =>
+  renaming?.id === id && renaming.at === at
 
 export const useSavedBundles = (): Saved =>
   useBundleStore(useShallow(({ bundles, members, closed }) => ({ bundles, members, closed })))

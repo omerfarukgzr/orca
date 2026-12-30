@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/store/index', () => ({ useAppStore: () => false }))
-vi.mock('../handoff-links/use-handoff-links', () => ({
-  useHandoffLinks: () => ({})
+vi.mock('../tab-bundle/use-bundles', () => ({
+  useShownHandoffLinks: () => ({})
 }))
 vi.mock('../features', () => ({ isCustomFeatureEnabled: () => true }))
 vi.mock('../project-view/project-view-model', () => ({

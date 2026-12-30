@@ -22,7 +22,7 @@ export const TAB_BUNDLE_METHODS = [
     params: TabBundleEdit,
     handler: async ({ edit }) => {
       // Every window has every bundle; a new one is not on a published row yet.
-      const windowId = windowWithTab(edit.do === 'join' ? edit.tab : undefined)
+      const windowId = windowWithTab(edit.do === 'join' ? edit.tabs[0] : undefined)
       const made =
         isCustomFeatureEnabled('tab-bundle') &&
         windowId !== undefined &&

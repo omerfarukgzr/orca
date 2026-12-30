@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
-import { useHandoffLinks } from '../handoff-links/use-handoff-links'
+import { useShownHandoffLinks } from '../tab-bundle/use-bundles'
 import { handoffTree, type HandoffRow } from './project-view-model'
 
 /** A handoff tab's title in Cave's "in use" blue (Theme.inUse, #9fc6ff), on terminal and agent rows alike. */
@@ -34,6 +34,6 @@ export function HandoffBranch({
 
 /** The worktree's terminal tabs in sidebar order, each followed handoff right under its opener. */
 export function useHandoffRows(terminals: readonly Tab[]): HandoffRow[] {
-  const links = useHandoffLinks()
+  const links = useShownHandoffLinks()
   return useMemo(() => handoffTree(terminals, links), [terminals, links])
 }

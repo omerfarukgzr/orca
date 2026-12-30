@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
@@ -10,24 +10,18 @@ import { agentTypeToIconAgent } from '../../shared/agent-status/presentation/age
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import type { RowFacts } from '../host-menu/row-facts'
 import { useRowFacts } from '../host-menu/use-row-facts'
-import { isBrowser, orderedTabs } from './project-view-model'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
-import { WorktreeRows } from './ProjectHeaderShell'
+import { RegionRows } from './RegionRows'
+import { useRegionPages } from './region-handoff-rows'
 import { ICON_BOX, ROW_CLASS, RowShell } from './ProjectRowShell'
 
-export function WorktreePages({ worktreeId }: { worktreeId: string }): React.JSX.Element | null {
-  const tabs = useAppStore((s) => s.unifiedTabsByWorktree[worktreeId])
-  const groups = useAppStore((s) => s.groupsByWorktree[worktreeId])
-  const pages = useMemo(() => orderedTabs(tabs, groups, isBrowser), [tabs, groups])
-  if (pages.length === 0) {
-    return null
-  }
+export function RegionPages({ ids }: { ids: readonly string[] }): React.JSX.Element {
+  const layout = useRegionPages(ids)
   return (
-    <WorktreeRows worktreeId={worktreeId}>
-      {pages.map((tab) => (
-        <PageRow key={tab.id} tab={tab} worktreeId={worktreeId} />
-      ))}
-    </WorktreeRows>
+    <RegionRows
+      layout={layout}
+      renderRow={({ tab }) => <PageRow tab={tab} worktreeId={tab.worktreeId} />}
+    />
   )
 }
 

@@ -1,23 +1,13 @@
 // One strip slot of a bundle: its label before the first tab, the bundle's color under every tab.
-import React, { createContext, useContext, useEffect, useRef } from 'react'
+import React, { createContext, useContext } from 'react'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { FolderMinus, Pencil, Plus, X } from 'lucide-react'
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger
-} from '@/components/ui/context-menu'
 import type { DropIndicator } from '@/components/tab-bar/strip/drop-indicator'
 import type { TabBarItem } from '@/components/tab-bar/model/tab-bar-item-model'
 import type { TabBarItemActions } from '@/components/tab-bar/model/use-tab-bar-item-actions'
-import { TabColorPickerRow } from '@/components/tab-bar/terminal-tabs/TabColorPickerRow'
-import { TabRenameInput } from '@/components/tab-bar/strip/TabRenameInput'
-import { launchClaudeTab } from '../cmd-click-plus/tab-plus-cmd-click'
+import { projectStripOwner } from '../project-view/project-strip'
 import { useBundleDrop, type BundleDragData, type BundleLabelDropData } from './bundle-drag'
-import { editBundles, joinNextTab } from './bundle-actions'
-import { PLAIN_COLOR, toggleBundle, useBundleStore, type Bundle } from './bundle-store'
+import { BundleMenu, BundleNameInput, colorVar } from './BundleMenu'
+import { isRenaming, toggleBundle, useBundleStore, type Bundle } from './bundle-store'
 import type { BundleRole } from './bundle-strip-items'
 import './tab-bundle.css'
 
@@ -32,9 +22,6 @@ export function useBundleSlotProps(): {
   return color ? { 'data-bundle-member': '', style: colorVar(color) } : {}
 }
 
-type ColorVar = React.CSSProperties & { '--bundle-color': string }
-const colorVar = (color: string): ColorVar => ({ '--bundle-color': color })
-
 function closeTab(item: TabBarItem, actions: TabBarItemActions): void {
   if (item.type === 'browser') {
     actions.closeBrowserTab(item.id)
@@ -45,50 +32,6 @@ function closeTab(item: TabBarItem, actions: TabBarItemActions): void {
   }
 }
 
-function NameInput({
-  bundle,
-  worktreeId
-}: {
-  bundle: Bundle
-  worktreeId: string
-}): React.JSX.Element {
-  const ref = useRef<HTMLInputElement | null>(null)
-  const kept = useRef(false)
-  useEffect(() => {
-    // Why a frame later: the menu that opened this gives focus back as it closes.
-    const frame = requestAnimationFrame(() => ref.current?.select())
-    return () => cancelAnimationFrame(frame)
-  }, [])
-  const finish = (name: string | null): void => {
-    if (kept.current) {
-      return
-    }
-    kept.current = true
-    if (name?.trim()) {
-      editBundles(worktreeId, { do: 'change', bundle: bundle.id, name: name.trim() })
-    }
-    useBundleStore.setState({ renaming: null })
-  }
-  return (
-    <span className="flex w-24" onPointerDown={(event) => event.stopPropagation()}>
-      <TabRenameInput
-        ref={ref}
-        defaultValue={bundle.name}
-        aria-label="Grup adı"
-        onBlur={(event) => finish(event.currentTarget.value)}
-        onKeyDown={(event) => {
-          event.stopPropagation()
-          if (event.key === 'Enter') {
-            finish(event.currentTarget.value)
-          } else if (event.key === 'Escape') {
-            finish(null)
-          }
-        }}
-      />
-    </span>
-  )
-}
-
 function BundleLabel({
   bundle,
   label,
@@ -96,6 +39,7 @@ function BundleLabel({
   worktreeId,
   groupId,
   line,
+  tabHidden,
   actions
 }: {
   bundle: Bundle
@@ -104,10 +48,12 @@ function BundleLabel({
   worktreeId: string
   groupId: string
   line: DropIndicator
+  /** The bundle is closed and its name stands alone. */
+  tabHidden: boolean
   actions: TabBarItemActions
 }): React.JSX.Element {
   const { members, closed } = label
-  const renaming = useBundleStore((s) => s.renaming === bundle.id)
+  const renaming = useBundleStore((s) => isRenaming(s, bundle.id, 'strip'))
   const joins = useBundleDrop((s) => s.onLabel && s.joins === bundle.id)
   const dragData: BundleDragData = { kind: 'bundle', bundleId: bundle.id, groupId }
   const drag = useDraggable({
@@ -126,6 +72,7 @@ function BundleLabel({
     bundleLabel: {
       bundle,
       closed,
+      alone: tabHidden,
       first: members[0].unifiedTabId,
       last: (members.at(-1) ?? members[0]).unifiedTabId
     }
@@ -149,7 +96,7 @@ function BundleLabel({
       }}
     >
       {renaming ? (
-        <NameInput bundle={bundle} worktreeId={worktreeId} />
+        <BundleNameInput bundle={bundle} worktreeId={worktreeId} />
       ) : (
         <button
           ref={drag.setNodeRef}
@@ -166,45 +113,15 @@ function BundleLabel({
     </span>
   )
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>{chip}</ContextMenuTrigger>
-      <ContextMenuContent animation="none" className="whitespace-nowrap">
-        <ContextMenuItem onSelect={() => useBundleStore.setState({ renaming: bundle.id })}>
-          <Pencil className="size-3.5" />
-          Adı değiştir
-        </ContextMenuItem>
-        <TabColorPickerRow
-          selectedColor={bundle.color}
-          onSelectColor={(color) =>
-            editBundles(worktreeId, {
-              do: 'change',
-              bundle: bundle.id,
-              color: color ?? PLAIN_COLOR
-            })
-          }
-        />
-        <ContextMenuSeparator />
-        <ContextMenuItem
-          onSelect={() => {
-            joinNextTab(worktreeId, groupId, bundle)
-            launchClaudeTab(worktreeId, groupId)
-          }}
-        >
-          <Plus className="size-3.5" />
-          Grupta yeni Claude sekmesi
-        </ContextMenuItem>
-        <ContextMenuItem
-          onSelect={() => editBundles(worktreeId, { do: 'dissolve', bundle: bundle.id })}
-        >
-          <FolderMinus className="size-3.5" />
-          Grubu çöz, sekmeler kalsın
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => members.forEach((member) => closeTab(member, actions))}>
-          <X className="size-3.5" />
-          Gruptaki sekmeleri kapat
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+    <BundleMenu
+      bundle={bundle}
+      worktreeId={worktreeId}
+      groupId={groupId}
+      at="strip"
+      onCloseTabs={() => members.forEach((member) => closeTab(member, actions))}
+    >
+      {chip}
+    </BundleMenu>
   )
 }
 
@@ -225,6 +142,8 @@ export function BundledRow({
   actions: TabBarItemActions
   renderTab: (indicator: DropIndicator) => React.ReactNode
 }): React.JSX.Element {
+  // Another worktree's tabs in the project's strip keep their own group.
+  const owner = projectStripOwner(item)
   const inside = useBundleDrop((s) => s.joins === role.bundle.id)
   // Left of the first tab is left of the label, unless the tab is about to join.
   const onLabel = role.label && (role.tabHidden || indicator === 'left') && !inside
@@ -235,9 +154,10 @@ export function BundledRow({
           bundle={role.bundle}
           label={role.label}
           item={item}
-          worktreeId={worktreeId}
-          groupId={groupId}
+          worktreeId={owner?.worktreeId ?? worktreeId}
+          groupId={owner?.groupId ?? groupId}
           line={onLabel ? indicator : null}
+          tabHidden={role.tabHidden === true}
           actions={actions}
         />
       ) : null}

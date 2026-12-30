@@ -13,6 +13,8 @@ export type HoveredTabInsertion = {
   groupId: string
   visibleTabId: string
   side: 'left' | 'right'
+  /** CUSTOM-HOOK: tab-bundle, a drop into a tab's own bundle or one that changes its bundle. */
+  bundled?: 'stays' | 'changes'
 }
 
 export type TabIndicatorEdge = {
@@ -79,12 +81,19 @@ export function resolveTabIndicatorEdges(
 
   const insertionIndex = hoveredIndex + (hoveredTabInsertion.side === 'right' ? 1 : 0)
   const active = hoveredTabInsertion.activeVisibleTabId
+  // CUSTOM-HOOK: tab-bundle, the bar shows a change of bundle even where the order stays the same.
+  const { bundled } = hoveredTabInsertion
   if (
     active &&
+    bundled !== 'changes' &&
     (orderedVisibleTabIds[insertionIndex] === active ||
       orderedVisibleTabIds[insertionIndex - 1] === active)
   ) {
     return []
+  }
+  // CUSTOM-HOOK: tab-bundle, at the hovered tab itself; the next tab's edge may be another bundle's.
+  if (bundled) {
+    return [{ visibleTabId: hoveredTabInsertion.visibleTabId, side: hoveredTabInsertion.side }]
   }
   if (insertionIndex < orderedVisibleTabIds.length) {
     return [{ visibleTabId: orderedVisibleTabIds[insertionIndex]!, side: 'left' }]
@@ -102,7 +111,8 @@ function equal(a: HoveredTabInsertion | null, b: HoveredTabInsertion | null): bo
     a.groupId === b.groupId &&
     a.activeVisibleTabId === b.activeVisibleTabId &&
     a.visibleTabId === b.visibleTabId &&
-    a.side === b.side
+    a.side === b.side &&
+    a.bundled === b.bundled // CUSTOM-HOOK: tab-bundle
   )
 }
 
@@ -117,8 +127,8 @@ export function useHoveredTabInsertion(
   const [hoveredTabInsertion, setHoveredTabInsertion] = useState<HoveredTabInsertion | null>(null)
   const update = useCallback(
     (event: DragMoveEvent | DragOverEvent) => {
-      const next = resolveTabInsertion(event, isTabDragData, getDragCenter)
-      noteBundleDrop(event, next, getDragCenter(event)?.x ?? 0) // CUSTOM-HOOK: tab-bundle
+      const resolved = resolveTabInsertion(event, isTabDragData, getDragCenter)
+      const next = noteBundleDrop(event, resolved, getDragCenter(event)?.x ?? 0) // CUSTOM-HOOK: tab-bundle
       setHoveredTabInsertion((prev) => (equal(prev, next) ? prev : next))
     },
     [isTabDragData, getDragCenter]

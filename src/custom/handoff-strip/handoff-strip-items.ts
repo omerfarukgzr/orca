@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store/index'
 import type { TabBarItem } from '@/components/tab-bar/model/tab-bar-item-model'
 import type { TerminalTab } from '../../shared/workspace-layout/terminal-tab-types'
-import { useHandoffLinks } from '../handoff-links/use-handoff-links'
+import { useShownHandoffLinks } from '../tab-bundle/use-bundles'
 import type { HandoffLinks } from '../handoff-links/handoff-links-types'
 import { isCustomFeatureEnabled } from '../features'
 import { isProjectViewEnabled } from '../project-view/project-view-model'
@@ -144,7 +144,7 @@ export function useHandoffStripItems(
   const enabled = useAppStore(
     (s) => isProjectViewEnabled(s.settings) && isCustomFeatureEnabled('handoff-strip', s.settings)
   )
-  const links = useHandoffLinks()
+  const links = useShownHandoffLinks()
   const strip = useId()
   const arrangement = useMemo(() => {
     const terminalFront = activeTabType === 'terminal' || activeTabType === 'simulator'

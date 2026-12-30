@@ -42,7 +42,7 @@ export function findTab(tabId: string): Tab | undefined {
 const bundleIdOfTab = (tab: Tab | undefined): string | undefined =>
   tab && !tab.isPinned ? bundleOf(useBundleStore.getState(), tab.entityId)?.id : undefined
 
-function groupOf(groupId: string): TabGroup | undefined {
+export function groupOf(groupId: string): TabGroup | undefined {
   return Object.values(useAppStore.getState().groupsByWorktree)
     .flat()
     .find((candidate) => candidate.id === groupId)
@@ -68,24 +68,43 @@ export function applyBundleEdit(edit: BundleEdit): boolean {
     }
     return true
   }
-  const tab = Object.values(useAppStore.getState().unifiedTabsByWorktree)
-    .flatMap((tabs) => tabs ?? [])
-    .find((candidate) => candidate.entityId === edit.tab)
-  if (!tab || tab.isPinned) {
+  const all = Object.values(useAppStore.getState().unifiedTabsByWorktree).flatMap(
+    (tabs) => tabs ?? []
+  )
+  const tabs = edit.tabs.flatMap(
+    (id) => all.find((tab) => tab.entityId === id && !tab.isPinned) ?? []
+  )
+  if (tabs.length === 0) {
     return false
   }
-  setTabBundle(tab.entityId, edit.bundle)
+  tabs.forEach((tab) => setTabBundle(tab.entityId, edit.bundle))
+  const { groupId } = tabs[0]
+  const beside = edit.place && all.find((tab) => tab.entityId === edit.place?.tab)
+  const order = groupOf(groupId)?.tabOrder ?? []
+  const placed =
+    edit.place && beside ? orderBeside(order, [tabs[0].id], beside.id, edit.place.side) : order
   // The stored order lines up too, so shortcuts follow the strip.
-  const order = groupOf(tab.groupId)?.tabOrder ?? []
   writeOrder(
-    tab.groupId,
+    groupId,
     order,
-    sideBySide(order, (id) => bundleIdOfTab(findTab(id)))
+    sideBySide(placed, (id) => bundleIdOfTab(findTab(id)))
   )
   return true
 }
 
-/** Moves these tabs, a whole bundle, beside `anchorId`. A paired Mac's order goes to it by Orca's own way. */
+/** The order with these tabs beside `anchorId`; as it was when that tab is one of them or not here. */
+function orderBeside(
+  order: readonly string[],
+  members: readonly string[],
+  anchorId: string,
+  side: 'left' | 'right'
+): string[] {
+  const rest = order.filter((id) => !members.includes(id))
+  const at = rest.indexOf(anchorId)
+  return at === -1 ? [...order] : rest.toSpliced(at + (side === 'right' ? 1 : 0), 0, ...members)
+}
+
+/** Moves these tabs beside `anchorId`. A paired Mac's order goes to it by Orca's own way. */
 export function moveTabsBeside(
   members: readonly string[],
   groupId: string,
@@ -93,14 +112,11 @@ export function moveTabsBeside(
   side: 'left' | 'right'
 ): void {
   const order = groupOf(groupId)?.tabOrder ?? []
-  const rest = order.filter((id) => !members.includes(id))
-  const at = rest.indexOf(anchorId)
-  if (at !== -1) {
-    writeOrder(groupId, order, rest.toSpliced(at + (side === 'right' ? 1 : 0), 0, ...members))
-  }
+  writeOrder(groupId, order, orderBeside(order, members, anchorId, side))
 }
 
-// A tab that moves to another pane leaves its bundle, unless the bundle's other tabs are there too.
+// A pinned tab stands in no bundle. One that moves to another pane leaves its bundle, unless the bundle's other tabs
+// are there too.
 useAppStore.subscribe((state, previous) => {
   if (state.unifiedTabsByWorktree === previous.unifiedTabsByWorktree) {
     return
@@ -112,6 +128,10 @@ useAppStore.subscribe((state, previous) => {
     }
     const groupBefore = new Map(before.map((tab) => [tab.id, tab.groupId]))
     for (const tab of tabs) {
+      if (tab.isPinned) {
+        setTabBundle(tab.entityId, null)
+        continue
+      }
       const from = groupBefore.get(tab.id)
       const id = from && from !== tab.groupId ? bundleIdOfTab(tab) : undefined
       if (

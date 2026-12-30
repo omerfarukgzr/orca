@@ -13,12 +13,12 @@ import { isProjectViewEnabled, isTerminalLike, orderedTabs } from './project-vie
 import { projectWorktreeIds } from './project-groups'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
 
-const NO_PEERS: string[] = []
+const NO_PEERS: readonly string[] = []
 /** A tab another worktree of the project lends this strip, with where it lives. */
 const lentTabOwner = new WeakMap<TabBarItem, { worktreeId: string; groupId: string }>()
 
 /** The project's worktrees in sidebar order, when this strip is its worktree's first one. */
-function stripPeers(state: AppState, worktreeId: string, groupId: string): string[] {
+function stripPeers(state: AppState, worktreeId: string, groupId: string): readonly string[] {
   if (!isProjectViewEnabled(state.settings)) {
     return NO_PEERS
   }

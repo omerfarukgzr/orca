@@ -15,6 +15,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { isAgentRowUnvisited } from '@/components/sidebar/workspace-card/activity/worktree-card-agent-ack-inputs'
 import { CopyTabIdMenuItem } from '@/components/tab-bar/pane-actions/CopyTabIdMenuItem'
 import { NativeChatCliForkMenuItems } from '@/components/tab-bar/session-actions/NativeChatCliForkMenuItems'
+import { RowBundleMenuItems } from '../../../../../../custom/tab-bundle/BundleTabMenuItems' // CUSTOM-HOOK: tab-bundle
 import { resolveAgentRowMenuTab, type AgentRowMenuTarget } from './agent-row-menu-target'
 
 export function AgentRowAwareMenuContent({
@@ -50,6 +51,7 @@ export function AgentRowAwareMenuContent({
         }
       }}
     >
+      <RowBundleMenuItems /> {/* CUSTOM-HOOK: tab-bundle */}
       {agentRow ? (
         <>
           <AgentRowMenuItems

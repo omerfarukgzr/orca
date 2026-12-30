@@ -4,6 +4,7 @@ import { closedTerminalTabSnapshot } from '@/store/terminals/tabs/recently-close
 import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
 import { getHandoffLinks } from '../handoff-links/handoff-links-live'
 import type { HandoffLinks } from '../handoff-links/handoff-links-types'
+import { linksWithinBundles } from '../tab-bundle/bundle-actions'
 import { captureClosedAgentResume } from '../reopen-agent-tab/reopen-agent-tab'
 import type { ClosedHandoffMember } from './handoff-group-reopen'
 import { isCustomFeatureEnabled } from '../features'
@@ -23,7 +24,7 @@ export function capsuleMembers(
   state: Pick<AppState, 'tabsByWorktree' | 'settings'>,
   worktreeId: string,
   openerId: string,
-  links: HandoffLinks = getHandoffLinks()
+  links: HandoffLinks = linksWithinBundles(getHandoffLinks())
 ): { id: string; parentId: string }[] {
   if (!capsuleOn(state)) {
     return []

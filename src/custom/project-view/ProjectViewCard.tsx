@@ -14,15 +14,14 @@ import { resolveUnifiedTabLabel } from '../../shared/workspace-layout/tab-groups
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
 import { isBrowser, isTerminalLike, pagesInFront } from './project-view-model'
 import { useRowFacts } from '../host-menu/use-row-facts'
-import { HandoffBranch } from './HandoffBranch'
 import type { HandoffFold } from './HandoffFoldToggle'
-import { useRegionHandoffRows, useTabAgentRows } from './region-handoff-rows'
-import { WorktreePages } from './ProjectPages'
+import { useRegionTerminals, useTabAgentRows } from './region-handoff-rows'
+import { RegionPages } from './ProjectPages'
+import { RegionRows } from './RegionRows'
 import { ICON_BOX, ROW_CLASS, RowShell } from './ProjectRowShell'
 import { closeProjectTab, openProjectTab } from './project-view-actions'
 import { useAgentRowWithTabLabel } from './agent-row-tab-label'
 import { projectCardRepoId } from './project-view-rows'
-import { WorktreeRows } from './ProjectHeaderShell'
 import { projectWorktreeIds } from './project-groups'
 
 export { ProjectHeaderIndicators } from './ProjectHeaderIndicators'
@@ -95,10 +94,8 @@ function Region({ ids }: { ids: readonly string[] }): React.JSX.Element {
     <div className="flex flex-col gap-px">
       <RegionTerminals ids={ids} />
       {hasPages ? (
-        <div className="flex flex-col gap-px" data-pv-pages={hasTerminals ? 'below' : ''}>
-          {ids.map((id) => (
-            <WorktreePages key={id} worktreeId={id} />
-          ))}
+        <div data-pv-pages={hasTerminals ? 'below' : ''}>
+          <RegionPages ids={ids} />
         </div>
       ) : null}
     </div>
@@ -106,29 +103,23 @@ function Region({ ids }: { ids: readonly string[] }): React.JSX.Element {
 }
 
 function RegionTerminals({ ids }: { ids: readonly string[] }): React.JSX.Element | null {
-  const { rows, owner } = useRegionHandoffRows(ids)
+  const layout = useRegionTerminals(ids)
   const now = useNow(30_000)
-  if (rows.length === 0) {
+  if (layout.sections.length === 0) {
     return null
   }
   return (
-    <div className="flex flex-col gap-px">
-      {rows.map(({ tab, depth, last, handoffs, folded }) => {
-        const worktreeId = owner.get(tab)
-        return worktreeId ? (
-          <HandoffBranch key={tab.id} depth={depth} last={last}>
-            <WorktreeRows worktreeId={worktreeId}>
-              <TerminalTabRows
-                tab={tab}
-                worktreeId={worktreeId}
-                now={now}
-                fold={handoffs > 0 ? { openerId: tab.entityId, handoffs, folded } : undefined}
-              />
-            </WorktreeRows>
-          </HandoffBranch>
-        ) : null
-      })}
-    </div>
+    <RegionRows
+      layout={layout}
+      renderRow={({ tab, handoffs, folded }) => (
+        <TerminalTabRows
+          tab={tab}
+          worktreeId={tab.worktreeId}
+          now={now}
+          fold={handoffs > 0 ? { openerId: tab.entityId, handoffs, folded } : undefined}
+        />
+      )}
+    />
   )
 }
 
