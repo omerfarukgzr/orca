@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { isClaudeRecording, isEmptyClaudePrompt } from './claude-prompt-screen'
-import { REMOTE_MIC_SILENT_LINK_MS, RemoteMicHost } from './remote-mic-host'
+import { RemoteMicHost } from './remote-mic-host'
+import { REMOTE_MIC_SILENT_LINK_MS } from './remote-mic-types'
 
 const RULE = '─'.repeat(40)
 const idle = ['⏺ REC · tap to send yazısı burada', '', '', RULE, '❯ ', RULE, '  bypass permissions']
@@ -69,13 +70,16 @@ it('plays audio in order and taps to send only after all of it was heard', async
   expect(claude.keys).toEqual([' ', ' '])
 })
 
-it('drops the words and gives the input back when the viewer goes silent', async () => {
+it('sends every word that arrived when the viewer goes silent, also those behind a gap', async () => {
   const { claude, device, host, terminal } = setup()
   await host.start('m', terminal)
   host.chunk('m', 0, audio('aabb'))
-  await vi.advanceTimersByTimeAsync(REMOTE_MIC_SILENT_LINK_MS + 500)
-  expect(claude).toMatchObject({ keys: [' ', '\x1b'], sent: false })
-  expect(device.open).toBe(false)
+  host.chunk('m', 2, audio('eeff'))
+  await vi.advanceTimersByTimeAsync(REMOTE_MIC_SILENT_LINK_MS - 500)
+  expect(claude.recording).toBe(true)
+  await vi.advanceTimersByTimeAsync(3_000)
+  expect(claude).toMatchObject({ keys: [' ', ' '], sent: true })
+  expect(device).toMatchObject({ heard: 'aabbeeff', playedAtTap: 4, open: false })
   expect(host.chunk('m', 1, audio('ccdd'))).toEqual({ status: 'ended' })
 })
 

@@ -8,7 +8,7 @@ import AVFoundation
 import CoreAudio
 
 let sampleRate = 16_000.0
-let idleLimitSeconds = 15.0
+let idleLimitSeconds = 40.0
 
 func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
   AudioObjectPropertyAddress(
@@ -174,7 +174,7 @@ Thread.detachNewThread {
   }
 }
 
-// The host writes several times a second; this long without a byte means it hangs.
+// A stalled link is quiet for 15 s and what it left queued plays for as long; past that the host hangs.
 let idle = DispatchSource.makeTimerSource(queue: work)
 idle.schedule(deadline: .now() + 1, repeating: 1)
 idle.setEventHandler { if Date().timeIntervalSince(lastInputAt) > idleLimitSeconds { finish(0) } }

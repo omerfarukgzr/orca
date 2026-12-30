@@ -16,7 +16,7 @@ export const REMOTE_FEATURES = [
     group: 'Claude',
     title: 'Uzak Claude bu Mac’in mikrofonunu dinler',
     description:
-      'Eşli Mac’teki Claude’da istem boşken boşluğa basınca ses, önünde oturduğun Mac’in varsayılan mikrofonundan gider; ikinci boşluk gönderir, Esc vazgeçer. İki Mac’te de açık olmalı. Claude’un çalıştığı Mac’te BlackHole 2ch kurulu ve /voice tap açık olmalı; o Mac’in girişi yalnız kayıt sürerken değişir.',
+      'Eşli Mac’teki Claude’da istem boşken boşluğa basınca ses, önünde oturduğun Mac’in varsayılan mikrofonundan gider; ikinci boşluk gönderir, Esc vazgeçer; bağlantı koparsa o ana kadar söylediklerin gönderilir. İki Mac’te de açık olmalı. Claude’un çalıştığı Mac’te BlackHole 2ch kurulu ve /voice tap açık olmalı; o Mac’in girişi yalnız kayıt sürerken değişir.',
     defaultEnabled: true,
     applies: 'now',
     macOnly: true

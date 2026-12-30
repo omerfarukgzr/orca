@@ -4,15 +4,14 @@ import { MobileDictationChunkOrder } from '../../main/runtime/speech/mobile-dict
 import { REMOTE_MIC_SAMPLE_RATE } from '../../shared/rpc-contract/speech/remote-mic-params'
 import { customLog } from '../event-log/custom-log'
 import { isClaudeRecording } from './claude-prompt-screen'
-import type {
-  RemoteMicChunkResult,
-  RemoteMicFailure,
-  RemoteMicFinishResult,
-  RemoteMicStartResult
+import {
+  REMOTE_MIC_SILENT_LINK_MS,
+  type RemoteMicChunkResult,
+  type RemoteMicFailure,
+  type RemoteMicFinishResult,
+  type RemoteMicStartResult
 } from './remote-mic-types'
 
-/** No audio for this long means the viewer is gone. */
-export const REMOTE_MIC_SILENT_LINK_MS = 3_000
 const LISTENING_TIMEOUT_MS = 4_000
 const STOPPED_TIMEOUT_MS = 2_000
 const SCREEN_POLL_MS = 100
@@ -125,38 +124,56 @@ export class RemoteMicHost {
       audioBase64,
       sampleRate: REMOTE_MIC_SAMPLE_RATE
     })) {
-      const pcm = Buffer.from(ready, 'base64')
-      session.chunks += 1
-      session.written += Math.floor(pcm.length / 2)
-      session.player?.write(pcm)
+      this.play(session, ready)
     }
     return { status: 'recording' }
   }
 
-  /** The second tap: lets Claude hear what is still queued, then sends. */
   async finish(micId: string): Promise<RemoteMicFinishResult> {
     const session = this.owned(micId)
-    if (session?.phase !== 'recording' || !session.player) {
+    return session ? this.send(session, 'sent') : { status: 'ended', drainMs: 0 }
+  }
+
+  /** The second tap: lets Claude hear what is still queued, then sends. */
+  private async send(session: Session, reason: string): Promise<RemoteMicFinishResult> {
+    const { player } = session
+    if (session.phase !== 'recording' || !player) {
       return { status: 'ended', drainMs: 0 }
     }
     session.phase = 'finishing'
     this.unwatch(session)
+    // Audio held behind a chunk that never came is still the user's words.
+    for (const { audioBase64 } of session.order.drain()) {
+      this.play(session, audioBase64)
+    }
     const finishedAt = Date.now()
-    const queuedMs = ((session.written - session.player.played()) / REMOTE_MIC_SAMPLE_RATE) * 1000
-    const deadline = finishedAt + queuedMs + 1_000
-    while (session.player.played() < session.written && Date.now() < deadline) {
-      await wait(20)
+    let drainMs = 0
+    let listening = false
+    try {
+      const queuedMs = ((session.written - player.played()) / REMOTE_MIC_SAMPLE_RATE) * 1000
+      const deadline = finishedAt + queuedMs + 1_000
+      while (player.played() < session.written && Date.now() < deadline) {
+        await wait(20)
+      }
+      await wait(TAIL_MS)
+      drainMs = Date.now() - finishedAt
+      // Claude may have stopped by itself; a space then would only be a space in the words.
+      listening = await this.isRecording(session)
+      if (listening) {
+        await session.terminal.send(' ')
+        await this.waitForRecording(session, false, STOPPED_TIMEOUT_MS)
+      }
+    } finally {
+      await this.end(session, listening ? reason : 'claude-stopped', { drainMs })
     }
-    await wait(TAIL_MS)
-    const drainMs = Date.now() - finishedAt
-    // Claude may have stopped by itself; a space then would only be a space in the words.
-    const listening = await this.isRecording(session)
-    if (listening) {
-      await session.terminal.send(' ')
-      await this.waitForRecording(session, false, STOPPED_TIMEOUT_MS)
-    }
-    await this.end(session, listening ? 'sent' : 'claude-stopped', { drainMs })
     return { status: listening ? 'sent' : 'ended', drainMs }
+  }
+
+  private play(session: Session, audioBase64: string): void {
+    const pcm = Buffer.from(audioBase64, 'base64')
+    session.chunks += 1
+    session.written += Math.floor(pcm.length / 2)
+    session.player?.write(pcm)
   }
 
   async cancel(micId: string, reason: string): Promise<void> {
@@ -213,7 +230,7 @@ export class RemoteMicHost {
 
   private watch(session: Session): void {
     session.silentLink = setTimeout(
-      () => void this.abort(session, 'link-silent').catch(() => undefined),
+      () => void this.send(session, 'link-silent').catch(() => undefined),
       REMOTE_MIC_SILENT_LINK_MS
     )
     let misses = 0

@@ -24,6 +24,15 @@ export function microphoneErrorText(error: unknown): string {
   return `Mikrofon açılamadı: ${error instanceof Error ? error.message : String(error)}`
 }
 
+export function showRemoteMicLinkLost(): void {
+  toast.error('Karşı Mac’le bağlantı koptu', {
+    description:
+      'Kayıt durdu. Karşı Mac’e ulaşan sözlerin silinmez, orada kendiliğinden gönderilir.',
+    id: 'remote-mic',
+    duration: 8_000
+  })
+}
+
 export function showRemoteMicFailure(description: string | null): void {
   if (description) {
     toast.error('Ses gönderilemedi', { description, id: 'remote-mic', duration: 8_000 })

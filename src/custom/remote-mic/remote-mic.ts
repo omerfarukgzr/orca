@@ -11,17 +11,26 @@ import { createNonSecureContextUuid } from '../../shared/identifiers/non-secure-
 import { customLog } from '../event-log/custom-log'
 import { isCustomFeatureEnabled } from '../features'
 import { openMicCapture, type MicCapture } from './remote-mic-capture'
-import { failureText, microphoneErrorText, showRemoteMicFailure } from './remote-mic-messages'
+import {
+  failureText,
+  microphoneErrorText,
+  showRemoteMicFailure,
+  showRemoteMicLinkLost
+} from './remote-mic-messages'
 import { isAtEmptyClaudePrompt, watchFocusLeft } from './remote-mic-terminal'
-import type {
-  RemoteMicChunkResult,
-  RemoteMicFinishResult,
-  RemoteMicStartResult
+import {
+  REMOTE_MIC_SILENT_LINK_MS,
+  type RemoteMicChunkResult,
+  type RemoteMicFinishResult,
+  type RemoteMicStartResult
 } from './remote-mic-types'
 
 const START_TIMEOUT_MS = 12_000
-const CHUNK_TIMEOUT_MS = 3_000
-const FINISH_TIMEOUT_MS = 20_000
+/** The host first plays what a stalled link left queued, up to a silent link's worth. */
+const FINISH_TIMEOUT_MS = 30_000
+const RESEND_MS = 500
+/** The host ended while an answer took this long: it gave up on the link, not Claude on the words. */
+const STALLED_LINK_MS = 5_000
 /** A key typed this recently may not be on the screen yet, so an empty prompt proves nothing. */
 const ECHO_MS = 1_000
 /** Closer spaces than this are one held key. */
@@ -47,6 +56,7 @@ type Session = {
   seq: number
   inFlight: Set<Promise<void>>
   slowestChunkMs: number
+  answeredAt: number
   startedAt: number
   unwatch: () => void
 }
@@ -139,6 +149,7 @@ async function begin(
     seq: 0,
     inFlight: new Set(),
     slowestChunkMs: 0,
+    answeredAt: Date.now(),
     startedAt: Date.now(),
     unwatch: () => {}
   }
@@ -163,6 +174,7 @@ async function begin(
   const result = await startOnHost(session, owner.terminal)
   if (result.status === 'recording' && !hasEnded(session)) {
     session.phase = 'recording'
+    session.answeredAt = Date.now()
     session.unwatch = watchFocusLeft(terminal, () => void cancel(session, 'focus-left'))
     customLog('remote-mic', 'viewer started', {
       micId: session.micId,
@@ -211,29 +223,66 @@ function sendFrame(session: Session, audioBase64: string): void {
   if (hasEnded(session)) {
     return
   }
-  const sentAt = Date.now()
   const seq = session.seq
   session.seq += 1
-  const sent = callRuntimeRpc<RemoteMicChunkResult>(
-    session.target,
-    'remoteMic.chunk',
-    { micId: session.micId, seq, audioBase64 },
-    { timeoutMs: CHUNK_TIMEOUT_MS, skipCompatibilityCheck: true }
-  )
-    .then(({ status }) => {
-      session.slowestChunkMs = Math.max(session.slowestChunkMs, Date.now() - sentAt)
-      if (status === 'ended') {
-        settle(session, 'host-ended')
-      }
-    })
-    .catch(() => {
-      if (!hasEnded(session)) {
-        showRemoteMicFailure('Karşı Mac’le bağlantı koptu, kayıt gönderilmedi.')
-        void cancel(session, 'link-lost')
-      }
-    })
-    .finally(() => session.inFlight.delete(sent))
+  const sent = deliver(session, seq, audioBase64).finally(() => session.inFlight.delete(sent))
   session.inFlight.add(sent)
+}
+
+async function deliver(session: Session, seq: number, audioBase64: string): Promise<void> {
+  const sentAt = Date.now()
+  const result = await callUntilAnswered<RemoteMicChunkResult>(session, 'remoteMic.chunk', {
+    seq,
+    audioBase64
+  })
+  const tookMs = Date.now() - sentAt
+  session.slowestChunkMs = Math.max(session.slowestChunkMs, tookMs)
+  if (hasEnded(session) || result?.status === 'recording') {
+    return
+  }
+  if (!result || tookMs >= STALLED_LINK_MS) {
+    loseLink(session)
+  } else {
+    settle(session, 'host-ended')
+  }
+}
+
+/** Repeats a call the host takes only once, until it answers; null when the link is lost. */
+async function callUntilAnswered<Result>(
+  session: Session,
+  method: 'remoteMic.chunk' | 'remoteMic.finish' | 'remoteMic.cancel',
+  params: { seq?: number; audioBase64?: string } = {}
+): Promise<Result | null> {
+  const timeoutMs = method === 'remoteMic.finish' ? FINISH_TIMEOUT_MS : REMOTE_MIC_SILENT_LINK_MS
+  for (;;) {
+    const answer = await callRuntimeRpc<Result>(
+      session.target,
+      method,
+      { micId: session.micId, ...params },
+      { timeoutMs, skipCompatibilityCheck: true }
+    ).catch(() => null)
+    if (answer) {
+      session.answeredAt = Date.now()
+      return answer
+    }
+    const isUnwanted = hasEnded(session) && method !== 'remoteMic.cancel'
+    if (isUnwanted || Date.now() - session.answeredAt >= REMOTE_MIC_SILENT_LINK_MS) {
+      return null
+    }
+    await new Promise((resolve) => setTimeout(resolve, RESEND_MS))
+  }
+}
+
+/** Never cancels: the host sends what it heard, now if this still reaches it, else by itself. */
+function loseLink(session: Session): void {
+  showRemoteMicLinkLost()
+  settle(session, 'link-lost')
+  void callRuntimeRpc(
+    session.target,
+    'remoteMic.finish',
+    { micId: session.micId },
+    { timeoutMs: FINISH_TIMEOUT_MS, skipCompatibilityCheck: true }
+  ).catch(() => undefined)
 }
 
 async function finish(session: Session): Promise<void> {
@@ -245,18 +294,14 @@ async function finish(session: Session): Promise<void> {
   if (hasEnded(session)) {
     return
   }
-  try {
-    const { status, drainMs } = await callRuntimeRpc<RemoteMicFinishResult>(
-      session.target,
-      'remoteMic.finish',
-      { micId: session.micId },
-      { timeoutMs: FINISH_TIMEOUT_MS }
-    )
-    settle(session, status, { drainMs, sendMs: Date.now() - tappedAt })
-  } catch {
-    showRemoteMicFailure('Karşı Mac’le bağlantı koptu, kayıt gönderilmemiş olabilir.')
-    void cancelOnHost(session)
-    settle(session, 'finish-failed')
+  const result = await callUntilAnswered<RemoteMicFinishResult>(session, 'remoteMic.finish')
+  if (result) {
+    settle(session, result.status, {
+      drainMs: result.drainMs,
+      sendMs: Date.now() - tappedAt
+    })
+  } else {
+    loseLink(session)
   }
 }
 
@@ -275,13 +320,10 @@ async function cancel(session: Session, reason: string): Promise<void> {
   }
 }
 
+/** Keeps trying over a stalled link: a host that never hears of it would send the words. */
 async function cancelOnHost(session: Session): Promise<void> {
-  await callRuntimeRpc(
-    session.target,
-    'remoteMic.cancel',
-    { micId: session.micId },
-    { timeoutMs: CHUNK_TIMEOUT_MS }
-  ).catch(() => undefined)
+  session.answeredAt = Date.now()
+  await callUntilAnswered(session, 'remoteMic.cancel')
 }
 
 function settle(session: Session, reason: string, extra: Record<string, unknown> = {}): void {
