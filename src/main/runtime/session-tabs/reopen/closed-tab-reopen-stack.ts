@@ -3,6 +3,7 @@
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { CommandOf } from '../../../../shared/workspace-layout/workspace-layout-command-types'
 import type { LayoutEditorView } from '../../../../shared/workspace-layout/editor-tabs/layout-editor-view'
+import { ridesOnOpener, type ClosedCapsule } from '../../../../custom/handoff-strip/host-capsule' // CUSTOM-HOOK: handoff-strip
 import { editorTabFile } from '../../../../shared/workspace-layout/editor-tabs/workspace-layout-editor-tab-file'
 import type {
   LayoutEditorFile,
@@ -30,6 +31,7 @@ export type ClosedTabRecord = ClosedTabFields &
         startupCwd?: string
         shellOverride?: string
         agentResume?: SleepingAgentSessionRecord // CUSTOM-HOOK: reopen-agent-tab
+        capsule?: ClosedCapsule // CUSTOM-HOOK: handoff-strip
       }
     | {
         kind: 'editor'
@@ -150,6 +152,10 @@ export class ClosedTabReopenStack {
   private readonly byWorkspace = new Map<string, ClosedTabRecord[]>()
 
   push(workspaceId: string, record: ClosedTabRecord): void {
+    // CUSTOM-HOOK: handoff-strip
+    if (ridesOnOpener(this.byWorkspace.get(workspaceId) ?? [], record)) {
+      return
+    }
     const stack = [record, ...(this.byWorkspace.get(workspaceId) ?? [])]
     let sameKind = 0
     const kept = stack.filter((entry) => entry.kind !== record.kind || ++sameKind <= MAX_PER_KIND)

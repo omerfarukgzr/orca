@@ -74,15 +74,15 @@ function tabCreates(
   const { sessions, browser, mobileTerminals } = deps
   const navigation = caller.clientKind ? { navigation: 'caller' as const } : {}
   return {
-    createTerminal: async (worktreeId, { cwd, shellOverride, groupId }) => {
+    createTerminal: async (worktreeId, { cwd, shellOverride, groupId, behind }) => {
       const created = await mobileTerminals().createMobileSessionTerminal(`id:${worktreeId}`, {
         ...(cwd ? { cwd } : {}),
         ...(shellOverride ? { shellOverride } : {}),
         ...(groupId ? { targetGroupId: groupId } : {}),
-        activate: true,
+        activate: !behind, // CUSTOM-HOOK: handoff-strip
         person: caller.person,
-        ...navigation,
-        ...(caller.pairedDeviceId ? { clientNavigationId: caller.pairedDeviceId } : {})
+        ...(behind ? {} : navigation),
+        ...(caller.pairedDeviceId && !behind ? { clientNavigationId: caller.pairedDeviceId } : {})
       })
       return created.tab.parentTabId
     },

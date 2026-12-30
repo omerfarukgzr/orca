@@ -4,9 +4,18 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { isCustomFeatureEnabled } from '../features'
 import { customLog } from '../event-log/custom-log'
-import { HANDOFF_LINKS_FILE } from './handoff-links-types'
+import { HANDOFF_LINKS_FILE, parseHandoffLinks, type HandoffLinks } from './handoff-links-types'
 
 const file = (): string => join(homedir(), HANDOFF_LINKS_FILE)
+
+export function readHandoffLinksFile(): HandoffLinks {
+  try {
+    return parseHandoffLinks(JSON.parse(readFileSync(file(), 'utf8')))
+  } catch {
+    // Missing or half-written file: no links until the next write.
+    return {}
+  }
+}
 
 /** Writes one child → parent link in orca-devret's shape (atomic rename, like orca-devret). */
 export function recordHandoffLink(child: string, parent: string): void {

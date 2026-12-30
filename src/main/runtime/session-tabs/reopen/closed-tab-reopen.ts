@@ -16,6 +16,12 @@ import {
   type ClosedTabReopenStack
 } from './closed-tab-reopen-stack'
 
+import {
+  newCapsule,
+  reopenHandoffs,
+  type ClosedCapsule
+} from '../../../../custom/handoff-strip/host-capsule' // CUSTOM-HOOK: handoff-strip
+
 export type ClosedTabReopenHost = {
   stack: ClosedTabReopenStack
   resolveWorktreeId: (selector: string) => Promise<string>
@@ -31,7 +37,8 @@ export type ClosedTabReopenHost = {
   /** Starts a shell through main's pane start; answers its terminal tab's entity id. */
   createTerminal: (
     worktreeId: string,
-    terminal: { cwd?: string; shellOverride?: string; groupId?: string }
+    // CUSTOM-HOOK: handoff-strip — `behind`: nobody's screen follows it.
+    terminal: { cwd?: string; shellOverride?: string; groupId?: string; behind?: boolean }
   ) => Promise<string>
   // CUSTOM-HOOK: reopen-agent-tab — the conversation a closing terminal tab runs, and its resume in a new tab.
   closingAgentOf: (
@@ -67,9 +74,13 @@ function closingRecord(
       : (host.browserPageOf(worktreeId, tab.entityId) ??
         (closedPageUrl ? { url: closedPageUrl } : undefined))
   const record = closedTabRecordOf(workspace, tab.id, page)
-  // CUSTOM-HOOK: reopen-agent-tab
+  // CUSTOM-HOOK: reopen-agent-tab, handoff-strip
   return record?.kind === 'terminal'
-    ? { ...record, ...host.closingAgentOf(worktreeId, tab.entityId) }
+    ? {
+        ...record,
+        ...host.closingAgentOf(worktreeId, tab.entityId),
+        capsule: newCapsule(tab.entityId)
+      }
     : record
 }
 
@@ -182,14 +193,51 @@ export async function reopenClosedTab(
   if (record.kind === 'editor') {
     await host.showToCaller(worktreeId, tabId)
   }
+  // CUSTOM-HOOK: handoff-strip — not awaited: the asking window shows the opener meanwhile.
+  if (record.kind === 'terminal' && record.capsule) {
+    void reopenHandoffsBehind(host, worktreeId, tabId, record.capsule)
+  }
   return { reopened: true, tabId }
+}
+
+// CUSTOM-HOOK: handoff-strip
+function reopenHandoffsBehind(
+  host: ClosedTabReopenHost,
+  worktreeId: string,
+  openerTabId: string,
+  capsule: ClosedCapsule
+): Promise<void> {
+  const entityOf = (id: string): string | undefined =>
+    host.layoutWorkspace(worktreeId)?.tabs.find((tab) => tab.id === id)?.entityId
+  let last = openerTabId
+  return reopenHandoffs(capsule, entityOf(openerTabId), async (record) => {
+    const groups = host.layoutWorkspace(worktreeId)?.groups ?? []
+    const group = groups.find(({ tabOrder }) => tabOrder.includes(last))
+    const elsewhere =
+      record.place?.groupId !== group?.id && groups.some(({ id }) => id === record.place?.groupId)
+    const place =
+      group && !elsewhere
+        ? { groupId: group.id, index: group.tabOrder.indexOf(last) + 1, afterTabId: last }
+        : record.place
+    const tabId = await createFor(host, worktreeId, record, place, true)
+    if (!tabId) {
+      return undefined
+    }
+    await restoreTabFields(host, worktreeId, tabId, record, place)
+    host.publishRows(worktreeId)
+    if (!elsewhere) {
+      last = tabId
+    }
+    return entityOf(tabId)
+  })
 }
 
 async function createFor(
   host: ClosedTabReopenHost,
   worktreeId: string,
   record: ClosedTabRecord,
-  place: ClosedTabPlace | undefined
+  place: ClosedTabPlace | undefined,
+  behind = false // CUSTOM-HOOK: handoff-strip
 ): Promise<string | null> {
   // The group only: moveTab then puts the tab at its index.
   const at = place ? { groupId: place.groupId } : {}
@@ -201,7 +249,8 @@ async function createFor(
       (await host.createTerminal(worktreeId, {
         ...at,
         ...(record.startupCwd ? { cwd: record.startupCwd } : {}),
-        ...(record.shellOverride ? { shellOverride: record.shellOverride } : {})
+        ...(record.shellOverride ? { shellOverride: record.shellOverride } : {}),
+        ...(behind ? { behind } : {})
       }))
     return host.tabIdOf(worktreeId, 'terminal', entityId)
   }

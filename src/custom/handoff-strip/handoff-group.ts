@@ -106,7 +106,8 @@ function memberSnapshot(state: AppState, worktreeId: string, tabId: string) {
 }
 
 /** After the user closed an opener: its handoffs close too, and ride on the opener's ⌘⇧T snapshot so reopening
- *  it brings them back. The members leave nothing of their own on the reopen stack. */
+ *  it brings them back. The members leave nothing of their own on the reopen stack. A paired Mac's tabs have no
+ *  snapshot here: that Mac keeps them (host-capsule.ts). */
 export function closeCapsuleWithOpener(openerId: string, worktreeId: string): void {
   const state = useAppStore.getState()
   const members = capsuleMembers(state, worktreeId, openerId)
@@ -120,7 +121,7 @@ export function closeCapsuleWithOpener(openerId: string, worktreeId: string): vo
       : []
   })
   const top = state.recentlyClosedTerminalTabsByWorktree[worktreeId]?.[0]
-  if (top && !top.handoffMembers) {
+  if (top?.sourceTabId === openerId && !top.handoffMembers) {
     useAppStore.setState((s) => {
       const stack = s.recentlyClosedTerminalTabsByWorktree[worktreeId] ?? []
       return stack[0] === top

@@ -232,6 +232,10 @@ function closeHostOwnedTab(
         ? { force: true }
         : {})
   })
+  // CUSTOM-HOOK: handoff-strip — the host closes only the tab it is asked for, so its handoffs are asked for here.
+  if (options.reason === 'user' && options.captureRecentlyClosed !== false) {
+    closeCapsuleWithOpener(terminalTabId, worktreeId)
+  }
 }
 
 function closeTabOwnedByThisWindow(
