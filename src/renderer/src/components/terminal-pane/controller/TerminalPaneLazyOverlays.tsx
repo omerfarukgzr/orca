@@ -25,6 +25,12 @@ import { RUNTIME_IDLE_STOPPED_MESSAGE } from '#shared/remote-runtime/orcad-lifec
 import { parseWslUncPath } from '../../../../../shared/file-access/wsl-paths'
 
 const TerminalSearch = lazy(() => import('@/components/terminal-pane/search/TerminalSearch'))
+// CUSTOM-HOOK: chat-find
+const ChatFindGate = lazy(() =>
+  import('../../../../../custom/chat-find/ChatFindGate').then((module) => ({
+    default: module.ChatFindGate
+  }))
+)
 const AgentSessionContinuationDialog = lazy(() =>
   import('@/components/agent-session-continuation/AgentSessionContinuationDialog').then(
     (module) => ({ default: module.AgentSessionContinuationDialog })
@@ -253,21 +259,37 @@ export function TerminalPaneLazyOverlays({
         (searchOpen || hasOpenedSearch) &&
         createPortal(
           <Suspense fallback={null}>
-            <TerminalSearch
+            {/* CUSTOM-HOOK: chat-find */}
+            <ChatFindGate
+              key={activePane.id}
+              pane={activePane}
+              tabId={tabId}
+              worktreeId={tabSurface.worktreeId}
               isOpen={searchOpen}
               onClose={() => {
                 // Before the bar unmounts its focused control, which would drop focus on <body>.
                 focusPanePreservingOverlays(activePane)
                 setSearchOpen(false)
               }}
-              searchAddon={
-                searchOpen
-                  ? (activePane.searchAddon ?? null)
-                  : (activePane.getLoadedSearchAddon?.() ?? null)
-              }
               searchStateRef={searchStateRef}
               inputRef={searchInputRef}
-            />
+            >
+              <TerminalSearch
+                isOpen={searchOpen}
+                onClose={() => {
+                  // Before the bar unmounts its focused control, which would drop focus on <body>.
+                  focusPanePreservingOverlays(activePane)
+                  setSearchOpen(false)
+                }}
+                searchAddon={
+                  searchOpen
+                    ? (activePane.searchAddon ?? null)
+                    : (activePane.getLoadedSearchAddon?.() ?? null)
+                }
+                searchStateRef={searchStateRef}
+                inputRef={searchInputRef}
+              />
+            </ChatFindGate>
           </Suspense>,
           activePane.container
         )}

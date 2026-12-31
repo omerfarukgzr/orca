@@ -32,6 +32,7 @@ export type SearchState = {
   caseSensitive: boolean
   regex: boolean
   isOpen?: boolean
+  navigate?: (direction: SearchNavigationDirection) => void // CUSTOM-HOOK: chat-find
 }
 export type SearchNavigationDirection = 'next' | 'previous'
 
@@ -59,6 +60,11 @@ export function runTerminalSearchNavigation(
   direction: SearchNavigationDirection,
   searchState: SearchState
 ): boolean {
+  // CUSTOM-HOOK: chat-find
+  if (searchState.navigate) {
+    searchState.navigate(direction)
+    return true
+  }
   const options = buildTerminalSearchOptions(searchState)
   return direction === 'next'
     ? safeFind(

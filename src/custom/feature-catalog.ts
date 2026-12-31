@@ -32,6 +32,15 @@ export const CUSTOM_FEATURES = [
     macOnly: true
   },
   {
+    id: 'chat-find',
+    group: 'Claude',
+    title: '⌘F bütün sohbeti arasın',
+    description:
+      'Claude sekmesinde ⌘F yalnız ekrandakini değil sohbetin tamamını arar, compact öncesi de dahil. Eşleşmeler çubuğun altında en yeniden eskiye listelenir; Enter, ⌘G ya da ok tuşlarıyla gezilir, sohbet seçilen mesaja kayar ve kelime orada işaretlenir. Claude’un ekranında olmayan metin çubuğun altında açılır. Esc aramayı kapatır, Claude’u durdurmaz. Çubuktaki terminal düğmesi komutları ve çıktılarını da ekler. Yalnız bu Mac’te çalışan sekmelerde; öbür terminallerde arama eskisi gibidir.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'claude-chrome-follow',
     group: 'Claude',
     requires: 'claude-account-switch',
