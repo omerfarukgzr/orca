@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Tab } from '../../shared/workspace-layout/tab-groups/tab-types'
-import { pagesInFront, projectViewToggleUpdates, resolveSwapTarget } from './project-view-model'
+import {
+  pagesInFront,
+  projectViewLinkUpdates,
+  projectViewToggleUpdates,
+  resolveSwapTarget
+} from './project-view-model'
 
 const tab = (id: string, contentType: Tab['contentType'], lastFocusedAt: number): Tab => ({
   id,
@@ -60,6 +65,15 @@ describe('pagesInFront', () => {
 })
 
 describe('projectViewToggleUpdates', () => {
+  it('stands Orca’s thread list aside for the view and gives it back, also in safe mode', () => {
+    const newProfile = { experimentalUnifiedSidebar: true }
+    const on = { ...newProfile, ...projectViewToggleUpdates(newProfile) }
+    expect(on.experimentalUnifiedSidebar).toBe(false)
+    expect({ ...on, ...projectViewToggleUpdates(on) }.experimentalUnifiedSidebar).toBe(true)
+    expect({ ...on, ...projectViewLinkUpdates(on, false) }.experimentalUnifiedSidebar).toBe(true)
+    expect(projectViewToggleUpdates({})).not.toHaveProperty('experimentalUnifiedSidebar')
+  })
+
   it('turns openLinksInApp on with the view and gives back the user’s own value when it is off', () => {
     const user = { openLinksInApp: false }
     const on = projectViewToggleUpdates(user)

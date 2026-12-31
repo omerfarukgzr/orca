@@ -10,5 +10,6 @@ dirty=false
 [ -n "$(git status --porcelain)" ] && dirty=true
 built="$(date '+%Y-%m-%d %H:%M')"
 build="${ORCA_FORK_BUILD:-null}"
-printf '{"build":%s,"branch":"%s","commit":"%s","upstreamAhead":%s,"forkCommits":%s,"dirty":%s,"builtAt":"%s"}\n' \
-  "$build" "$branch" "$commit" "$ahead" "$fork" "$dirty" "$built"
+case "${ORCA_LOCAL_BUILD_VERSION:-}" in *-fork.*) published=true ;; *) published=false ;; esac
+printf '{"build":%s,"branch":"%s","commit":"%s","upstreamAhead":%s,"forkCommits":%s,"dirty":%s,"published":%s,"builtAt":"%s"}\n' \
+  "$build" "$branch" "$commit" "$ahead" "$fork" "$dirty" "$published" "$built"

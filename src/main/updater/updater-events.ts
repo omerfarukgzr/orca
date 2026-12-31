@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { isForkRelease } from '../../custom/fork-release/fork-release' // CUSTOM-HOOK: fork-release
 import {
   isMacInstallerReady,
   registerMacUpdaterEvents,
@@ -145,8 +146,9 @@ export function registerAutoUpdaterHandlers({
     markUpdateAvailableEventPending(attemptId)
     void (async () => {
       try {
+        // CUSTOM-HOOK: fork-release — the changelog lists upstream's releases, never the fork's.
         const changelog =
-          isLocalBuildCheck() || isPinnedBuildCheck()
+          isLocalBuildCheck() || isPinnedBuildCheck() || isForkRelease(info.version)
             ? null
             : await fetchChangelog(info.version, app.getVersion()).catch(() => null)
 

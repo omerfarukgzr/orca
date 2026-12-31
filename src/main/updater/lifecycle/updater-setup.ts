@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { isForkUpdaterDisabled } from '../../../custom/features' // CUSTOM-HOOK: disable-auto-updater
+import { isForkRelease } from '../../../custom/fork-release/fork-release' // CUSTOM-HOOK: fork-release
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
@@ -225,8 +226,8 @@ export class UpdaterSetup {
       })
     }
 
-    if (!app.isPackaged || isForkUpdaterDisabled()) {
-      // CUSTOM-HOOK: disable-auto-updater
+    // CUSTOM-HOOK: disable-auto-updater, fork-release
+    if (!app.isPackaged || (isForkUpdaterDisabled() && !isForkRelease(app.getVersion()))) {
       return
     }
 

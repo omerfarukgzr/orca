@@ -23,6 +23,7 @@ import { useBotsEnabled, useHasBot } from '../../lib/bot-catalog'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 import { appStoreActions } from '@/store/actions'
 import { selectOnboardingSettled } from '@/store/onboarding/onboarding-settled-gate'
+import { openForkIntro, useForkIntroState } from '../../../../custom/fork-intro/fork-intro' // CUSTOM-HOOK: fork-intro
 
 export type OnboardingGate = ReturnType<typeof useOnboardingAndFeatureTips>
 
@@ -35,6 +36,7 @@ export function useOnboardingAndFeatureTips() {
   const promptedThisSessionRef = useRef(false)
   const suppressedByOnboardingThisSessionRef = useRef(false)
   const appRailIntroDecidedRef = useRef(false)
+  const forkIntroOpenedRef = useRef(false) // CUSTOM-HOOK: fork-intro
 
   const activeModal = useAppStoreKey('activeModal')
   const settings = useAppStoreKey('settings')
@@ -58,6 +60,7 @@ export function useOnboardingAndFeatureTips() {
     !shouldShowOnboarding(onboarding) &&
     !featureTipsSeenIds.includes('bots-teammate')
   const hasBot = useHasBot(needsBotTipCheck)
+  const forkIntro = useForkIntroState() // CUSTOM-HOOK: fork-intro
   const actions = appStoreActions
 
   const applyStartupOnboardingState = useCallback((state: OnboardingState): void => {
@@ -139,6 +142,22 @@ export function useOnboardingAndFeatureTips() {
     }
     if (persistedUIReady && settings?.experimentalAppRail === true) {
       appRailIntroDecidedRef.current = true
+    }
+    // CUSTOM-HOOK: fork-intro — it comes before any of Orca's tips, and right after a first run's onboarding.
+    if (forkIntro !== 'none' && !shouldShowOnboarding(onboarding)) {
+      if (
+        forkIntro === 'due' &&
+        !forkIntroOpenedRef.current &&
+        onboarding !== null &&
+        persistedUIReady &&
+        activeModal === 'none' &&
+        !contextualTourActive
+      ) {
+        forkIntroOpenedRef.current = true
+        promptedThisSessionRef.current = true
+        openForkIntro()
+      }
+      return
     }
     const featureTipsDecision = getFeatureTipsAppOpenDecision({
       activeModal,
@@ -222,6 +241,7 @@ export function useOnboardingAndFeatureTips() {
     featureTipCliInstalled,
     featureInteractions,
     featureTipsSeenIds,
+    forkIntro,
     hasBot,
     onboarding,
     onboardingSettled,

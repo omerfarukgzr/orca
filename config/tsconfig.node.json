@@ -116,6 +116,8 @@
     "../src/custom/feature-catalog-types.ts",
     "../src/custom/feature-catalog.ts",
     "../src/custom/features.ts",
+    "../src/custom/fork-release/find-fork-feed.ts",
+    "../src/custom/fork-release/fork-release.ts",
     "../src/custom/host-menu/host-rows.ts",
     "../src/custom/host-menu/main.ts",
     "../src/custom/host-menu/preload.ts",

@@ -67,7 +67,8 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
   const version = process.env.ORCA_LOCAL_BUILD_VERSION?.trim() || identity.version
   console.log(`[build:mac] local update version ${version}`)
   const archFlag = process.env.ORCA_FORK_ARCH?.trim() // CUSTOM-HOOK: fork-arch
-  const extraArgs = [...(archFlag ? ['dir', `--${archFlag}`] : []), ...process.argv.slice(2)]
+  const targets = process.env.ORCA_FORK_TARGETS?.trim().split(/\s+/) ?? ['dir'] // CUSTOM-HOOK: fork-release
+  const extraArgs = [...(archFlag ? [...targets, `--${archFlag}`] : []), ...process.argv.slice(2)]
   execFileSync(
     process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
     buildMacLocalElectronBuilderArgs({ extraArgs }),

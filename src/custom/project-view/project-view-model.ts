@@ -5,6 +5,20 @@ import { isCustomFeatureEnabled } from '../features'
 export const PROJECT_VIEW_SETTING = 'customProjectView'
 
 const SAVED_OPEN_LINKS_SETTING = 'customProjectViewSavedOpenLinksInApp'
+const SAVED_THREAD_LIST_SETTING = 'customProjectViewSavedUnifiedSidebar'
+
+/** The view draws in Orca's workspace list. New profiles start on the thread list instead, which stands aside
+ *  while the view runs and comes back after. */
+function threadListUpdates(settings: object, running: boolean): Record<string, unknown> {
+  if (running) {
+    return Reflect.get(settings, 'experimentalUnifiedSidebar') === true
+      ? { experimentalUnifiedSidebar: false, [SAVED_THREAD_LIST_SETTING]: true }
+      : {}
+  }
+  return Reflect.get(settings, SAVED_THREAD_LIST_SETTING) === true
+    ? { experimentalUnifiedSidebar: true, [SAVED_THREAD_LIST_SETTING]: false }
+    : {}
+}
 
 /** Links must open in Orca for the project's browser to get them; turning off restores the user's choice. */
 export function projectViewToggleUpdates(settings: object): Record<string, unknown> {
@@ -12,16 +26,19 @@ export function projectViewToggleUpdates(settings: object): Record<string, unkno
     return {
       [PROJECT_VIEW_SETTING]: true,
       [SAVED_OPEN_LINKS_SETTING]: Reflect.get(settings, 'openLinksInApp') === true,
-      openLinksInApp: true
+      openLinksInApp: true,
+      ...threadListUpdates(settings, true)
     }
   }
   return {
+    ...threadListUpdates(settings, false),
     [PROJECT_VIEW_SETTING]: false,
     openLinksInApp: Reflect.get(settings, SAVED_OPEN_LINKS_SETTING) === true
   }
 }
 
-/** "Hepsini kapat" stops the project view but keeps its switch: links go back to the user's choice while it is on. */
+/** "Hepsini kapat" stops the project view but keeps its switch: links and the thread list go back to the user's
+ *  choice while it is on. */
 export function projectViewLinkUpdates(
   settings: object,
   running: boolean
@@ -29,9 +46,13 @@ export function projectViewLinkUpdates(
   return running
     ? {
         [SAVED_OPEN_LINKS_SETTING]: Reflect.get(settings, 'openLinksInApp') === true,
-        openLinksInApp: true
+        openLinksInApp: true,
+        ...threadListUpdates(settings, true)
       }
-    : { openLinksInApp: Reflect.get(settings, SAVED_OPEN_LINKS_SETTING) === true }
+    : {
+        openLinksInApp: Reflect.get(settings, SAVED_OPEN_LINKS_SETTING) === true,
+        ...threadListUpdates(settings, false)
+      }
 }
 
 export function isProjectViewEnabled(settings: object | null | undefined): boolean {

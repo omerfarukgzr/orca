@@ -8,6 +8,8 @@ export type ForkBuildInfo = {
   /** Fork commits on top of upstream/main. */
   forkCommits?: number
   dirty?: boolean
+  /** Built by yayinla.sh for other people: the build record exists only on the Macs that built it. */
+  published?: boolean
   builtAt?: string
 }
 

@@ -17,7 +17,7 @@ export function forkBuildLabel(info: ForkBuildInfo | null): ForkBuildLabel {
   if (info.builtAt) {
     lines.push(`Derlendi: ${info.builtAt}`)
   }
-  if (typeof info.build === 'number') {
+  if (typeof info.build === 'number' && !info.published) {
     lines.push(`İçeriği: ~/.local/state/orca-fork/builds/${info.build}.txt`)
   }
   const mark = info.dirty ? '+' : ''

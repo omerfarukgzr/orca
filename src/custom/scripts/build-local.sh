@@ -16,6 +16,8 @@ if [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true)" != "
   export PATH="$NODE_DIR/bin:$PATH"
 fi
 echo "=== Node $(node -v) ==="
+# yayin-derle.sh derlediği kopyanın bağımlılıklarını da ister.
+if [ "${ORCA_FORK_INSTALL:-}" = 1 ]; then pnpm install --frozen-lockfile --prefer-offline; fi
 
 echo "=== CUSTOM-HOOK sayımı ==="
 rg -n "CUSTOM-HOOK" src/ config/ || true
@@ -41,7 +43,7 @@ export ORCA_LOCAL_BUDGET_SLACK="${ORCA_LOCAL_BUDGET_SLACK:-1.1}"
 # commit gets the same number on every Mac (iMac and MacBook compare at a glance; bigger = newer).
 # Counted from a fixed commit, not the root: clones are shallow and their depth differs per Mac.
 # builds/<n>.txt keeps what went into that build, so "#14'te ne vardı" has an answer.
-STATE_DIR="$HOME/.local/state/orca-fork"
+STATE_DIR="${ORCA_FORK_STATE_DIR:-$HOME/.local/state/orca-fork}"
 mkdir -p "$STATE_DIR/builds"
 FORK_BASE=177b630183c
 if ! git cat-file -e "$FORK_BASE^{commit}" 2>/dev/null; then

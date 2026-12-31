@@ -1,4 +1,6 @@
 import { app } from 'electron'
+import { findForkFeed } from '../../../custom/fork-release/find-fork-feed' // CUSTOM-HOOK: fork-release
+import { isForkRelease } from '../../../custom/fork-release/fork-release' // CUSTOM-HOOK: fork-release
 import type { UpdateCheckRun } from '../checks/update-check-run'
 import type { TeamUpdateRules } from '../lifecycle/team-update-rules'
 import { UpdaterCodedError } from '../lifecycle/updater-coded-error'
@@ -35,6 +37,10 @@ export class ReleaseFeedPin {
     const attemptId = check.attempts.activeId
     // Pin the concrete tag because latest/download can move between check and download; stable checks exclude prereleases.
     const currentVersion = app.getVersion()
+    // CUSTOM-HOOK: fork-release
+    if (isForkRelease(currentVersion)) {
+      return this.pinForkRelease(attemptId, variant)
+    }
     const team = settings.teamPolicy()
     let resolved
     try {
@@ -79,6 +85,30 @@ export class ReleaseFeedPin {
       console.info(`[updater] ${label} → ${resolved.url}`)
     }
     teamRules.pinApprovedFeed(resolved.url, team, resolved.tags)
+    return 'ready'
+  }
+
+  /** CUSTOM-HOOK: fork-release — a published fork package only ever moves to the fork's newest release. */
+  private async pinForkRelease(
+    attemptId: number | null,
+    variant: UpdateCheckVariant
+  ): Promise<'ready' | 'not-available'> {
+    const { settings, check, teamRules } = this.updater
+    this.ignoreDelayOnce = false
+    check.clearFeedFallbacks()
+    const found = await findForkFeed()
+    if (attemptId === null || !check.attempts.isActive(attemptId) || found.kind === 'none') {
+      return 'not-available'
+    }
+    if (found.kind === 'unreachable') {
+      throw new ReleaseFeedPreflightError(
+        'manifest-unavailable',
+        variant,
+        'Unable to reach the fork release page on GitHub'
+      )
+    }
+    console.info(`[updater] fork release feed pinned: current=${app.getVersion()} → ${found.url}`)
+    teamRules.pinApprovedFeed(found.url, settings.teamPolicy(), [found.tag])
     return 'ready'
   }
 

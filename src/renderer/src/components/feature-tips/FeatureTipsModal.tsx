@@ -37,6 +37,8 @@ import { SessionSearchTipDialog } from './SessionSearchTipDialog'
 import { useSessionSearchTipSetup } from './use-session-search-tip-setup'
 import { VoiceDictationTipDialog } from './VoiceDictationTipDialog'
 import { appStoreActions } from '@/store/actions'
+import { isForkIntroModal } from '../../../../custom/fork-intro/fork-intro' // CUSTOM-HOOK: fork-intro
+import { ForkIntroDialog } from '../../../../custom/fork-intro/ForkIntroDialog' // CUSTOM-HOOK: fork-intro
 
 export default function FeatureTipsModal(): JSX.Element | null {
   const t = useTranslate()
@@ -59,7 +61,8 @@ export default function FeatureTipsModal(): JSX.Element | null {
   const [skillTerminalOpen, setSkillTerminalOpen] = useState(false)
   // Outlives the tip, which closes as the New bot dialog opens.
   const [newBotOpen, setNewBotOpen] = useState(false)
-  const isOpen = activeModal === 'feature-tips'
+  const forkIntro = isForkIntroModal(activeModal, modalData) // CUSTOM-HOOK: fork-intro
+  const isOpen = activeModal === 'feature-tips' && !forkIntro
   const botsEnabled = useBotsEnabled()
   const hasBot = useHasBot(botsEnabled && !isWebClientLocation())
   const rawTip = getFeatureTipForModal({
@@ -299,6 +302,10 @@ export default function FeatureTipsModal(): JSX.Element | null {
         }
       }
     }
+  }
+
+  if (forkIntro) {
+    return <ForkIntroDialog />
   }
 
   if (newBotOpen) {
