@@ -3,6 +3,7 @@ import { registerCustomLsp } from '../../custom/lsp/main/register-custom-lsp' //
 import { registerHandoffLinks } from '../../custom/handoff-links/main' // CUSTOM-HOOK: handoff-links
 import { registerSpeaking } from '../../custom/speaking-tab/main' // CUSTOM-HOOK: speaking-tab
 import { registerChatFind } from '../../custom/chat-find/main' // CUSTOM-HOOK: chat-find
+import { registerClaudeImages } from '../../custom/claude-images/main' // CUSTOM-HOOK: claude-images
 import { republishRows } from '../../custom/host-menu/host-rows' // CUSTOM-HOOK: host-menu
 import { registerHostMenu } from '../../custom/host-menu/main' // CUSTOM-HOOK: host-menu
 import { registerEventLog } from '../../custom/event-log/main' // CUSTOM-HOOK: event-log
@@ -34,6 +35,7 @@ export function registerMainProcessIpcHandlers(): void {
   registerHandoffLinks() // CUSTOM-HOOK: handoff-links
   registerSpeaking() // CUSTOM-HOOK: speaking-tab
   registerChatFind() // CUSTOM-HOOK: chat-find
+  registerClaudeImages() // CUSTOM-HOOK: claude-images
   // CUSTOM-HOOK: host-menu
   registerHostMenu((ids) => {
     const tabs = state.core.runtime?.parts.tabs

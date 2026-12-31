@@ -18,6 +18,7 @@ import { TerminalPaneMobileDriverPortals } from '../mobile-driver/TerminalPaneMo
 import { TerminalPaneProcessExitPortals } from '../process-exit/TerminalPaneProcessExitPortals'
 import { TerminalPaneSshReconnectPortals } from '../pty-transport/recovery/ssh/TerminalPaneSshReconnectPortals'
 import { TerminalPaneRecoveryPortals } from '../pty-transport/remote-runtime/recovery/TerminalPaneRecoveryPortals'
+import { ClaudeImageClicks } from '../../../../../custom/claude-images/ClaudeImageClicks' // CUSTOM-HOOK: claude-images
 import { TerminalUrlHover } from '../links/http/TerminalUrlHover'
 import { TerminalLinkTooltip } from '../links/TerminalLinkTooltip'
 import { TerminalPaneLazyOverlays } from './TerminalPaneLazyOverlays'
@@ -239,6 +240,11 @@ export function TerminalPaneSurface({ groups }: { groups: TerminalPaneGroups }):
               paneTransportsRef={paneTransportsRef}
             />
           </Fragment>
+        ))}
+      {/* CUSTOM-HOOK: claude-images */}
+      {isVisible &&
+        managedPanes.map((pane) => (
+          <ClaudeImageClicks key={pane.leafId} pane={pane} tabId={tabId} worktreeId={worktreeId} />
         ))}
       <TerminalPaneLazyOverlays
         tabSurface={groups.tabSurface}

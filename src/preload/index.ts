@@ -106,6 +106,7 @@ import { exposeCustomLsp } from '../custom/lsp/preload' // CUSTOM-HOOK: lsp
 import { exposeHandoffLinks } from '../custom/handoff-links/preload' // CUSTOM-HOOK: handoff-links
 import { exposeSpeaking } from '../custom/speaking-tab/preload' // CUSTOM-HOOK: speaking-tab
 import { exposeChatFind } from '../custom/chat-find/preload' // CUSTOM-HOOK: chat-find
+import { exposeClaudeImages } from '../custom/claude-images/preload' // CUSTOM-HOOK: claude-images
 import { exposeHostMenu } from '../custom/host-menu/preload' // CUSTOM-HOOK: host-menu
 import { exposeEventLog } from '../custom/event-log/preload' // CUSTOM-HOOK: event-log
 import { exposeClaudeChromeNote } from '../custom/claude-chrome/preload' // CUSTOM-HOOK: claude-chrome-follow
@@ -239,6 +240,7 @@ exposeCustomLsp() // CUSTOM-HOOK: lsp
 exposeHandoffLinks() // CUSTOM-HOOK: handoff-links
 exposeSpeaking() // CUSTOM-HOOK: speaking-tab
 exposeChatFind() // CUSTOM-HOOK: chat-find
+exposeClaudeImages() // CUSTOM-HOOK: claude-images
 exposeHostMenu() // CUSTOM-HOOK: host-menu
 exposeEventLog() // CUSTOM-HOOK: event-log
 exposeClaudeChromeNote() // CUSTOM-HOOK: claude-chrome-follow

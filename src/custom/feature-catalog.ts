@@ -41,6 +41,15 @@ export const CUSTOM_FEATURES = [
     applies: 'now'
   },
   {
+    id: 'claude-images',
+    group: 'Claude',
+    title: 'Claude’un resmi hemen açılsın',
+    description:
+      'Claude sekmesinde bir resme tıklayınca Orca resmi sohbet kaydından okuyup terminalin üstünde net açar, Claude’un yeniden çizmesi beklenmez. Tekerlekle yakınlaşır; Esc ya da resmin dışına tıklamak kapatır. Resim kayıtta bulunamazsa tık eskisi gibi Claude’a gider. Yalnız bu Mac’te çalışan sekmelerde.',
+    defaultEnabled: true,
+    applies: 'now'
+  },
+  {
     id: 'claude-chrome-follow',
     group: 'Claude',
     requires: 'claude-account-switch',
