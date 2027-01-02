@@ -5,7 +5,7 @@ import { useHandoffFoldStore } from './handoff-fold'
 
 export type HandoffFold = { openerId: string; handoffs: number; folded: boolean }
 
-/** At an opener row's right edge: folds its handoffs away, then shows how many there are. It keeps one place and
+/** At an opener row's right edge: folds its handoffs away, and shows how many there are. It keeps one place and
  *  width in every state, so × never lands under a pointer that came for it. */
 export function HandoffFoldToggle({ openerId, handoffs, folded }: HandoffFold): React.JSX.Element {
   const Chevron = folded ? ChevronRight : ChevronDown
@@ -23,7 +23,7 @@ export function HandoffFoldToggle({ openerId, handoffs, folded }: HandoffFold): 
         useHandoffFoldStore.getState().toggle(openerId)
       }}
     >
-      {folded ? handoffs : null}
+      {handoffs}
       <Chevron className="size-3" />
     </button>
   )

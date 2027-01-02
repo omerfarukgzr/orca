@@ -36,6 +36,7 @@ import { AgentElsewhereLabel } from '../../AgentElsewhereLabel'
 import { rowHasRoomForElsewhere } from '../../use-agent-elsewhere-label'
 import { RowDoneButton } from '../../threads/unified/RowDoneButton'
 import { RowSpeakingMark } from '../../../../../../custom/speaking-tab/SpeakingMark' // CUSTOM-HOOK: speaking-tab
+import { RowTitleTip } from '../../../../../../custom/project-view/RowTitleTip' // CUSTOM-HOOK: project-view
 import { useAgentRowMenuTrigger } from '../../workspace-actions/context-menu/agent-row-menu-target'
 
 function getCompactAgentPrimary(
@@ -269,23 +270,26 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       </span>
     ) : null
   const line = order && (
-    <span
-      className={cn(
-        'min-w-0 flex-1 truncate',
-        elsewhere
-          ? AGENT_ROW_TITLE_BESIDE_ELSEWHERE
-          : modelChip && AGENT_ROW_TITLE_BESIDE_MODEL_CHIP
-      )}
-      title={sendTargetDisabledReason ? undefined : rowTitle}
-    >
-      <span className={leadClassName}>{shownNode(order.leadingText)}</span>
-      {order.trailingText && (
-        <span className={highlighted ? 'text-foreground/80' : 'text-muted-foreground'}>
-          {' '}
-          - {shownNode(order.trailingText)}
-        </span>
-      )}
-    </span>
+    // CUSTOM-HOOK: project-view
+    <RowTitleTip name={sendTargetDisabledReason ? undefined : shownText(primary)}>
+      <span
+        className={cn(
+          'min-w-0 flex-1 truncate',
+          elsewhere
+            ? AGENT_ROW_TITLE_BESIDE_ELSEWHERE
+            : modelChip && AGENT_ROW_TITLE_BESIDE_MODEL_CHIP
+        )}
+        title={sendTargetDisabledReason ? undefined : rowTitle}
+      >
+        <span className={leadClassName}>{shownNode(order.leadingText)}</span>
+        {order.trailingText && (
+          <span className={highlighted ? 'text-foreground/80' : 'text-muted-foreground'}>
+            {' '}
+            - {shownNode(order.trailingText)}
+          </span>
+        )}
+      </span>
+    </RowTitleTip>
   )
 
   // Per-row extras sit left of the model chip so the chip and timestamp stay aligned columns.

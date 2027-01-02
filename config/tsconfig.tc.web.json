@@ -117,6 +117,7 @@
     "../src/custom/project-view/ProjectViewCard.tsx",
     "../src/custom/project-view/RegionRows.tsx",
     "../src/custom/project-view/RowDragArea.tsx",
+    "../src/custom/project-view/RowTitleTip.tsx",
     "../src/custom/project-view/agent-row-tab-label.ts",
     "../src/custom/project-view/agent-worktree-visibility.ts",
     "../src/custom/project-view/close-successor.ts",
