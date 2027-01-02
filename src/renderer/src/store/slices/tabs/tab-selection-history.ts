@@ -1,4 +1,4 @@
-import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 import { pickCloseSuccessor } from '../../../../../custom/project-view/close-successor' // CUSTOM-HOOK: project-view
 
 /** Pick the nearest neighbor in visual order (right first, then left). */

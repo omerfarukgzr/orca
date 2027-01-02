@@ -34,7 +34,7 @@ export type SearchState = {
   isOpen?: boolean
   navigate?: (direction: SearchNavigationDirection) => void // CUSTOM-HOOK: chat-find
 }
-export type SearchNavigationDirection = 'next' | 'previous'
+type SearchNavigationDirection = 'next' | 'previous'
 
 export function matchSearchNavigate(
   e: Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,

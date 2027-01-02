@@ -2,10 +2,7 @@ import { app, BrowserWindow, ipcMain, shell, type WebContents } from 'electron'
 import { chmodSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { NativeSettingsProjection } from '../../main/core-desktop/native-settings-projection'
-import {
-  createBoundedLogFileWriter,
-  type BoundedLogFileWriter
-} from '../../main/observability/bounded-log-file-writer'
+import { createBoundedLogFileWriter } from '../../main/observability/bounded-log-file-writer'
 import { readCustomFeatureState } from '../features'
 import { installEventLogSink, logEvent } from './custom-log'
 import { followWindowPlace } from './window-geometry'
@@ -25,6 +22,8 @@ import {
 } from './event-log-types'
 
 const MAX_LINES_PER_BATCH = 500
+
+type BoundedLogFileWriter = ReturnType<typeof createBoundedLogFileWriter>
 
 let writer: BoundedLogFileWriter | null = null
 let writerFailed = false

@@ -86,7 +86,7 @@ export const PRODUCTION_TEST_SEAM_SYMBOLS = [
   'ORCA_E2E_REMOTE_MIC_HELPER',
   'ORCA_E2E_SOCKET_OWNER_HELPER',
 
-  // E2E harness helper (tests/layout-owner-e2e/helpers/window-tab-main-start-harness.ts)
+  // E2E harness helper (tests/layout-owner-e2e/electron-app/window-tab-main-start-harness.ts)
   'delayWindowTabTerminalCreate',
 
   // Test doubles, fixtures & _reset*ForTests helpers

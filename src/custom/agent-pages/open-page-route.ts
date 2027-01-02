@@ -11,6 +11,8 @@ export const PAGE_KEPT_REASON =
   'Tab left open: the user has looked at this page, so only the user closes it. Do not retry.'
 
 const routes = new Map<string, string>()
+/** Pages another worktree holds, by the worktree whose agent took them up; Orca names both on later commands. */
+const heldElsewhere = new Map<string, Set<string>>()
 
 /** `as-is` leaves the page alone; `retry` loads the address again on a page that failed to load it. */
 export type OpenPageAnswer = 'as-is' | 'retry'
@@ -35,6 +37,7 @@ export async function takeUpOpenPage(
     bridge.getRegisteredPageWebContentsId(browserPageId, worktreeId) === undefined
   ) {
     routes.set(worktreeId, browserPageId)
+    heldElsewhere.set(worktreeId, (heldElsewhere.get(worktreeId) ?? new Set()).add(browserPageId))
   }
   await (answer === 'retry'
     ? bridge.goto(url, undefined, browserPageId, { reportEffects: false }).catch(() => {})
@@ -48,10 +51,15 @@ export async function withOpenPageTarget<
   host: Pick<RuntimeBrowserCommandHost, 'getAgentBrowserBridge' | 'resolveWorkspaceSelector'>,
   params: T
 ): Promise<T> {
-  if (routes.size === 0 || params.page || !params.worktree || params.index !== undefined) {
+  if (heldElsewhere.size === 0 || !params.worktree || params.index !== undefined) {
     return params
   }
   const worktreeId = (await host.resolveWorkspaceSelector(params.worktree)).id
+  if (params.page) {
+    return heldElsewhere.get(worktreeId)?.has(params.page)
+      ? { ...params, worktree: undefined }
+      : params
+  }
   const page = routes.get(worktreeId)
   if (!page) {
     return params

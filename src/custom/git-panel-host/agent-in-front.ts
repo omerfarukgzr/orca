@@ -2,11 +2,10 @@
 // own folder. The plugin finds that worktree on the Mac the agent runs on; Orca only says which conversation it is.
 import { useEffect } from 'react'
 import { useFocusedAgentPaneKey } from '@/components/sidebar/workspace-card/activity/focused-agent-row-highlight'
-import type { PanelActionCall } from '@/components/plugins/frames/plugin-frame-host'
+import type { callPanelActionViaPreload } from '@/components/plugins/frames/plugin-frame-host'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { AgentProviderSessionMetadata } from '../../shared/agent-session/lifecycle/agent-session-resume'
-import type { PluginHostCallOutcome } from '../../shared/plugins/frames/plugin-protocol'
 import { isPluginJsonObject } from '../../shared/plugins/manifest/plugin-json-object'
 
 export type AgentInFront = Pick<AgentProviderSessionMetadata, 'id' | 'transcriptPath' | 'cwd'>
@@ -23,7 +22,7 @@ function withAgent(input: unknown): unknown {
   return agent === undefined ? input : { ...(isPluginJsonObject(input) ? input : {}), agent }
 }
 
-type CallHost = (call: PanelActionCall) => Promise<PluginHostCallOutcome>
+type CallHost = typeof callPanelActionViaPreload
 
 /** Adds the followed conversation when the panel asks which folder to show; without one it follows nobody. */
 export function followingAgent(callHost: CallHost): CallHost {

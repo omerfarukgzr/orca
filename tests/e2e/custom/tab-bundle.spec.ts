@@ -179,7 +179,7 @@ test('tabs join, leave and move in groups', async ({ orcaPage: page }) => {
   await page.screenshot({ path: test.info().outputPath('open.png') })
   // Sent to another workspace it leaves its group, which stays with the rest.
   await pick(page, tab(page, 'B'), /Move to Workspace|Çalışma Alanına Taşı/)
-  await page.getByRole('dialog').getByRole('option').first().click()
+  await page.getByRole('menu').getByRole('option').first().click()
   await expect.poll(() => tabCount(page, worktreeId)).toBe(4)
   await expect.poll(() => strip(page)).toMatch(/B(?!\*)/)
   expect(await strip(page)).not.toContain('Hatalar')

@@ -77,6 +77,8 @@ import { fsApi } from './api/filesystem/fs-bridge'
 import { gitApi } from './api/source-control/git-bridge'
 import { uiApi } from './api/window-ui/ui-bridge'
 import { ownershipApi } from './api/window-ui/ownership-bridge'
+import { orcaAwayApi } from './api/window-ui/orca-away-bridge'
+import { ORCA_DESKTOP_CORE_OWNER_IS_BACKEND } from '#shared/backend/desktop-core-owner-switch'
 import { memoryApi } from './api/diagnostics/memory-bridge'
 import { claudeUsageApi } from './api/agent-usage/claude-usage-bridge'
 import { codexUsageApi } from './api/agent-usage/codex-usage-bridge'
@@ -106,7 +108,6 @@ import { exposeCustomLsp } from '../custom/lsp/preload' // CUSTOM-HOOK: lsp
 import { exposeHandoffLinks } from '../custom/handoff-links/preload' // CUSTOM-HOOK: handoff-links
 import { exposeSpeaking } from '../custom/speaking-tab/preload' // CUSTOM-HOOK: speaking-tab
 import { exposeChatFind } from '../custom/chat-find/preload' // CUSTOM-HOOK: chat-find
-import { exposeClaudeImages } from '../custom/claude-images/preload' // CUSTOM-HOOK: claude-images
 import { exposeHostMenu } from '../custom/host-menu/preload' // CUSTOM-HOOK: host-menu
 import { exposeEventLog } from '../custom/event-log/preload' // CUSTOM-HOOK: event-log
 import { exposeClaudeChromeNote } from '../custom/claude-chrome/preload' // CUSTOM-HOOK: claude-chrome-follow
@@ -209,6 +210,7 @@ const api = {
   git: gitApi,
   ui: uiApi,
   ownership: ownershipApi,
+  ...(ORCA_DESKTOP_CORE_OWNER_IS_BACKEND ? { orcaAway: orcaAwayApi } : {}),
   memory: memoryApi,
   claudeUsage: claudeUsageApi,
   codexUsage: codexUsageApi,
@@ -240,7 +242,6 @@ exposeCustomLsp() // CUSTOM-HOOK: lsp
 exposeHandoffLinks() // CUSTOM-HOOK: handoff-links
 exposeSpeaking() // CUSTOM-HOOK: speaking-tab
 exposeChatFind() // CUSTOM-HOOK: chat-find
-exposeClaudeImages() // CUSTOM-HOOK: claude-images
 exposeHostMenu() // CUSTOM-HOOK: host-menu
 exposeEventLog() // CUSTOM-HOOK: event-log
 exposeClaudeChromeNote() // CUSTOM-HOOK: claude-chrome-follow

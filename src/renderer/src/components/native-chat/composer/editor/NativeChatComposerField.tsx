@@ -10,6 +10,7 @@ import type { StepEffort } from '#shared/native-chat/input/session-options/nativ
 import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
 import { NativeChatComposerNotices } from '../controls/NativeChatComposerNotices'
+import { NativeChatEscapeStopToast } from '../controls/NativeChatEscapeStopToast'
 import { NativeChatReplyStrip } from '../reply/NativeChatReplyStrip'
 import { NativeChatImageAttachmentPreview } from '../../attachments/chips/NativeChatImageAttachmentPreview'
 import {
@@ -30,6 +31,8 @@ import {
 } from './native-chat-prompt-suggestion-accept'
 import { NativeChatPromptSuggestionBadge } from './NativeChatPromptSuggestionBadge'
 import { noteComposerKey } from '@/lib/text-input/focus/native-chat-prompt-card-draft-handoff'
+import { noteNativeChatImeTyping } from '@/store/native-chat/mounted-composers/native-chat-composer-ime-hold'
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
 function noop(): void {}
@@ -100,6 +103,7 @@ export function NativeChatComposerField({
   hasDraft = false,
   alternateSend,
   isStopping = false,
+  escapeStopArmed = false,
   afterStop,
   attachDisabled,
   dictationDisabled,
@@ -191,6 +195,7 @@ export function NativeChatComposerField({
   const stepEffort = useRef<StepEffort | null>(null)
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
     noteComposerKey(event)
+    noteNativeChatImeTyping(draftScopeKey, isImeOwnedKeyboardEvent(event) ? 'ime' : 'key')
     if (textInput.ownsKeyDown(event.nativeEvent)) {
       event.preventDefault()
       return
@@ -198,6 +203,8 @@ export function NativeChatComposerField({
     const effortStep = pressedEffortStep(event.nativeEvent)
     if (
       effortStep !== null &&
+      // With text in the box, Shift+↑/↓ selects it.
+      (textareaRef.current?.value ?? draft) === '' &&
       !event.defaultPrevented &&
       !disabled &&
       !event.nativeEvent.isComposing &&
@@ -255,6 +262,22 @@ export function NativeChatComposerField({
   })
   const joined = useNativeChatDockJoinedCard('composer')
   const joinedCard = docked ? joined : null
+  const composerName = goalMode?.active
+    ? t('components.native-chat.goal.chip', 'Goal')
+    : t('components.native-chat.railEmptyMessage', 'Message')
+  const placeholder = launchPrompt
+    ? launchPrompt.placeholder
+    : editSession
+      ? t('components.native-chat.queuedMessages.editMessage', 'Edit message')
+      : goalMode?.active
+        ? t(
+            'components.native-chat.goal.placeholder',
+            'Describe your goal, define measurable outcomes for best results'
+          )
+        : (placeholderHint ??
+          suggestion ??
+          idleHint ??
+          nativeChatComposerPlaceholder(hasPty, canSend, afterStop, t))
 
   return (
     <div
@@ -275,6 +298,7 @@ export function NativeChatComposerField({
             onChooseMention={onChooseMentionFile}
             onHoverMention={onHoverMentionOption}
           />
+          {docked ? <NativeChatEscapeStopToast shown={escapeStopArmed} /> : null}
           <NativeChatComposerNotices
             notices={notices.map((notice) =>
               // A dismissed row takes its focused × with it; the message box gets focus back.
@@ -363,21 +387,10 @@ export function NativeChatComposerField({
                       ? `${pickerListboxId}-option-${Math.min(activeSuggestion, optionCount - 1)}`
                       : undefined
                   }
-                  placeholder={
-                    launchPrompt
-                      ? launchPrompt.placeholder
-                      : editSession
-                        ? t('components.native-chat.queuedMessages.editMessage', 'Edit message')
-                        : goalMode?.active
-                          ? t(
-                              'components.native-chat.goal.placeholder',
-                              'Describe your goal, define measurable outcomes for best results'
-                            )
-                          : (placeholderHint ??
-                            suggestion ??
-                            idleHint ??
-                            nativeChatComposerPlaceholder(hasPty, canSend, afterStop, t))
-                  }
+                  // A suggestion can replace the hint while the box has focus, so the hint never names it.
+                  aria-label={docked ? composerName : undefined}
+                  aria-description={docked ? placeholder : undefined}
+                  placeholder={placeholder}
                   // Let layout handle wrapping and touch targets without JS measurement: docked chat caps the composer at 50% of the pane (8–20 lines, subtracting calc(var(--spacing)*25) for ~98px chrome, and yielding under 60cqh minus chrome/attachment height on short panes so NativeChatDock stays at level 0); launch prompt caps at 10 lines; queued edit at 8 lines.
                   // An empty launch prompt also grows to fit a wrapping placeholder: a paragraph-wide float that keeps its height, with a zero-width margin box so the caret line stays put.
                   className={cn(

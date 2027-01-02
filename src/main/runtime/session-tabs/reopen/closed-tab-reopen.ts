@@ -56,6 +56,12 @@ export type ClosedTabReopenHost = {
   showToCaller: (worktreeId: string, tabId: string) => Promise<void>
 }
 
+// CUSTOM-HOOK: handoff-strip
+function entitiesInTabOrder(workspace: WorkspaceLayout): string[] {
+  const entityOf = new Map(workspace.tabs.map((tab) => [tab.id, tab.entityId]))
+  return workspace.groups.flatMap((group) => group.tabOrder.flatMap((id) => entityOf.get(id) ?? []))
+}
+
 function closingRecord(
   host: ClosedTabReopenHost,
   worktreeId: string,
@@ -79,7 +85,7 @@ function closingRecord(
     ? {
         ...record,
         ...host.closingAgentOf(worktreeId, tab.entityId),
-        capsule: newCapsule(tab.entityId)
+        capsule: newCapsule(tab.entityId, entitiesInTabOrder(workspace))
       }
     : record
 }

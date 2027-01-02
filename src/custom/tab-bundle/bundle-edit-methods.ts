@@ -4,14 +4,7 @@ import { defineMethod } from '../../main/runtime/rpc/core'
 import { TabBundleEdit } from '../../shared/rpc-contract/session-tabs/tab-bundle-params'
 import { isCustomFeatureEnabled } from '../features'
 import { windowWithTab } from '../host-menu/host-rows'
-import type { BundleEdit } from './bundle-edit'
-
-type AskWindow = (windowId: number, edit: BundleEdit) => Promise<boolean>
-let askWindow: AskWindow | null = null
-
-export function setBundleWindow(ask: AskWindow): void {
-  askWindow = ask
-}
+import { askBundleWindow } from './bundle-window'
 
 export const TAB_BUNDLE_METHODS = [
   defineMethod({
@@ -26,7 +19,7 @@ export const TAB_BUNDLE_METHODS = [
       const made =
         isCustomFeatureEnabled('tab-bundle') &&
         windowId !== undefined &&
-        (await askWindow?.(windowId, edit))
+        (await askBundleWindow(windowId, edit))
       if (!made) {
         throw new Error('tab_bundle_edit_refused')
       }

@@ -1,4 +1,4 @@
-import type { GitFileStatus } from '../../../../../shared/git/status/git-status-types'
+import type { GitFileStatus } from '#shared/git/status/git-status-types'
 import { JETBRAINS_STATUS_COLORS } from '../../../../../custom/jetbrains-file-colors/jetbrains-file-colors' // CUSTOM-HOOK: jetbrains-file-colors
 
 export const STATUS_COLORS: Record<GitFileStatus, string> = {

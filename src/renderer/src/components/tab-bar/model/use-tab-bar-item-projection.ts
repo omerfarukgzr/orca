@@ -5,13 +5,13 @@ import { useHandoffStripItems } from '../../../../../custom/handoff-strip/handof
 import { useBundleStripItems } from '../../../../../custom/tab-bundle/bundle-strip-items' // CUSTOM-HOOK: tab-bundle
 import { useMemo, useState } from 'react'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
-import type { GitFileStatus } from '../../../../../shared/git/status/git-status-types'
-import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
-import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
+import type { GitFileStatus } from '#shared/git/status/git-status-types'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
+import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
 import {
   disambiguatePlainShellTabTitles,
   type PlainShellDisambiguatedLabel
-} from '../../../../../shared/workspace-layout/tab-groups/tab-title-resolution'
+} from '#shared/workspace-layout/tab-groups/tab-title-resolution'
 import type { TabBarProps } from '../tab-bar-props'
 import {
   buildOrderedTabItems,

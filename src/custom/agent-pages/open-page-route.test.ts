@@ -47,6 +47,8 @@ describe('an open page taken up by tab create', () => {
     await take('theirs')
     expect(await withOpenPageTarget(host, { worktree: 'id:wt' })).toEqual({ page: 'theirs' })
     expect(await withOpenPageTarget(host, { worktree: 'id:side' })).toEqual({ worktree: 'id:side' })
+    const own = { worktree: 'id:wt', page: 'theirs' }
+    expect(await withOpenPageTarget(host, own)).toEqual({ page: 'theirs' })
     const named = { worktree: 'id:wt', page: 'mine' }
     expect(await withOpenPageTarget(host, named)).toBe(named)
     const indexed = { worktree: 'id:wt', index: 0 }

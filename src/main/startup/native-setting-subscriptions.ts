@@ -4,7 +4,7 @@ import { writeHttp1CompatibilityMarker } from './network-compatibility/http1-com
 import { syncMacMenuBarIcon } from './main-window/main-window-actions'
 import { isTeamBrowserExtensionsBlocked } from '../browser/browser-team-policy'
 import { onTeamFeatureBlockChanged } from '../orca-profiles/cloud-auth/active-team-capabilities'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
+import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '#shared/orca-profiles/orca-cloud-team-policy'
 import { loadBrowserHub } from '../browser/hub/browser-hub-loader'
 import { setCustomSettingsSource } from '../../custom/features' // CUSTOM-HOOK: settings-hub
 import { followEventLogSettings } from '../../custom/event-log/main' // CUSTOM-HOOK: event-log
@@ -24,14 +24,28 @@ function syncBrowserExtensionSupport(nativeSettings: NativeSettingsProjection): 
     )
 }
 
-/** Main's native effects of settings changes: the pre-ready HTTP/1 marker, extensions and menu-bar icon. */
+export function followHttp1CompatibilityMode(
+  nativeSettings: NativeSettingsProjection,
+  userDataPath: string,
+  profileId: string
+): () => void {
+  const sync = () =>
+    writeHttp1CompatibilityMarker(
+      userDataPath,
+      nativeSettings.getSettings().electronHttp1CompatibilityMode === true,
+      profileId
+    )
+  sync()
+  return nativeSettings.onSettingsChanged((updates) => {
+    if ('electronHttp1CompatibilityMode' in updates) {
+      sync()
+    }
+  })
+}
+
 export function followNativeSettingChanges(
   nativeSettings: NativeSettingsProjection,
-  options: {
-    canonicalUserDataPath: string
-    profileId: string
-    hangWatchdog: MainThreadHangWatchdogHandle | null
-  }
+  hangWatchdog: MainThreadHangWatchdogHandle | null
 ): void {
   setCustomSettingsSource(() => nativeSettings.getSettings()) // CUSTOM-HOOK: settings-hub
   followEventLogSettings(nativeSettings) // CUSTOM-HOOK: event-log
@@ -40,18 +54,11 @@ export function followNativeSettingChanges(
     syncBrowserExtensionSupport(nativeSettings)
   )
   nativeSettings.onSettingsChanged((updates, settings) => {
-    if ('electronHttp1CompatibilityMode' in updates) {
-      writeHttp1CompatibilityMarker(
-        options.canonicalUserDataPath,
-        settings.electronHttp1CompatibilityMode === true,
-        options.profileId
-      )
-    }
     if ('browserExtensionsEnabled' in updates) {
       syncBrowserExtensionSupport(nativeSettings)
     }
     if ('showMenuBarIcon' in updates) {
-      options.hangWatchdog?.setMenuBarIconSetting(settings.showMenuBarIcon !== false)
+      hangWatchdog?.setMenuBarIconSetting(settings.showMenuBarIcon !== false)
       // Store owns settings mutations; sync every menu-bar toggle through this listener.
       syncMacMenuBarIcon(settings.showMenuBarIcon !== false)
     }

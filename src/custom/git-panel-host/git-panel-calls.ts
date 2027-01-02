@@ -2,10 +2,7 @@
 import { useAppStore } from '@/store/index'
 import { selectKnownWorktreeById } from '@/store/workspaces/selection/known-worktree-selection'
 import { joinPath } from '@/lib/path'
-import {
-  callPanelActionViaPreload,
-  type PanelActionCall
-} from '@/components/plugins/frames/plugin-frame-host'
+import { callPanelActionViaPreload } from '@/components/plugins/frames/plugin-frame-host'
 import { detectLanguage } from '../../shared/editor-language/editor-language-detect'
 import { relativePathInsideRoot } from '../../shared/file-access/cross-platform-path'
 import { isPluginJsonObject } from '../../shared/plugins/manifest/plugin-json-object'
@@ -119,7 +116,7 @@ function readRequest(params: unknown): PluginRequestParams | null {
 export function createGitPanelCalls(
   session: RemotePluginSession,
   environmentId: string
-): (call: PanelActionCall) => Promise<PluginHostCallOutcome> {
+): typeof callPanelActionViaPreload {
   return async (call) => {
     if (call.action === 'workspace.readContext') {
       const worktree = activeWorktree()

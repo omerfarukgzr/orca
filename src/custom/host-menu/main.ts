@@ -1,5 +1,5 @@
 import { ipcMain, webContents } from 'electron'
-import { setBundleWindow } from '../tab-bundle/bundle-edit-methods'
+import { setBundleWindow } from '../tab-bundle/bundle-window'
 import { dropWindowMenu, setWindowMenu } from './host-rows'
 import {
   BUNDLE_EDIT_CHANNEL,

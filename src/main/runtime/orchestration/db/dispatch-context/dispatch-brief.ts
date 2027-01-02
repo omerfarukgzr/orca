@@ -1,7 +1,9 @@
+import { OrchestrationError } from '../../orchestration-error'
 import { OrchestrationStore } from '../orchestration-store'
 import type { DispatchBriefContext, DispatchBriefRowFields } from './dispatch-brief-record'
 import {
   distinctAskers,
+  isOnePerson,
   OWNER_ACTS_FOR,
   type BotRequestAsker
 } from '#shared/bots/access/bot-acts-for'
@@ -43,6 +45,7 @@ export function parseDispatchBriefContext(
     }
     const baseDrift = parseBaseDrift(parsed.baseDrift)
     return {
+      ...(parsed.briefOnResume === true ? { briefOnResume: true } : {}),
       ...(typeof parsed.extraSpec === 'string' ? { extraSpec: parsed.extraSpec } : {}),
       ...(typeof parsed.taskSpecOverride === 'string'
         ? { taskSpecOverride: parsed.taskSpecOverride }
@@ -61,9 +64,13 @@ export function parseDispatchBriefContext(
   }
 }
 
+const STARTED_AS_WORKER = `assignee_orca_session_id = ?1
+      AND process_incarnation = '${STRUCTURED_WORKER_INCARNATION_PREFIX}' || ?1`
+
 export class DispatchBriefStore extends OrchestrationStore {
   recordDispatchBriefContext(dispatchId: string, context: DispatchBriefContext): void {
     const hasFields =
+      context.briefOnResume === true ||
       context.extraSpec !== undefined ||
       context.taskSpecOverride !== undefined ||
       context.baseDrift !== undefined ||
@@ -82,24 +89,53 @@ export class DispatchBriefStore extends OrchestrationStore {
     })
   }
 
-  /** Adds people to whom a running Dispatch acts for; no stamp is the owner's. Nobody ever leaves one. */
-  joinDispatchActsFor(dispatchId: string, people: readonly BotRequestAsker[]): void {
+  /** Adds people to whom a running Dispatch acts for; no stamp is the owner's. Nobody ever leaves one.
+   *  `finished`: also to one that is over, whose worker still takes their mail. */
+  joinDispatchActsFor(
+    dispatchId: string,
+    people: readonly BotRequestAsker[],
+    finished = false
+  ): void {
+    this.keepAnswerWithAsker(dispatchId, people)
     this.orchestration.withoutWorkerStatusNotice(() => {
       const dispatch = this.orchestration.dispatches.getDispatchContextById(dispatchId)
-      if (dispatch?.status !== 'pending' && dispatch?.status !== 'dispatched') {
+      if (!dispatch || !(finished || ['pending', 'dispatched'].includes(dispatch.status))) {
         return
       }
-      const now = dispatch.acts_for ? stampedActsFor(dispatch.acts_for) : OWNER_ACTS_FOR
+      const now = this.workersActedFor(dispatchId)
       this.updateDispatch(dispatchId, 'acts_for', distinctAskers([...now, ...people]))
     })
+  }
+
+  /** A Dispatch's report answers a request only while whoever asked it alone writes to the worker. */
+  keepAnswerWithAsker(dispatchId: string, writers: readonly BotRequestAsker[]): void {
+    if (isOnePerson([...this.workersActedFor(dispatchId), ...writers])) {
+      return
+    }
+    this.orchestration.withoutWorkerStatusNotice(() =>
+      this.updateDispatch(dispatchId, 'creator_answer_delivery_id', null)
+    )
+  }
+
+  /** Whom these Dispatches act for, together; no stamp is the owner's. */
+  workersActedFor(...dispatchIds: string[]): BotRequestAsker[] {
+    return distinctAskers(
+      dispatchIds.flatMap((id) => {
+        const stamp = this.orchestration.dispatches.getDispatchContextById(id)?.acts_for
+        return stamp ? stampedActsFor(stamp) : OWNER_ACTS_FOR
+      })
+    )
   }
 
   /** Whom the newest Dispatch of a chat started as a worker acts for (`acts_for`), by the chat's root;
    *  null for any other chat, one that was only handed a task included. */
   workerChatStamp(root: string): string | null {
-    const worker = `assignee_orca_session_id = ?1
-      AND process_incarnation = '${STRUCTURED_WORKER_INCARNATION_PREFIX}' || ?1`
-    return this.readText('acts_for', worker, root)
+    return this.readText('acts_for', STARTED_AS_WORKER, root)
+  }
+
+  /** The Dispatch `workerChatStamp` reads. */
+  workerChatDispatch(root: string): string | null {
+    return this.readText('id', STARTED_AS_WORKER, root)
   }
 
   /** The Dispatch Orca recorded a mail from. */
@@ -118,21 +154,36 @@ export class DispatchBriefStore extends OrchestrationStore {
     return row?.value ?? null
   }
 
-  private updateDispatch(id: string, column: 'brief_context' | 'acts_for', value: unknown): void {
+  private updateDispatch(
+    id: string,
+    column: 'brief_context' | 'acts_for' | 'creator_answer_delivery_id',
+    value: object | null
+  ): void {
     this.db
       .prepare(`UPDATE dispatch_contexts SET ${column} = ? WHERE id = ?`)
-      .run(JSON.stringify(value), id)
+      .run(value && JSON.stringify(value), id)
   }
 
-  recordDispatchBriefFetched(dispatchId: string, at?: string): string {
-    const timestamp = at ?? new Date().toISOString()
-    this.orchestration.withoutWorkerStatusNotice(() => {
+  recordDispatchBriefFetched(dispatchId: string, requireActiveWorker: boolean): string {
+    const timestamp = new Date().toISOString()
+    // Fence the first resumed read against stop and retry in the same write that records it.
+    const updated = this.orchestration.withoutWorkerStatusNotice(() =>
       this.db
         .prepare(
-          'UPDATE dispatch_contexts SET brief_fetched_at = COALESCE(brief_fetched_at, ?) WHERE id = ?'
+          `UPDATE dispatch_contexts SET brief_fetched_at = COALESCE(brief_fetched_at, ?)
+           WHERE id = ? AND (? = 0 OR EXISTS (
+             SELECT 1 FROM worker_dispatches w WHERE w.dispatch_id = dispatch_contexts.id
+               AND w.agent_terminal_handle <> '' AND w.state IN ('starting', 'ready', 'start_unknown')
+           ))`
         )
-        .run(timestamp, dispatchId)
-    })
+        .run(timestamp, dispatchId, Number(requireActiveWorker))
+    )
+    if (updated.changes !== 1) {
+      throw new OrchestrationError(
+        'dispatch_inactive',
+        `Dispatch ${dispatchId} is no longer active.`
+      )
+    }
     const fetchedAt = this.readText('brief_fetched_at', 'id = ?1', dispatchId) ?? timestamp
     const listeners = this.orchestration.briefFetchedListeners.get(dispatchId)
     if (listeners) {

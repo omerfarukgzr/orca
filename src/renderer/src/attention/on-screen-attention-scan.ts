@@ -34,6 +34,7 @@ import {
 import { paneKeyTabId } from '@/store/slices/workspace-attention/workspace-live-markers'
 import { chatPaneAddressTabId } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import { isOrcaWindowForegroundFocused } from '@/attention/orca-window-foreground-focus'
+import { usePaneExpansion } from '@/lib/workspace/tabs/pane-expansion'
 import type { ClientWorkspaceViewReporter } from './client-workspace-view-report'
 import { isPassingThrough, whenOpeningExpires } from '../../../custom/project-view/opening-tab' // CUSTOM-HOOK: read-only-opened
 
@@ -46,7 +47,7 @@ type ScanStore = {
  * The window the scan runs in. Window visibility+focus is read from the real document (the
  * characterization fixture stubs it), so marking and the scan share one window check.
  */
-export type OnScreenAttentionEnvironment = {
+type OnScreenAttentionEnvironment = {
   /** Null where there is no native idle query (browsers): the window gate stands alone. */
   readDesktopAway: (() => Promise<boolean | undefined>) | null
   subscribeStructuredViews: (onView: (view: StructuredSubjectRead) => void) => () => void
@@ -84,6 +85,7 @@ export function startOnScreenAttentionScan(
   let lastActiveGroupIds: unknown = undefined
   let lastGroups: unknown = undefined
   let lastGroupLayouts: unknown = undefined
+  let lastExpansion: unknown = undefined
   let lastAgentStatus: unknown = undefined
   let lastAcknowledged: unknown = undefined
   let lastLayouts: unknown = undefined
@@ -134,6 +136,7 @@ export function startOnScreenAttentionScan(
       s.activeGroupIdByWorktree === lastActiveGroupIds &&
       s.groupsByWorktree === lastGroups &&
       s.layoutByWorktree === lastGroupLayouts &&
+      usePaneExpansion.getState() === lastExpansion &&
       s.agentStatusByPaneKey === lastAgentStatus &&
       s.acknowledgedAgentsByPaneKey === lastAcknowledged &&
       s.terminalLayoutsByTabId === lastLayouts &&
@@ -151,6 +154,7 @@ export function startOnScreenAttentionScan(
     lastActiveGroupIds = s.activeGroupIdByWorktree
     lastGroups = s.groupsByWorktree
     lastGroupLayouts = s.layoutByWorktree
+    lastExpansion = usePaneExpansion.getState()
     lastAgentStatus = s.agentStatusByPaneKey
     lastAcknowledged = s.acknowledgedAgentsByPaneKey
     lastLayouts = s.terminalLayoutsByTabId
@@ -253,6 +257,8 @@ export function startOnScreenAttentionScan(
   maybeAck({ force: true })
   // Subscribe to all store changes; the ref-equality guard above skips unrelated updates.
   const unsubscribe = store.subscribe(() => maybeAck())
+  // Restoring a split brings its other panes back on screen without a store change.
+  const stopExpansion = usePaneExpansion.subscribe(() => maybeAck())
   const stopOpening = whenOpeningExpires(() => maybeAck()) // CUSTOM-HOOK: read-only-opened
   const stopViews = env.subscribeStructuredViews((view) => maybeAck({ force: true, view }))
   const stopPresenceSignals = env.subscribePresenceSignals(
@@ -270,6 +276,7 @@ export function startOnScreenAttentionScan(
   return () => {
     presence.dispose()
     unsubscribe()
+    stopExpansion()
     stopOpening() // CUSTOM-HOOK: read-only-opened
     stopViews()
     stopPresenceSignals()

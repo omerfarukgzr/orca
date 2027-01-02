@@ -15,13 +15,16 @@ export type ClosedCapsule = {
   tabId: string
   /** When it closed, or the last of its handoffs did. */
   at: number
-  /** Openers before their own handoffs. */
+  /** The workspace's tabs as they stood when this one closed: overlapping closes end in any order. */
+  order: readonly string[]
+  /** In the order their closes ended. */
   handoffs: { parentId: string; record: ClosedTerminal }[]
 }
 
-export const newCapsule = (tabId: string): ClosedCapsule => ({
+export const newCapsule = (tabId: string, order: readonly string[]): ClosedCapsule => ({
   tabId,
   at: Date.now(),
+  order,
   handoffs: []
 })
 
@@ -60,18 +63,37 @@ export function ridesOnOpener(
   return false
 }
 
+/** As the tabs stood, each opener before its own handoffs. */
+export function handoffsInTabOrder({
+  tabId,
+  order,
+  handoffs
+}: ClosedCapsule): ClosedCapsule['handoffs'] {
+  const placeOf = (id: string | undefined): number => {
+    const index = id ? order.indexOf(id) : -1
+    return index === -1 ? order.length : index
+  }
+  const under = (parentId: string): ClosedCapsule['handoffs'] =>
+    handoffs
+      .filter((handoff) => handoff.parentId === parentId)
+      .toSorted((a, b) => placeOf(a.record.capsule?.tabId) - placeOf(b.record.capsule?.tabId))
+      .flatMap((handoff) => [handoff, ...under(handoff.record.capsule?.tabId ?? '')])
+  return under(tabId)
+}
+
 /** After an opener came back: its handoffs come back behind it one by one, linked under it again. `reopen`
  *  answers the new tab's own id. */
 export async function reopenHandoffs(
-  { tabId, handoffs }: ClosedCapsule,
+  capsule: ClosedCapsule,
   openerId: string | undefined,
   reopen: (record: ClosedTerminal) => Promise<string | undefined>
 ): Promise<void> {
+  const { tabId, handoffs } = capsule
   if (handoffs.length === 0 || !openerId) {
     return
   }
   const newIds = new Map([[tabId, openerId]])
-  for (const { parentId, record } of handoffs) {
+  for (const { parentId, record } of handoffsInTabOrder(capsule)) {
     try {
       const reopened = await reopen(record)
       if (reopened) {

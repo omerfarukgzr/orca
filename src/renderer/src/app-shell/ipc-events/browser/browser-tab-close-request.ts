@@ -15,7 +15,7 @@ import {
 } from '@/lib/workspace/ownership/own-workspace-entries'
 import { keepAgentPage } from '../../../../../custom/agent-pages/agent-pages-store' // CUSTOM-HOOK: agent-pages
 
-export type BrowserTabCloseRequest = {
+type BrowserTabCloseRequest = {
   requestId: string
   tabId: string | null
   worktreeId?: string
